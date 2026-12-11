@@ -46,3 +46,15 @@ Dedicated library tests must pass before merge. Full application typecheck remai
 ## Index consolidation correction
 
 The repository already contained `LocalAnimeIndex`, which owns feature, BM25 lexical, item-neighbour and relationship-graph indexes. The first implementation accidentally created a parallel feature index. This checkpoint records the correction: preference-aware retrieval now delegates to `LocalAnimeIndex.searchByPreferenceProfile`. The compatibility factory in `preference-feature-retrieval.ts` only constructs the canonical index; it does not own or duplicate postings. This keeps one source of truth for local retrieval.
+
+
+## Consolidation merge and validation result
+
+- The original standalone index was removed as a duplicate. Preference-aware retrieval now lives in the canonical `LocalAnimeIndex.searchByPreferenceProfile`; the compatibility module delegates to it.
+- The shared index has an explicit eligible-source allowlist (provider tags, structured metadata, human annotations by default) and preserves selected feature evidence references.
+- Aggregate validation accepts fractional positive/negative support because time decay makes these values fractional, while event counts remain non-negative integers.
+- PR #21 merged to `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/21
+- Squash merge commit: `9ca8f4dde460be36e8bbbb1bf169e851a48cb7de`.
+- Dedicated library workflow passed: **92 tests passed, 0 failed**, across eleven suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48891942420).
+- Quality workflow passed artwork-analysis and layout-selector tests, then failed at the known pre-existing typecheck error in untouched `app/anime/[id]/page.tsx`. Build was skipped. No UI files changed.
+- Two earlier PRs (#18 and #19) contained stale iterations of this consolidation and were closed after #21 merged.
