@@ -19,3 +19,12 @@ Backend/domain and tests only. No UI routes, pages, components, styles, artwork,
 
 ## Validation
 The dedicated library test workflow must pass on this branch before merge. The repository-wide typecheck has an independently confirmed pre-existing error in unchanged `app/anime/[id]/page.tsx:83`; no UI file may be modified to address it in this task.
+
+
+## Merge and CI result
+
+- Pull request #4 merged to `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/4
+- Squash merge commit: `7e5e9c738131d781b237833803b9568f4851ab6b`.
+- Dedicated GitHub Actions library test workflow passed: **25 passed, 0 failed**, including the identity mapping regression tests. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48886230661).
+- The broader quality workflow still reports a Vercel failure tied to the known pre-existing type mismatch in unchanged `app/anime/[id]/page.tsx:83`. UI remains untouched.
+- Feature branch was merged; no outstanding identity-mapping branch remains.
