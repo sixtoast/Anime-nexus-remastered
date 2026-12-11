@@ -61,3 +61,12 @@ The contract now distinguishes:
 - `conflicted`: evidence points to competing provider identities and requires resolution.
 
 The factory enforces the distinction: provider-only records contain exactly one provider identifier; cross-provider-verified records require authoritative evidence connecting distinct providers. Title-only matches cannot satisfy that requirement.
+
+
+## Follow-up merge and validation
+
+- The provider-only versus cross-provider mapping correction was merged in PR #2: https://github.com/sixtoast/Anime-nexus-remustered/pull/2
+- Merge commit: `ed30f56f11e0f254ea7e4e2d37cb4fbcb60650d6`.
+- The PR's dedicated library test workflow passed: **25 tests passed, 0 failed**, including the corrected provider-only identity and cross-provider evidence tests. [View run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48885850963).
+- The application quality workflow still fails only at the known untouched artwork typing error in `app/anime/[id]/page.tsx:83`. Artwork-analysis and visual-layout tests passed before typechecking stopped the job.
+- PR #2 changed only this checkpoint, `lib/domain/anime-identity.ts` and `lib/anime-identity.test.ts`. No UI files changed.
