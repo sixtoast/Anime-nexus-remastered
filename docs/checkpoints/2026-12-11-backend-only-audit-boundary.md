@@ -88,3 +88,19 @@ Implement a pure identity-resolution service and provider adapter boundary. It s
 5. remain deterministic and independently testable before any persistence integration.
 
 After that, define the recommendation request/profile/result contracts. Do not implement ranking weights until candidate recall and a real legacy baseline are measurable.
+
+
+## Identity resolver milestone
+
+- Added and merged a pure identity-resolution service in PR #5.
+- Resolver uses only authoritative cross-provider mapping evidence as graph edges.
+- Existing canonical assignments are reused only when the connected evidence component agrees.
+- Competing canonical assignments return a conflict; no automatic merge occurs.
+- Title matches remain attached provisional evidence and cannot expand the identity graph.
+- Provider-only records receive a Nexus-owned canonical ID without an invented AniList ID.
+- Dedicated library test suite now reports 32 passed, 0 failed.
+- No UI files were changed.
+
+## Next backend-only task
+
+Define repository ports and an in-memory test adapter for identity persistence, then map AniList's explicit MAL cross-reference into the evidence model. Add tests for idempotent provider-ID lookup and conflicting provider assignments. Only after that should we connect other provider adapters. Keep the persistence implementation swappable so the free-first deployment/storage choice can be evaluated independently.
