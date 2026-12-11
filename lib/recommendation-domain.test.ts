@@ -43,7 +43,27 @@ describe("recommendation domain contracts", () => {
     assert.throws(() => createInterpretedFeatureEvidence({ ...base, confidence: 1.1 }));
     assert.throws(() => createInterpretedFeatureEvidence({ ...base, coverage: -0.1 }));
     assert.throws(() => createInterpretedFeatureEvidence({
+      ...base, feature: "romance", dimension: "narrative",
+    }));
+    assert.throws(() => createInterpretedFeatureEvidence({
       ...base, value: { kind: "scaled", value: 1.2, scale: "0-1" },
+    }));
+  });
+
+  it("stores explicit ratings with their declared scale without guessing polarity", () => {
+    const rating = createPreferenceEvidence({
+      itemId, feature: null, event: "explicit-rating",
+      rating: { value: 7, minimum: 1, maximum: 10 },
+      strength: 1, confidence: 1, occurredAt: timestamp,
+      sourceEventId: "rating-1",
+    });
+    assert.equal(rating.evidenceClass, "explicit-rating");
+    assert.equal(rating.direction, "unknown");
+    assert.throws(() => createPreferenceEvidence({
+      itemId, feature: null, event: "explicit-rating",
+      rating: { value: 11, minimum: 1, maximum: 10 },
+      strength: 1, confidence: 1, occurredAt: timestamp,
+      sourceEventId: "rating-2",
     }));
   });
 
