@@ -105,7 +105,7 @@ describe("provider-neutral anime identity", () => {
   it("requires provider evidence for resolved identities", () => {
     const canonicalId = createCanonicalAnimeId("01JEXAMPLE9ABC");
     assert.throws(() => createResolvedAnimeIdentity({
-      canonicalId, identifiers: [],
+      canonicalId, identifiers: [], mappingStatus: "provider-only",
     }));
     assert.equal(
       createResolvedAnimeIdentity({
