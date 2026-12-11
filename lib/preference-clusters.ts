@@ -1,6 +1,7 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
   validateItemProfile,
+  type FeatureEvidenceSource,
   type ItemFeatureKey,
   type ItemProfile,
   type PreferenceCluster,
@@ -14,6 +15,7 @@ export interface TasteClusterPolicy {
   readonly minimumFeatureConfidence: number;
   readonly minimumFeatureCoverage: number;
   readonly minimumFeatureIntensity: number;
+  readonly eligibleFeatureSources: readonly FeatureEvidenceSource[];
   readonly maximumClusters: number;
 }
 
@@ -23,6 +25,8 @@ export const DEFAULT_TASTE_CLUSTER_POLICY: TasteClusterPolicy = {
   minimumFeatureConfidence: 0.7,
   minimumFeatureCoverage: 0.4,
   minimumFeatureIntensity: 0.55,
+  // Avoid uncalibrated synopsis/derived heuristics as cluster evidence by default.
+  eligibleFeatureSources: ["provider-tag", "structured-metadata", "human-annotation"],
   maximumClusters: 64,
 };
 
@@ -62,7 +66,7 @@ function assertPolicy(policy: TasteClusterPolicy): void {
     throw new RangeError("maximumClusters must be a positive integer");
   }
   for (const [key, value] of Object.entries(policy)) {
-    if (key === "minimumSharedItems" || key === "maximumClusters") continue;
+    if (key === "minimumSharedItems" || key === "maximumClusters" || key === "eligibleFeatureSources") continue;
     if (!Number.isFinite(value) || value < 0 || value > 1) {
       throw new RangeError(`${key} must be between 0 and 1`);
     }
@@ -189,6 +193,7 @@ export function buildTasteClusters(input: {
     for (const feature of profile.features) {
       const intensity = featureIntensity(feature);
       if (intensity === null ||
+          !policy.eligibleFeatureSources.includes(feature.source) ||
           feature.confidence < policy.minimumFeatureConfidence ||
           feature.coverage < policy.minimumFeatureCoverage ||
           intensity < policy.minimumFeatureIntensity) continue;
