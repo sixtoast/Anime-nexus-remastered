@@ -56,3 +56,14 @@ The landing page now has an optional CSS scroll-reveal layer for its major edito
 The reveal animates only opacity and transform. The discovery-row hover treatment also uses transform rather than animating padding, avoiding a layout change on hover. This follows the performance and accessibility guidance in [MDN's CSS performance guide](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Performance/CSS) and [Chrome's scrollytelling guidance](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/scrollytelling).
 
 This is an enhancement to the existing landing page, not a recreation of MakeMePulse's runtime. The extracted reference establishes visual ambition and pacing; the browser APIs and fallbacks are implemented and verified separately.
+
+
+## Local image-analysis pipeline
+
+Added `scripts/analyse_artwork.py` with Pillow as its only runtime dependency. It runs during asset preparation, not during page visits, and writes a JSON sidecar containing the renderer's versioned `VisualProfile`, source dimensions/checksum, a compact palette and method limitations.
+
+The measurements include luminance, contrast, edge density, a contrast/chroma saliency proxy, weighted focal-point estimate and candidate safe regions. Automatic composition is restricted to aspect-ratio categories (landscape, portrait, square). Ensemble and collage require a human-reviewed override; the script does not claim to detect characters or groups.
+
+The thresholds are explicitly provisional. A safe region is a candidate, not a guarantee. The profile records limitations and a technical quality score; it does not establish rights, identify spoilers, or infer emotion/story meaning. See [Local artwork analysis](LOCAL_ARTWORK_ANALYSIS.md) for the command, schema and validation plan.
+
+The TypeScript selector now supports square artwork and preserves the exact measured safe-region position, including top, bottom and centre. The test suite covers those cases. This avoids the earlier mistake of turning a measured top-safe region into a left-side overlay.
