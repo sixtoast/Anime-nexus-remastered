@@ -36,10 +36,12 @@ Backend/domain only. No UI, route, component, styling, artwork or visual-layout 
 
 ## Validation
 
-- Files were committed to the feature branch.
-- Test cases were authored for Node's built-in test runner.
-- The connected GitHub workflow did not provide a local execution environment here; tests and typecheck have **not** been run. Do not claim they pass.
-- Before merge, inspect the branch diff and CI status. If CI is unavailable, merge only with the validation limitation recorded.
+- Pull request #1 was merged into `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/1
+- Squash merge commit: `76e8e0a13568da9083411d9b108add97e6945c11`.
+- The PR changed exactly three files: this checkpoint, the domain contract and its test. No UI files changed.
+- Vercel production build compiled the project, then failed during TypeScript checking at the unchanged `app/anime/[id]/page.tsx:83` artwork resolution type. The same file has the identical blob SHA on the PR base branch, confirming this failure is not introduced by the identity branch. Per the user's instruction, that UI file was left untouched.
+- The build log reported no identity-contract TypeScript errors before stopping, but the full build did not pass.
+- The dedicated `test:visual` / Node test command was not run. The new identity tests are authored but **not yet executed**.
 
 ## Next
 
