@@ -65,3 +65,26 @@ See `2026-12-11-recommendation-r0-findings.md` for full details and decisions.
 ## Next backend-only task
 
 Complete the remaining R0 call-site and candidate retrieval audit as far as the available repository inspection permits. Then create the first provider-neutral domain contracts and tests in the remastered repository, starting with canonical identity and unresolved provider IDs. Keep those contracts independent of Next.js, React and UI components.
+
+
+## Progress update after identity contract work
+
+- Recommendation R0 source-level audit is complete enough to begin typed domain foundations. Its findings are recorded in `2026-12-11-recommendation-r0-findings.md`; the remaining caveat is that exhaustive GitHub code-search call-site enumeration was unavailable and no real legacy benchmark has been executed.
+- Added provider-neutral identity contracts in `lib/domain/anime-identity.ts`.
+- Provider-only records now receive a Nexus-owned opaque canonical ID while explicitly reporting `mappingStatus: "provider-only"`. Cross-provider verification requires authoritative evidence; title matching cannot establish it.
+- Resolved, unresolved and conflicted states are separate.
+- Added eight identity test cases; the complete library test workflow reports 25 passed, 0 failed.
+- Added `.github/workflows/library-tests.yml` to run library tests independently of the application typecheck.
+- Merged PR #1 (identity contracts) and PR #2 (mapping-state correction). No outstanding feature branch from this identity work.
+- The existing application quality workflow remains red because of the unchanged artwork type mismatch in `app/anime/[id]/page.tsx:83`. Do not change the UI under the current scope instruction.
+
+## Next backend-only task
+
+Implement a pure identity-resolution service and provider adapter boundary. It should:
+1. resolve an observed provider identifier against existing identity assignments;
+2. attach a cross-provider mapping only when its evidence is authoritative;
+3. return a conflict rather than silently merging two existing canonical identities;
+4. preserve title matches as provisional evidence only;
+5. remain deterministic and independently testable before any persistence integration.
+
+After that, define the recommendation request/profile/result contracts. Do not implement ranking weights until candidate recall and a real legacy baseline are measurable.
