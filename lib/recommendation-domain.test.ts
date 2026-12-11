@@ -199,6 +199,7 @@ describe("recommendation profile invariants", () => {
           feature: "romance" as const, direction: "prefer" as const,
           strength: 1, evidenceCount: 1, confidence: 1,
         }],
+        supportingItemCount: 2, cohesion: 1,
         lastActiveAt: timestamp,
       }],
       dimensionCoverage: [{
