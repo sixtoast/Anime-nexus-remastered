@@ -47,3 +47,12 @@ npm run build
 ```
 
 The visual module is a foundation, not a completed adaptive anime page. The landing page still needs its own art-directed implementation and real, rights-reviewed artwork before it can be considered visually complete.
+
+
+## Motion foundation
+
+The landing page now has an optional CSS scroll-reveal layer for its major editorial chapters. It uses the browser's view timeline behind feature detection and only runs when the operating system has not requested reduced motion. Unsupported browsers keep the complete static layout; motion is not required to understand or navigate the page.
+
+The reveal animates only opacity and transform. The discovery-row hover treatment also uses transform rather than animating padding, avoiding a layout change on hover. This follows the performance and accessibility guidance in [MDN's CSS performance guide](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Performance/CSS) and [Chrome's scrollytelling guidance](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/scrollytelling).
+
+This is an enhancement to the existing landing page, not a recreation of MakeMePulse's runtime. The extracted reference establishes visual ambition and pacing; the browser APIs and fallbacks are implemented and verified separately.
