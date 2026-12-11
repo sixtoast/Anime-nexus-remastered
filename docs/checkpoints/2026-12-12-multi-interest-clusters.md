@@ -13,7 +13,7 @@ Backend recommendation logic and tests only. No UI pages, routes, components, st
 
 - Cluster discovery uses only explicit positive likes as item-level seeds. Completion, progress, save, impression, open and rating events do not seed a positive taste cluster.
 - A title with explicit negative or reason-coded negative feedback is treated as contested and excluded from positive cluster mining.
-- Feature observations are taken from validated item profiles. Only scaled/boolean values with adequate configured confidence, coverage and intensity are eligible. Categorical features abstain until a meaningful feature-specific distance exists.
+- Feature observations are taken from validated item profiles. Only scaled/boolean values from provider tags, structured metadata or human annotation are eligible by default, with adequate configured confidence, coverage and intensity. Uncalibrated synopsis/derived heuristics are excluded. Categorical features abstain until a meaningful feature-specific distance exists.
 - Pairwise feature association uses co-occurrence across distinct liked titles and Jaccard overlap. Defaults require at least two shared titles and 0.5 Jaccard.
 - Maximal cliques create overlapping clusters. This avoids connected-component over-merging where one shared feature would incorrectly fuse separate interests.
 - Every multi-feature cluster must have the minimum number of titles supporting all its features, not merely pairwise intersections.
