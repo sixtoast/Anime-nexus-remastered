@@ -40,4 +40,11 @@ The repository starts intentionally clean. See:
 
 ## Development
 
-The application scaffold and dependency choices will be added after the reuse audit and architecture baseline are agreed. No old application code is assumed safe merely because it exists.
+The repository now contains a Next.js 16 / React 19 application foundation and the first asymmetric, responsive landing-page implementation. The landing page is a visual foundation only: catalogue data, search, accounts, watchlist persistence and recommendation integrations are not connected yet.
+
+- Run locally with `npm install` followed by `npm run dev`.
+- Validate production compilation with `npm run build` and types with `npm run typecheck`.
+- The first landing-page build is deployed through the connected Vercel project.
+- No paid AI inference or token usage is required for the UI.
+
+No old application code is assumed safe merely because it exists.
