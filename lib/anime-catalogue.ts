@@ -1,3 +1,6 @@
+import { mapAniListIdentityObservation } from "./domain/anilist-identity.ts";
+import type { AniListIdentityEvidence, ProviderMappingStatus } from "./domain/anilist-identity.ts";
+
 export type FactSource = "anilist";
 export type FactReliability = "provider-record";
 
@@ -13,9 +16,13 @@ export interface CatalogueFact<T> {
 
 export interface AnimeDetailRecord {
   identity: {
-    canonicalId: string;
+    /** Assigned by the identity repository; null until persistence is connected. */
+    canonicalId: null;
     anilistId: number;
     malId: number | null;
+    providerIdentifiers: AniListIdentityEvidence["identifiers"];
+    mappingEvidence: AniListIdentityEvidence["evidence"];
+    mappingStatus: ProviderMappingStatus;
   };
   titles: {
     preferred: CatalogueFact<string>;
@@ -161,6 +168,11 @@ function fact<T>(value: T | null | undefined, sourceField: string, fetchedAt: st
 
 function mapMedia(media: AniListMedia, fetchedAt: string): AnimeDetailRecord {
   const preferred = media.title?.userPreferred ?? media.title?.english ?? media.title?.romaji ?? null;
+  const identityObservation = mapAniListIdentityObservation({
+    anilistId: media.id,
+    malId: media.idMal ?? null,
+    observedAt: fetchedAt,
+  });
   const relations = (media.relations?.edges ?? []).flatMap((edge) => {
     const title = edge.node.title?.userPreferred;
     return title ? [{ id: edge.node.id, relationType: edge.relationType, title, format: edge.node.format ?? null }] : [];
@@ -172,7 +184,14 @@ function mapMedia(media: AniListMedia, fetchedAt: string): AnimeDetailRecord {
   });
 
   return {
-    identity: { canonicalId: `anilist:${media.id}`, anilistId: media.id, malId: media.idMal ?? null },
+    identity: {
+      canonicalId: null,
+      anilistId: media.id,
+      malId: media.idMal ?? null,
+      providerIdentifiers: identityObservation.identifiers,
+      mappingEvidence: identityObservation.evidence,
+      mappingStatus: identityObservation.mappingStatus,
+    },
     titles: {
       preferred: fact(preferred, "Media.title.userPreferred|english|romaji", fetchedAt),
       english: fact(media.title?.english, "Media.title.english", fetchedAt),
