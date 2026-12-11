@@ -90,3 +90,18 @@ These are external reference/discovery links; award status and dates should be r
 - Mobile has a considered composition and reading order of its own.
 - Layout remains useful with missing artwork, slow networks, reduced motion and signed-out users.
 - No paid AI inference, AI API calls or token usage is required to generate the landing-page layout.
+
+
+## Expanded cinematic and editorial reference study
+
+The reference study has been expanded with selected live-page MiroMiro extractions, measured section findings, preview links, extraction limitations and an implementation gate. See [Website Reference Research and MiroMiro Extraction Audit](WEBSITE_REFERENCE_EXTRACTION_AUDIT.md).
+
+The current synthesis is deliberately not a single visual recipe:
+- MakeMePulse is the primary cinematic pacing and immersion reference.
+- Uncommon Studio and The Pudding inform editorial hierarchy and discovery readability.
+- La Revoltosa informs cohesive visual identity and expressive typography.
+- Landgoed van Maurik informs progressive exploration and environment-led interaction.
+- Casa Momo informs visual restraint and pacing between intense sections.
+- Lando Norris informs identity-led hero composition and chapter rhythm.
+
+The landing page should combine editorial discovery with cinematic punctuation. It must not become a full-screen intro that delays search, browsing or other core tasks. The extracted styles are evidence about those sites only; they are not Anime Nexus design tokens.
