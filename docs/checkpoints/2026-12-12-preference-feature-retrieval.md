@@ -75,3 +75,13 @@ The repository already contained `LocalAnimeIndex`, which owns feature, BM25 lex
 - Each item/feature posting keeps the strongest eligible observation for matching while retaining all eligible source references and observation count for provenance. Source count is not used to inflate confidence or ranking.
 - Feature target and preference-profile retrieval both use the same inverted posting sets.
 - Process correction: the initial inverted-posting checkpoint append was accidentally committed directly to `main` instead of this feature branch. The implementation itself is on the short-lived feature branch and will be merged through PR. Future checkpoint edits must explicitly target the feature branch.
+
+
+## Inverted posting merge and validation result
+
+- PR #23 merged to `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/23
+- Squash merge commit: `a8f2a276c0ec9928fab96f87fe9c30c847faa71c`.
+- The local index now exposes `getFeaturePostings(feature)` and diagnostics; the posting projection retains all eligible source refs and observation count, while choosing the strongest observation for numeric matching.
+- Both ordinary feature-target retrieval and preference-profile retrieval use the same feature-to-item posting map.
+- Dedicated library workflow passed: **93 tests passed, 0 failed**, across eleven suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48892520929).
+- Quality workflow passed artwork analysis and layout selector tests, then failed at the known existing application typecheck error in untouched `app/anime/[id]/page.tsx`. No UI files changed.
