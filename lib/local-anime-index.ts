@@ -130,13 +130,28 @@ export class LocalAnimeIndex {
     this.policy = policy;
 
     let totalLength = 0;
+    let skippedFeatureObservationCount = 0;
+    const postings = new Map<ItemFeatureKey, LocalFeaturePosting[]>();
     for (const profile of itemProfiles) {
       validateItemProfile(profile);
       if (this.profiles.has(profile.canonicalId)) {
         throw new TypeError(`Duplicate canonical anime profile: ${profile.canonicalId}`);
       }
       this.profiles.set(profile.canonicalId, profile);
-      this.features.set(profile.canonicalId, this.indexFeatures(profile));
+      const indexed = this.indexFeatures(profile);
+      this.features.set(profile.canonicalId, indexed.features);
+      skippedFeatureObservationCount += indexed.skipped;
+      for (const [feature, observation] of indexed.features) {
+        const list = postings.get(feature) ?? [];
+        list.push({
+          itemId: profile.canonicalId,
+          confidence: observation.confidence,
+          coverage: observation.coverage,
+          observationCount: observation.observationCount,
+          sourceRefs: observation.sourceRefs,
+        });
+        postings.set(feature, list);
+      }
       const document = this.indexLexical(profile);
       this.lexical.set(profile.canonicalId, document);
       totalLength += document.length;
@@ -144,9 +159,22 @@ export class LocalAnimeIndex {
         this.documentFrequency.set(term, (this.documentFrequency.get(term) ?? 0) + 1);
       }
     }
+    let postingCount = 0;
+    for (const [feature, list] of [...postings.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      list.sort((a, b) => a.itemId.localeCompare(b.itemId));
+      this.featurePostings.set(feature, list);
+      postingCount += list.length;
+    }
     this.averageDocumentLength = this.profiles.size > 0
       ? totalLength / this.profiles.size
       : 0;
+    this.diagnostics = {
+      inputProfileCount: itemProfiles.length,
+      indexedProfileCount: this.profiles.size,
+      indexedFeatureCount: this.featurePostings.size,
+      postingCount,
+      skippedFeatureObservationCount,
+    };
   }
 
   get size(): number {
