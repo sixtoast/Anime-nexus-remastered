@@ -12,8 +12,8 @@
 
 ## Phase 1 — Core platform
 
-- [ ] App shell, navigation and responsive layout
-- [ ] Asymmetric editorial landing page with responsive, artwork-led composition (specification: [Landing page art direction](LANDING_PAGE_ART_DIRECTION.md))
+- [x] Initial app shell, navigation and responsive layout (visual foundation; functional destinations remain to be connected)
+- [x] First asymmetric editorial landing-page implementation (visual foundation; catalogue integration and design review remain; specification: [Landing page art direction](LANDING_PAGE_ART_DIRECTION.md))
 - [ ] Search and browse
 - [ ] Anime detail route
 - [ ] Adaptive anime world renderer, including locally analysed artwork, approved scroll-scrub media and hover-only modal previews (specification: [Anime world experience and media system](ANIME_WORLD_EXPERIENCE.md))
