@@ -58,3 +58,12 @@ The repository already contained `LocalAnimeIndex`, which owns feature, BM25 lex
 - Dedicated library workflow passed: **92 tests passed, 0 failed**, across eleven suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48891942420).
 - Quality workflow passed artwork-analysis and layout-selector tests, then failed at the known pre-existing typecheck error in untouched `app/anime/[id]/page.tsx`. Build was skipped. No UI files changed.
 - Two earlier PRs (#18 and #19) contained stale iterations of this consolidation and were closed after #21 merged.
+
+
+## Inverted-posting performance checkpoint — 2026-12-12
+
+- `LocalAnimeIndex` now maintains a feature-to-canonical-ID posting map alongside the per-item feature evidence map.
+- Existing feature-target search and new preference-profile retrieval use the postings to obtain the union of candidate IDs, rather than scanning every indexed item for each requested feature.
+- Per-item feature evidence remains available for downstream scoring, explanations and source attribution.
+- Posting sets are built from the same validated, trusted-source-filtered feature projection, so search and explanation evidence cannot diverge.
+- This is an algorithmic complexity improvement; no latency benchmark is claimed yet. A catalogue-scale benchmark is still required before setting performance targets.
