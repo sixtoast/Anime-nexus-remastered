@@ -45,6 +45,20 @@ def build_manifest(root: Path, overrides: dict[str, str] | None = None) -> dict[
                 "visualProfile": result["visualProfile"],
                 "analysis": result["analysis"],
                 "source": result["source"],
+                "rightsReview": {
+                    "status": "unknown",
+                    "basis": None,
+                    "attribution": None,
+                    "approvedForUse": False,
+                },
+                "spoilerReview": {
+                    "status": "unreviewed",
+                    "reviewedAt": None,
+                },
+                "visualReview": {
+                    "status": "unreviewed",
+                    "compositionWasOverridden": relative_path in overrides,
+                },
             })
         except Exception as error:  # Keep the rest of the catalogue ingestible.
             failures.append({
