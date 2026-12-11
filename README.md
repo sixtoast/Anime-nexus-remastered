@@ -35,6 +35,8 @@ The repository starts intentionally clean. See:
 - [Product roadmap](docs/ROADMAP.md)
 - [Architecture principles](docs/ARCHITECTURE.md)
 - [Anime world experience and media system](docs/ANIME_WORLD_EXPERIENCE.md)
+- [Landing page art direction](docs/LANDING_PAGE_ART_DIRECTION.md)
+- [Website reference research and MiroMiro extraction audit](docs/WEBSITE_REFERENCE_EXTRACTION_AUDIT.md)
 
 ## Development
 
