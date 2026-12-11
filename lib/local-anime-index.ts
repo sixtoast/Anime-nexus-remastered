@@ -131,6 +131,10 @@ function validatePreferenceAggregateWindow(
   if (window.window !== expectedName || !Number.isFinite(Date.parse(window.asOf))) {
     throw new TypeError(`Invalid ${expectedName} preference aggregate window`);
   }
+  if (!Number.isInteger(window.includedEvidenceCount) || window.includedEvidenceCount < 0 ||
+      !Number.isInteger(window.ignoredNonDirectionalCount) || window.ignoredNonDirectionalCount < 0) {
+    throw new RangeError("Aggregate window counts must be non-negative integers");
+  }
   const seen = new Set<ItemFeatureKey>();
   for (const feature of window.features) {
     if (seen.has(feature.feature)) throw new TypeError("Aggregate feature keys must be unique per window");
