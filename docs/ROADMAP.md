@@ -16,6 +16,7 @@
 - [ ] Home dashboard with meaningful, configurable sections
 - [ ] Search and browse
 - [ ] Anime detail route
+- [ ] Adaptive anime world renderer, including locally analysed artwork, approved scroll-scrub media and hover-only modal previews (specification: [Anime world experience and media system](ANIME_WORLD_EXPERIENCE.md))
 - [ ] Shared anime identity and provider layer
 - [ ] Loading, empty, error and offline states
 
