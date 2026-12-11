@@ -104,3 +104,17 @@ After that, define the recommendation request/profile/result contracts. Do not i
 ## Next backend-only task
 
 Define repository ports and an in-memory test adapter for identity persistence, then map AniList's explicit MAL cross-reference into the evidence model. Add tests for idempotent provider-ID lookup and conflicting provider assignments. Only after that should we connect other provider adapters. Keep the persistence implementation swappable so the free-first deployment/storage choice can be evaluated independently.
+
+
+## AniList provider mapping milestone
+
+- Added and merged PR #7: https://github.com/sixtoast/Anime-nexus-remustered/pull/7
+- AniList's explicit `Media.idMal` is now translated into a MAL provider identifier plus provenance-bearing cross-reference evidence.
+- The catalogue adapter no longer labels `anilist:<id>` as a Nexus canonical ID. It exposes `canonicalId: null` until a Nexus identity repository assigns a stable local ID, while retaining the AniList ID needed by the existing detail page.
+- Missing MAL IDs remain absent; invalid IDs are rejected.
+- Library tests now report 36 passed, 0 failed.
+- All changes were backend/domain/documentation only. UI remains untouched.
+
+## Next backend-only task
+
+Create an identity repository port and an in-memory implementation for tests. Define atomic uniqueness behaviour for provider identifiers, idempotent canonical-ID lookup, conflict persistence and transaction boundaries. Then choose the $0-compatible persistent store separately; do not couple the domain resolver to a specific database SDK.
