@@ -25,3 +25,12 @@ The preference feature index remains a separate inverted-index projection from `
 ## Validation
 
 Dedicated library test workflow must pass before merge. Whole-app typecheck remains blocked by the known type mismatch in the untouched anime detail UI.
+
+
+## Merge and validation result
+
+- PR #20 merged to `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/20
+- Squash merge commit: `4bfaf966e58f8ebcede747125b99bda52492b19c`.
+- Dedicated library workflow passed: **93 tests passed, 0 failed**, across eleven suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48891484701).
+- Quality workflow passed Python artwork-analysis and visual-layout tests, then failed at the known type error in untouched anime detail UI; build was skipped.
+- The branch was zero commits behind main at merge. No UI files changed.
