@@ -1,6 +1,5 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
-  validateItemProfile,
   validateUserPreferenceProfile,
   type FeatureEvidenceSource,
   type ItemFeatureKey,
@@ -8,6 +7,11 @@ import {
   type RecommendationFeatureTarget,
   type UserPreferenceProfile,
 } from "./domain/recommendation.ts";
+import {
+  DEFAULT_LOCAL_INDEX_POLICY,
+  LocalAnimeIndex,
+  type LocalFeaturePosting,
+} from "./local-anime-index.ts";
 import type {
   AggregatedPreferenceProfile,
   PreferenceWindowAggregate,
@@ -19,31 +23,28 @@ export interface ItemFeatureIndexPolicy {
   readonly eligibleSources: readonly FeatureEvidenceSource[];
 }
 
+/** Compatibility alias: all retrieval channels now share the same local index. */
+export type ItemFeatureIndex = LocalAnimeIndex;
+export type IndexedFeaturePosting = LocalFeaturePosting;
+
 export const DEFAULT_ITEM_FEATURE_INDEX_POLICY: ItemFeatureIndexPolicy = {
-  minimumConfidence: 0.55,
-  minimumCoverage: 0.25,
-  eligibleSources: ["provider-tag", "structured-metadata", "human-annotation"],
+  minimumConfidence: DEFAULT_LOCAL_INDEX_POLICY.minimumFeatureConfidence,
+  minimumCoverage: DEFAULT_LOCAL_INDEX_POLICY.minimumFeatureCoverage,
+  eligibleSources: DEFAULT_LOCAL_INDEX_POLICY.eligibleSources,
 };
 
-export interface IndexedFeaturePosting {
-  readonly itemId: CanonicalAnimeId;
-  readonly confidence: number;
-  readonly coverage: number;
-  readonly observationCount: number;
-  readonly sourceRefs: readonly string[];
-}
-
-export interface ItemFeatureIndex {
-  readonly schemaVersion: 1;
-  readonly profiles: ReadonlyMap<CanonicalAnimeId, ItemProfile>;
-  readonly postings: ReadonlyMap<ItemFeatureKey, readonly IndexedFeaturePosting[]>;
-  readonly diagnostics: {
-    readonly inputProfileCount: number;
-    readonly indexedProfileCount: number;
-    readonly indexedFeatureCount: number;
-    readonly postingCount: number;
-    readonly skippedFeatureObservationCount: number;
-  };
+/** Compatibility builder; returns the unified index rather than a second index structure. */
+export function buildItemFeatureIndex(input: {
+  readonly profiles: readonly ItemProfile[];
+  readonly policy?: ItemFeatureIndexPolicy;
+}): ItemFeatureIndex {
+  const policy = input.policy ?? DEFAULT_ITEM_FEATURE_INDEX_POLICY;
+  return new LocalAnimeIndex(input.profiles, {
+    ...DEFAULT_LOCAL_INDEX_POLICY,
+    minimumFeatureConfidence: policy.minimumConfidence,
+    minimumFeatureCoverage: policy.minimumCoverage,
+    eligibleSources: policy.eligibleSources,
+  });
 }
 
 export interface PreferenceRetrievalChannel {
@@ -79,104 +80,6 @@ function assertUnit(value: number, label: string): void {
   if (!Number.isFinite(value) || value < 0 || value > 1) {
     throw new RangeError(`${label} must be between 0 and 1`);
   }
-}
-
-function validateIndexPolicy(policy: ItemFeatureIndexPolicy): void {
-  assertUnit(policy.minimumConfidence, "Index minimumConfidence");
-  assertUnit(policy.minimumCoverage, "Index minimumCoverage");
-}
-
-function buildPostings(
-  profile: ItemProfile,
-  policy: ItemFeatureIndexPolicy,
-): { postings: Map<ItemFeatureKey, IndexedFeaturePosting>; skipped: number } {
-  const grouped = new Map<ItemFeatureKey, Array<{ confidence: number; coverage: number; sourceRef: string }>>();
-  let skipped = 0;
-  for (const feature of profile.features) {
-    if (
-      feature.value.kind === "categorical" ||
-      !policy.eligibleSources.includes(feature.source)
-    ) {
-      skipped += 1;
-      continue;
-    }
-    if (feature.confidence < policy.minimumConfidence ||
-        feature.coverage < policy.minimumCoverage) {
-      skipped += 1;
-      continue;
-    }
-    const observations = grouped.get(feature.feature) ?? [];
-    observations.push({
-      confidence: feature.confidence,
-      coverage: feature.coverage,
-      sourceRef: feature.sourceRef,
-    });
-    grouped.set(feature.feature, observations);
-  }
-  const postings = new Map<ItemFeatureKey, IndexedFeaturePosting>();
-  for (const [feature, observations] of grouped) {
-    // Do not sum source coverage or count multiple sources as independent votes.
-    const coverage = Math.max(...observations.map((item) => item.coverage));
-    const confidence = observations.reduce(
-      (sum, item) => sum + item.confidence * item.coverage,
-      0,
-    ) / observations.reduce((sum, item) => sum + item.coverage, 0);
-    postings.set(feature, {
-      itemId: profile.canonicalId,
-      confidence,
-      coverage,
-      observationCount: observations.length,
-      sourceRefs: [...new Set(observations.map((item) => item.sourceRef))].sort(),
-    });
-  }
-  return { postings, skipped };
-}
-
-/** Build a deterministic inverted index from validated, provider-neutral profiles. */
-export function buildItemFeatureIndex(input: {
-  readonly profiles: readonly ItemProfile[];
-  readonly policy?: ItemFeatureIndexPolicy;
-}): ItemFeatureIndex {
-  const policy = input.policy ?? DEFAULT_ITEM_FEATURE_INDEX_POLICY;
-  validateIndexPolicy(policy);
-  const profiles = new Map<CanonicalAnimeId, ItemProfile>();
-  const postings = new Map<ItemFeatureKey, IndexedFeaturePosting[]>();
-  let skippedFeatureObservationCount = 0;
-
-  for (const profile of input.profiles) {
-    validateItemProfile(profile);
-    if (profiles.has(profile.canonicalId)) {
-      throw new TypeError(`Duplicate item profile in feature index: ${profile.canonicalId}`);
-    }
-    profiles.set(profile.canonicalId, profile);
-    const built = buildPostings(profile, policy);
-    skippedFeatureObservationCount += built.skipped;
-    for (const [feature, posting] of built.postings) {
-      const list = postings.get(feature) ?? [];
-      list.push(posting);
-      postings.set(feature, list);
-    }
-  }
-
-  const orderedPostings = new Map<ItemFeatureKey, readonly IndexedFeaturePosting[]>();
-  let postingCount = 0;
-  for (const [feature, list] of [...postings.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    list.sort((a, b) => a.itemId.localeCompare(b.itemId));
-    orderedPostings.set(feature, list);
-    postingCount += list.length;
-  }
-  return {
-    schemaVersion: 1,
-    profiles,
-    postings: orderedPostings,
-    diagnostics: {
-      inputProfileCount: input.profiles.length,
-      indexedProfileCount: profiles.size,
-      indexedFeatureCount: orderedPostings.size,
-      postingCount,
-      skippedFeatureObservationCount,
-    },
-  };
 }
 
 function aggregateChannels(
@@ -299,7 +202,7 @@ export function retrieveByPreferenceFeatures(input: {
     evidenceRefs: Set<string>;
   }>();
   for (const channel of channels) {
-    const postings = input.index.postings.get(channel.feature) ?? [];
+    const postings = input.index.getFeaturePostings(channel.feature);
     for (const posting of postings) {
       const item = candidates.get(posting.itemId) ?? {
         channels: new Map<string, PreferenceRetrievalChannel>(),
