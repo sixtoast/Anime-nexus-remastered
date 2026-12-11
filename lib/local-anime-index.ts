@@ -67,7 +67,22 @@ interface IndexedFeature {
   readonly value: number;
   readonly confidence: number;
   readonly coverage: number;
-  readonly sourceRef: string;
+  readonly observationCount: number;
+  readonly sourceRefs: readonly string[];
+}
+
+export interface IndexedFeaturePosting {
+  readonly canonicalId: CanonicalAnimeId;
+  readonly confidence: number;
+  readonly coverage: number;
+  readonly observationCount: number;
+  readonly sourceRefs: readonly string[];
+}
+
+export interface LocalAnimeIndexDiagnostics {
+  readonly profileCount: number;
+  readonly indexedFeatureCount: number;
+  readonly postingCount: number;
 }
 
 interface LexicalDocument {
@@ -214,6 +229,8 @@ function buildPreferenceChannels(input: {
 export class LocalAnimeIndex {
   private readonly profiles = new Map<CanonicalAnimeId, ItemProfile>();
   private readonly features = new Map<CanonicalAnimeId, Map<ItemFeatureKey, IndexedFeature>>();
+  /** Inverted postings keep feature lookup proportional to matching candidates. */
+  private readonly featurePostings = new Map<ItemFeatureKey, Set<CanonicalAnimeId>>();
   private readonly lexical = new Map<CanonicalAnimeId, LexicalDocument>();
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageDocumentLength: number;
@@ -235,7 +252,13 @@ export class LocalAnimeIndex {
         throw new TypeError(`Duplicate canonical anime profile: ${profile.canonicalId}`);
       }
       this.profiles.set(profile.canonicalId, profile);
-      this.features.set(profile.canonicalId, this.indexFeatures(profile));
+      const indexedFeatures = this.indexFeatures(profile);
+      this.features.set(profile.canonicalId, indexedFeatures);
+      for (const feature of indexedFeatures.keys()) {
+        const posting = this.featurePostings.get(feature) ?? new Set<CanonicalAnimeId>();
+        posting.add(profile.canonicalId);
+        this.featurePostings.set(feature, posting);
+      }
       const document = this.indexLexical(profile);
       this.lexical.set(profile.canonicalId, document);
       totalLength += document.length;
@@ -252,6 +275,30 @@ export class LocalAnimeIndex {
     return this.profiles.size;
   }
 
+  get diagnostics(): LocalAnimeIndexDiagnostics {
+    return {
+      profileCount: this.profiles.size,
+      indexedFeatureCount: this.featurePostings.size,
+      postingCount: [...this.featurePostings.values()].reduce((sum, ids) => sum + ids.size, 0),
+    };
+  }
+
+  getFeaturePostings(feature: ItemFeatureKey): readonly IndexedFeaturePosting[] {
+    return [...(this.featurePostings.get(feature) ?? [])]
+      .sort((a, b) => a.localeCompare(b))
+      .flatMap((canonicalId) => {
+        const indexed = this.features.get(canonicalId)?.get(feature);
+        if (!indexed) return [];
+        return [{
+          canonicalId,
+          confidence: indexed.confidence,
+          coverage: indexed.coverage,
+          observationCount: indexed.observationCount,
+          sourceRefs: indexed.sourceRefs,
+        }];
+      });
+  }
+
   getProfile(id: CanonicalAnimeId): ItemProfile | undefined {
     return this.profiles.get(id);
   }
@@ -262,8 +309,15 @@ export class LocalAnimeIndex {
   ): LocalIndexHit[] {
     this.assertLimit(limit);
     const preferred = targets.filter((target) => target.direction === "prefer");
+    const candidateIds = new Set<CanonicalAnimeId>();
+    for (const target of preferred) {
+      for (const canonicalId of this.featurePostings.get(target.feature) ?? []) {
+        candidateIds.add(canonicalId);
+      }
+    }
     const hits: LocalIndexHit[] = [];
-    for (const [canonicalId, features] of this.features) {
+    for (const canonicalId of candidateIds) {
+      const features = this.features.get(canonicalId)!;
       let best = 0;
       const refs: string[] = [];
       for (const target of preferred) {
@@ -273,10 +327,10 @@ export class LocalAnimeIndex {
         const score = feature.value * feature.confidence * feature.coverage * importance;
         if (score > 0) {
           best = Math.max(best, score);
-          refs.push(feature.sourceRef);
+          refs.push(...feature.sourceRefs);
         }
       }
-      if (best > 0) hits.push({ canonicalId, score: best, evidenceRefs: [...new Set(refs)] });
+      if (best > 0) hits.push({ canonicalId, score: best, evidenceRefs: [...new Set(refs)].sort() });
     }
     return hits.sort((a, b) => b.score - a.score || a.canonicalId.localeCompare(b.canonicalId)).slice(0, limit);
   }
@@ -327,15 +381,14 @@ export class LocalAnimeIndex {
         matchedFeatures,
         evidenceRefs: [...new Set(matchedFeatures.flatMap((feature) => {
           const indexed = this.features.get(canonicalId)?.get(feature);
-          return indexed ? [indexed.sourceRef] : [];
+          return indexed ? indexed.sourceRefs : [];
         }))].sort(),
         channels: matchedChannels,
         matchedFeatureCount: matchedFeatures.length,
         matchedChannelCount: matchedChannels.length,
       };
     });
-    const indexPostingCount = [...this.features.values()]
-      .reduce((sum, featureMap) => sum + featureMap.size, 0);
+    const indexPostingCount = this.diagnostics.postingCount;
     return {
       hits,
       diagnostics: {
@@ -368,7 +421,7 @@ export class LocalAnimeIndex {
         hits.push({
           canonicalId,
           score,
-          evidenceRefs: [...new Set([...features.values()].map((feature) => feature.sourceRef))],
+          evidenceRefs: [...new Set([...features.values()].flatMap((feature) => feature.sourceRefs))].sort(),
         });
       }
     }
@@ -454,10 +507,15 @@ export class LocalAnimeIndex {
   }
 
   private indexFeatures(profile: ItemProfile): Map<ItemFeatureKey, IndexedFeature> {
-    const indexed = new Map<ItemFeatureKey, IndexedFeature>();
+    const eligibleSources = this.policy.eligibleFeatureSources ??
+      DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!;
+    const grouped = new Map<ItemFeatureKey, Array<{
+      value: number;
+      confidence: number;
+      coverage: number;
+      sourceRef: string;
+    }>>();
     for (const feature of profile.features) {
-      const eligibleSources = this.policy.eligibleFeatureSources ??
-        DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!;
       if (
         !eligibleSources.includes(feature.source) ||
         feature.confidence < this.policy.minimumFeatureConfidence ||
@@ -465,15 +523,29 @@ export class LocalAnimeIndex {
       ) continue;
       const value = featureValue(feature.value);
       if (value === null) continue;
-      const current = indexed.get(feature.feature);
-      if (!current || feature.confidence * feature.coverage > current.confidence * current.coverage) {
-        indexed.set(feature.feature, {
-          value,
-          confidence: feature.confidence,
-          coverage: feature.coverage,
-          sourceRef: feature.sourceRef,
-        });
-      }
+      const observations = grouped.get(feature.feature) ?? [];
+      observations.push({
+        value,
+        confidence: feature.confidence,
+        coverage: feature.coverage,
+        sourceRef: feature.sourceRef,
+      });
+      grouped.set(feature.feature, observations);
+    }
+
+    const indexed = new Map<ItemFeatureKey, IndexedFeature>();
+    for (const [feature, observations] of grouped) {
+      const selected = [...observations].sort((a, b) =>
+        b.confidence * b.coverage - a.confidence * a.coverage ||
+        a.sourceRef.localeCompare(b.sourceRef),
+      )[0];
+      indexed.set(feature, {
+        value: selected.value,
+        confidence: selected.confidence,
+        coverage: selected.coverage,
+        observationCount: observations.length,
+        sourceRefs: [...new Set(observations.map((item) => item.sourceRef))].sort(),
+      });
     }
     return indexed;
   }
