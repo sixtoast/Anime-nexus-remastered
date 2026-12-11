@@ -95,6 +95,7 @@ describe("preference feature retrieval", () => {
     assert.deepEqual(result.candidates.map((candidate) => candidate.itemId), [ids[0], ids[1], ids[2]].sort());
     assert.deepEqual(result.candidates[0].matchedFeatures, ["action-intensity", "romance"]);
     assert.equal(result.candidates[0].matchedChannelCount, 2);
+    assert.ok(result.candidates[0].evidenceRefs.length > 0);
     assert.equal(result.diagnostics.queryFeatureCount, 3);
   });
 
