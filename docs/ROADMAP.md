@@ -5,10 +5,10 @@
 - [x] Create clean repository
 - [x] Record product principles
 - [x] Inventory legacy systems and reuse candidates
+- [x] Review initial recommendation architecture and document findings
 - [ ] Review exact source modules and their tests
-- [ ] Choose app scaffold and dependency baseline
 - [ ] Establish CI, lint, typecheck and test gates
-- [ ] Define design tokens and component conventions
+- [ ] Finalise design tokens and component conventions
 
 ## Phase 1 — Core platform
 
@@ -28,17 +28,21 @@
 - [ ] MAL connection and safe synchronisation
 - [ ] Data backup and migration path
 
-## Phase 3 — Discovery intelligence
+## Phase 3 — Recommendation intelligence
 
-- [ ] Seasonal and airing pages
-- [ ] Mood and viewing-intent discovery
-- [ ] Taste profile
-- [ ] Recommendation ranking and explanations
-- [ ] Feedback loop, novelty and fatigue controls
-- [ ] Evaluation fixtures and regression tests
+- [ ] Canonical catalogue identity/franchise graph
+- [ ] Evidence-first item fingerprints and calibrated uncertainty
+- [ ] Multi-interest user taste model
+- [ ] Multi-channel candidate retrieval
+- [ ] Deterministic ranking and list optimisation
+- [ ] Consent-aware outcome event ledger
+- [ ] Recommendation Lab and temporal offline evaluation
+- [ ] Optional AI intent parser and shadow reranker
+- [ ] Online experiments and release gate
 
 ## Phase 4 — Supporting tools
 
+- [ ] Seasonal and airing pages
 - [ ] Compare titles
 - [ ] Franchise / watch-order explorer
 - [ ] Statistics and completionist tools
@@ -46,13 +50,15 @@
 - [ ] Calendar export
 - [ ] Other tools only when they earn their place
 
-## Phase 5 — Optional intelligence and polish
+## Phase 5 — Companion system (final major subsystem)
 
-- [ ] AI assistant with user-controlled provider configuration
-- [ ] AI-powered explanations and natural-language discovery
-- [ ] PWA install/offline essentials
-- [ ] Cinematic portal integration
-- [ ] Accessibility, performance and visual regression pass
+- [ ] Reassess the entire legacy Lantern/companion architecture
+- [ ] Redesign identity, personality, voice and interaction model
+- [ ] Rebuild memory, continuity and retrieval
+- [ ] Permission-gated tools, autonomy and audit history
+- [ ] Visual presence and optional cinematic arrival
+- [ ] Performance, privacy and graceful fallback
+- [ ] Integrate only after core platform and recommendations are stable
 
 ## Delivery rule
 
