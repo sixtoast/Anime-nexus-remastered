@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:visual": "node --experimental-strip-types --test lib/visual-layout.test.ts"
+    "test:visual": "node --experimental-strip-types --test lib/*.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
