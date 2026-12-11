@@ -119,18 +119,18 @@ describe("provider-neutral anime identity", () => {
 
   it("requires at least two competing identifiers for a conflict", () => {
     const one = createProviderIdentifier("mal", 987);
+    const canonicalA = createCanonicalAnimeId("01JEXAMPLE9ABC");
+    const canonicalB = createCanonicalAnimeId("01JEXAMPLE9ABD");
     assert.throws(() => createConflictedAnimeIdentity({
       identifiers: [one],
-      conflictingIdentifiers: [one],
+      conflicts: [{ identifier: one, canonicalId: canonicalA }],
     }));
-    assert.throws(() => createConflictedAnimeIdentity({
-      identifiers: [one],
-      conflictingIdentifiers: [one, one],
-    }));
-    const two = createProviderIdentifier("anilist", 654);
     assert.equal(createConflictedAnimeIdentity({
-      identifiers: [one, two],
-      conflictingIdentifiers: [one, two],
+      identifiers: [one],
+      conflicts: [
+        { identifier: one, canonicalId: canonicalA },
+        { identifier: one, canonicalId: canonicalB },
+      ],
     }).state, "conflicted");
   });
 });
