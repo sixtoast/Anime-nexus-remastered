@@ -30,6 +30,7 @@ export interface LocalPreferenceRetrievalChannel {
 export interface LocalPreferenceFeatureHit {
   readonly canonicalId: CanonicalAnimeId;
   readonly matchedFeatures: readonly ItemFeatureKey[];
+  readonly evidenceRefs: readonly string[];
   readonly channels: readonly LocalPreferenceRetrievalChannel[];
   readonly matchedFeatureCount: number;
   readonly matchedChannelCount: number;
@@ -136,7 +137,9 @@ function validatePreferenceAggregateWindow(
     }
     if (feature.meanEvidenceConfidence !== null) assertUnit(feature.meanEvidenceConfidence, "Aggregate evidence confidence");
     if (!Number.isInteger(feature.evidenceCount) || feature.evidenceCount < 0 ||
-        !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0) {
+        !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0 ||
+        !Number.isInteger(feature.positiveSupport) || feature.positiveSupport < 0 ||
+        !Number.isInteger(feature.negativeSupport) || feature.negativeSupport < 0) {
       throw new RangeError("Aggregate evidence counts must be non-negative integers");
     }
   }
@@ -312,6 +315,10 @@ export class LocalAnimeIndex {
       return {
         canonicalId,
         matchedFeatures,
+        evidenceRefs: [...new Set(matchedFeatures.flatMap((feature) => {
+          const indexed = this.features.get(canonicalId)?.get(feature);
+          return indexed ? [indexed.sourceRef] : [];
+        }))].sort(),
         channels: matchedChannels,
         matchedFeatureCount: matchedFeatures.length,
         matchedChannelCount: matchedChannels.length,
