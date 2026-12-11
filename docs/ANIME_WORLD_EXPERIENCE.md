@@ -188,3 +188,12 @@ Never infer a licence from the fact that an asset is accessible. Unknown rights 
 - Reduced-motion users receive a still experience.
 - The feature remains usable when video support, network access or media processing is unavailable.
 - No paid AI usage or token consumption is required for the experience.
+
+
+## Cinematic art-direction references
+
+The reference synthesis is documented in [Website Reference Research and MiroMiro Extraction Audit](WEBSITE_REFERENCE_EXTRACTION_AUDIT.md).
+
+The primary creative reference is MakeMePulse 2019: use its sense of cinematic pacing, scene transitions and visual immersion as an ambition benchmark, not as a page template. Landgoed van Maurik contributes the concept of an environment becoming an exploration surface; La Revoltosa contributes coherent title-specific visual identity; Casa Momo contributes restraint between intense visual sequences.
+
+These references do not justify requiring WebGL, sound, forced landscape orientation or a heavy intro. The experience must remain navigable and useful as a static page. Motion and media are progressive enhancements, with reduced-motion, mobile, low-power and no-video fallbacks. Any video or artwork must pass rights and spoiler review before processing or use.
