@@ -1,17 +1,51 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
   validateItemProfile,
+  validateUserPreferenceProfile,
   type AnimeRelationshipType,
   type ItemFeatureKey,
   type ItemProfile,
+  type PreferenceCluster,
   type RecommendationFeatureTarget,
+  type UserPreferenceProfile,
 } from "./domain/recommendation.ts";
+import type {
+  AggregatedPreferenceProfile,
+  PreferenceWindowAggregate,
+} from "./recommendation-preferences.ts";
 
 export interface LocalIndexHit {
   readonly canonicalId: CanonicalAnimeId;
   readonly score: number;
   readonly evidenceRefs: readonly string[];
   readonly relationTypes?: readonly AnimeRelationshipType[];
+}
+
+export interface LocalPreferenceRetrievalChannel {
+  readonly id: string;
+  readonly kind: "taste-cluster" | "stable" | "recent" | "session" | "explicit-target";
+  readonly feature: ItemFeatureKey;
+  readonly preferenceConfidence: number;
+}
+
+export interface LocalPreferenceFeatureHit {
+  readonly canonicalId: CanonicalAnimeId;
+  readonly matchedFeatures: readonly ItemFeatureKey[];
+  readonly channels: readonly LocalPreferenceRetrievalChannel[];
+  readonly matchedFeatureCount: number;
+  readonly matchedChannelCount: number;
+}
+
+export interface LocalPreferenceFeatureSearchResult {
+  readonly hits: readonly LocalPreferenceFeatureHit[];
+  readonly diagnostics: {
+    readonly queryFeatureCount: number;
+    readonly queriedChannelCount: number;
+    readonly candidateCount: number;
+    readonly truncated: boolean;
+    readonly indexProfileCount: number;
+    readonly indexPostingCount: number;
+  };
 }
 
 export interface LocalAnimeIndexPolicy {
@@ -83,6 +117,82 @@ function weightedJaccard(
     union += Math.max(av, bv);
   }
   return union > 0 ? intersection / union : 0;
+}
+
+
+
+function validatePreferenceAggregateWindow(
+  window: PreferenceWindowAggregate,
+  expectedName: "stable" | "recent" | "session",
+): void {
+  if (window.window !== expectedName || !Number.isFinite(Date.parse(window.asOf))) {
+    throw new TypeError(`Invalid ${expectedName} preference aggregate window`);
+  }
+  const seen = new Set<ItemFeatureKey>();
+  for (const feature of window.features) {
+    if (seen.has(feature.feature)) throw new TypeError("Aggregate feature keys must be unique per window");
+    seen.add(feature.feature);
+    if (feature.balance !== null && (!Number.isFinite(feature.balance) || feature.balance < -1 || feature.balance > 1)) {
+      throw new RangeError("Aggregate preference balance must be between -1 and 1");
+    }
+    if (feature.meanEvidenceConfidence !== null) assertUnit(feature.meanEvidenceConfidence, "Aggregate evidence confidence");
+    if (!Number.isInteger(feature.evidenceCount) || feature.evidenceCount < 0 ||
+        !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0) {
+      throw new RangeError("Aggregate evidence counts must be non-negative integers");
+    }
+  }
+}
+
+function buildPreferenceChannels(input: {
+  preferences: UserPreferenceProfile;
+  aggregates: AggregatedPreferenceProfile;
+  explicitTargets?: readonly RecommendationFeatureTarget[];
+}): LocalPreferenceRetrievalChannel[] {
+  const channels: LocalPreferenceRetrievalChannel[] = [];
+  for (const cluster of input.preferences.clusters) {
+    for (const feature of cluster.features) {
+      if (feature.direction !== "prefer" || feature.confidence <= 0) continue;
+      channels.push({
+        id: `cluster:${cluster.id}:${feature.feature}`,
+        kind: "taste-cluster",
+        feature: feature.feature,
+        preferenceConfidence: feature.confidence,
+      });
+    }
+  }
+  const addWindow = (window: PreferenceWindowAggregate, kind: "stable" | "recent" | "session") => {
+    for (const feature of window.features) {
+      if (feature.balance === null || feature.balance <= 0 || feature.meanEvidenceConfidence === null) continue;
+      channels.push({
+        id: `${kind}:${feature.feature}`,
+        kind,
+        feature: feature.feature,
+        preferenceConfidence: feature.balance * feature.meanEvidenceConfidence,
+      });
+    }
+  };
+  addWindow(input.aggregates.stable, "stable");
+  addWindow(input.aggregates.recent, "recent");
+  addWindow(input.aggregates.session, "session");
+  for (const target of input.explicitTargets ?? []) {
+    if (target.direction !== "prefer") continue;
+    channels.push({
+      id: `explicit:${target.feature}`,
+      kind: "explicit-target",
+      feature: target.feature,
+      preferenceConfidence: target.importance === "strong" ? 1 : 0.75,
+    });
+  }
+  const unique = new Map<string, LocalPreferenceRetrievalChannel>();
+  for (const channel of channels) {
+    const current = unique.get(channel.id);
+    if (!current || channel.preferenceConfidence > current.preferenceConfidence) {
+      unique.set(channel.id, channel);
+    }
+  }
+  return [...unique.values()].sort((a, b) =>
+    a.feature.localeCompare(b.feature) || a.id.localeCompare(b.id),
+  );
 }
 
 /**
@@ -157,6 +267,70 @@ export class LocalAnimeIndex {
       if (best > 0) hits.push({ canonicalId, score: best, evidenceRefs: [...new Set(refs)] });
     }
     return hits.sort((a, b) => b.score - a.score || a.canonicalId.localeCompare(b.canonicalId)).slice(0, limit);
+  }
+
+
+  /**
+   * Retrieve the union of candidates reached by positive preference channels.
+   * This deliberately returns no rank score: the downstream matcher evaluates
+   * fit, evidence coverage and uncertainty for each cluster independently.
+   */
+  searchByPreferenceProfile(input: {
+    readonly preferences: UserPreferenceProfile;
+    readonly aggregates: AggregatedPreferenceProfile;
+    readonly explicitTargets?: readonly RecommendationFeatureTarget[];
+    readonly limit?: number;
+  }): LocalPreferenceFeatureSearchResult {
+    validateUserPreferenceProfile(input.preferences);
+    if (input.aggregates.schemaVersion !== 1) {
+      throw new TypeError("Unsupported preference aggregate schema version");
+    }
+    validatePreferenceAggregateWindow(input.aggregates.stable, "stable");
+    validatePreferenceAggregateWindow(input.aggregates.recent, "recent");
+    validatePreferenceAggregateWindow(input.aggregates.session, "session");
+    const limit = input.limit ?? 200;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 5000) {
+      throw new RangeError("Preference retrieval limit must be an integer from 1 to 5000");
+    }
+
+    const channels = buildPreferenceChannels(input);
+    const candidates = new Map<CanonicalAnimeId, Map<string, LocalPreferenceRetrievalChannel>>();
+    for (const channel of channels) {
+      for (const [canonicalId, features] of this.features) {
+        if (!features.has(channel.feature)) continue;
+        const itemChannels = candidates.get(canonicalId) ?? new Map();
+        itemChannels.set(channel.id, channel);
+        candidates.set(canonicalId, itemChannels);
+      }
+    }
+    const ordered = [...candidates.entries()].sort(([a], [b]) => a.localeCompare(b));
+    const truncated = ordered.length > limit;
+    const hits = ordered.slice(0, limit).map(([canonicalId, itemChannels]) => {
+      const matchedChannels = [...itemChannels.values()].sort((a, b) =>
+        a.feature.localeCompare(b.feature) || a.id.localeCompare(b.id),
+      );
+      const matchedFeatures = [...new Set(matchedChannels.map((channel) => channel.feature))].sort();
+      return {
+        canonicalId,
+        matchedFeatures,
+        channels: matchedChannels,
+        matchedFeatureCount: matchedFeatures.length,
+        matchedChannelCount: matchedChannels.length,
+      };
+    });
+    const indexPostingCount = [...this.features.values()]
+      .reduce((sum, featureMap) => sum + featureMap.size, 0);
+    return {
+      hits,
+      diagnostics: {
+        queryFeatureCount: new Set(channels.map((channel) => channel.feature)).size,
+        queriedChannelCount: channels.length,
+        candidateCount: hits.length,
+        truncated,
+        indexProfileCount: this.profiles.size,
+        indexPostingCount,
+      },
+    };
   }
 
   searchSimilar(
