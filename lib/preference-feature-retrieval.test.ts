@@ -8,6 +8,7 @@ import {
 } from "./domain/recommendation.ts";
 import type { AggregatedPreferenceProfile } from "./recommendation-preferences.ts";
 import { buildItemFeatureIndex, retrieveByPreferenceFeatures } from "./preference-feature-retrieval.ts";
+import { LocalAnimeIndex } from "./local-anime-index.ts";
 
 const timestamp = "2026-12-12T12:00:00.000Z";
 const ids = [
@@ -97,6 +98,17 @@ describe("preference feature retrieval", () => {
     assert.equal(result.candidates[0].matchedChannelCount, 2);
     assert.ok(result.candidates[0].evidenceRefs.length > 0);
     assert.equal(result.diagnostics.queryFeatureCount, 3);
+  });
+
+  it("accepts the shared LocalAnimeIndex directly without building a second index", () => {
+    const index = new LocalAnimeIndex([
+      profile(ids[0], [{ feature: "romance", value: 0.9 }, { feature: "action-intensity", value: 0.8 }]),
+    ]);
+    const result = retrieveByPreferenceFeatures({
+      index, preferences: preferences(), aggregates: aggregate(),
+    });
+    assert.equal(result.candidates.length, 1);
+    assert.ok(result.candidates[0].evidenceRefs.length > 0);
   });
 
   it("filters low-confidence, low-coverage and categorical feature observations", () => {
