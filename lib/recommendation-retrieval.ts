@@ -79,7 +79,7 @@ export interface CandidateRetrievalResult {
 }
 
 interface RawCandidate {
-  readonly canonicalId: string;
+  readonly canonicalId: CanonicalAnimeId;
   readonly contribution: CandidateRetrievalContribution;
 }
 
