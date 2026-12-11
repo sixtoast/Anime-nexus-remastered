@@ -107,6 +107,10 @@ describe("provider-neutral anime identity", () => {
       identifiers: [one],
       conflictingIdentifiers: [one],
     }));
+    assert.throws(() => createConflictedAnimeIdentity({
+      identifiers: [one],
+      conflictingIdentifiers: [one, one],
+    }));
     const two = createProviderIdentifier("anilist", 654);
     assert.equal(createConflictedAnimeIdentity({
       identifiers: [one, two],
