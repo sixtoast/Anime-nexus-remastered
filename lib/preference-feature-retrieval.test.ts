@@ -92,7 +92,7 @@ describe("preference feature retrieval", () => {
       index, preferences: preferences(), aggregates: aggregate(),
       explicitTargets: [{ feature: "humour", direction: "prefer", importance: "strong" }],
     });
-    assert.deepEqual(result.candidates.map((candidate) => candidate.itemId), [ids[0], ids[1], ids[2]].sort());
+    assert.deepEqual(result.candidates.map((candidate) => candidate.canonicalId), [ids[0], ids[1], ids[2]].sort());
     assert.deepEqual(result.candidates[0].matchedFeatures, ["action-intensity", "romance"]);
     assert.equal(result.candidates[0].matchedChannelCount, 2);
     assert.ok(result.candidates[0].evidenceRefs.length > 0);
@@ -143,7 +143,7 @@ describe("preference feature retrieval", () => {
     });
     assert.equal(result.candidates.length, 2);
     assert.equal(result.diagnostics.truncated, true);
-    assert.deepEqual(result.candidates.map((item) => item.itemId), ids.slice(0, 2).sort());
+    assert.deepEqual(result.candidates.map((item) => item.canonicalId), ids.slice(0, 2).sort());
   });
 
   it("returns no candidates when there is no positive preference evidence", () => {
