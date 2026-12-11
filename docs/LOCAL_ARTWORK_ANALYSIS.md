@@ -69,3 +69,27 @@ npm run test:visual
 npm run typecheck
 npm run build
 ```
+
+
+## Batch manifest generation
+
+For a directory containing many assets, generate one sorted manifest rather than running the analyser manually for each file:
+
+```bash
+python scripts/build_artwork_manifest.py public/artwork --output public/artwork/artwork-manifest.json
+```
+
+Human-reviewed composition overrides can be supplied as a JSON object keyed by paths relative to the artwork directory:
+
+```json
+{
+  "frieren/group-poster.webp": "ensemble",
+  "originals/collage.png": "collage"
+}
+```
+
+```bash
+python scripts/build_artwork_manifest.py public/artwork --overrides artwork-overrides.json
+```
+
+The manifest is sorted and deterministic. It includes each asset's relative path, checksum, visual profile and analysis summary. Unreadable images are listed under `failures`; the command exits unsuccessfully if any image fails, while preserving the profiles that were generated successfully. Overrides that refer to missing files are rejected.
