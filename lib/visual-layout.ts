@@ -35,6 +35,9 @@ export interface VisualProfile {
 export type ArtworkLayout =
   | "landscape-copy-left"
   | "landscape-copy-right"
+  | "landscape-copy-top"
+  | "landscape-copy-bottom"
+  | "landscape-copy-centre"
   | "portrait-sidecar"
   | "ensemble-title-band"
   | "collage-editorial"
@@ -127,15 +130,16 @@ export function selectArtworkLayout(profile: VisualProfile): LayoutDecision {
     };
   }
 
-  const copyOnLeft = safeRegion.region === "left" ||
-    ((safeRegion.region === "top" || safeRegion.region === "bottom" || safeRegion.region === "centre") && profile.focalPoint.x > 0.56);
+  const sideLayout = safeRegion.region === "left"
+    ? "landscape-copy-left"
+    : safeRegion.region === "right"
+      ? "landscape-copy-right"
+      : `landscape-copy-${safeRegion.region}` as ArtworkLayout;
 
   return {
-    layout: copyOnLeft ? "landscape-copy-left" : "landscape-copy-right",
-    textRegion: copyOnLeft ? "left" : "right",
+    layout: sideLayout,
+    textRegion: safeRegion.region,
     confidence: Math.min(profile.confidence, safeRegion.confidence),
-    reason: copyOnLeft
-      ? "Landscape focal content is weighted right, so copy uses the measured left-side space."
-      : "Landscape focal content is weighted left, so copy uses the measured right-side space.",
+    reason: `Landscape artwork uses the measured ${safeRegion.region} text-safe region.`,
   };
 }
