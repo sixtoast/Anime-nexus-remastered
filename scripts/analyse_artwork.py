@@ -61,7 +61,7 @@ def analyse(path: Path, composition_override: str = "auto") -> dict[str, Any]:
         sample = image.copy()
         sample.thumbnail((SAMPLE_SIZE, SAMPLE_SIZE), Image.Resampling.LANCZOS)
 
-    pixels = list(sample.getdata())
+    pixels = [sample.getpixel((x, y)) for y in range(sh) for x in range(sw)]
     sw, sh = sample.size
     lum = [luminance(pixel) for pixel in pixels]
     mean_lum = sum(lum) / len(lum)
