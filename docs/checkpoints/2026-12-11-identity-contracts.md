@@ -41,7 +41,9 @@ Backend/domain only. No UI, route, component, styling, artwork or visual-layout 
 - The PR changed exactly three files: this checkpoint, the domain contract and its test. No UI files changed.
 - Vercel production build compiled the project, then failed during TypeScript checking at the unchanged `app/anime/[id]/page.tsx:83` artwork resolution type. The same file has the identical blob SHA on the PR base branch, confirming this failure is not introduced by the identity branch. Per the user's instruction, that UI file was left untouched.
 - The build log reported no identity-contract TypeScript errors before stopping, but the full build did not pass.
-- The dedicated `test:visual` / Node test command was not run. The new identity tests are authored but **not yet executed**.
+- Added `.github/workflows/library-tests.yml` so library tests run independently of the application typecheck. The workflow installs with `npm install --no-package-lock` because this repository currently has no lockfile.
+- GitHub Actions run `48885399767` completed successfully: **25 tests passed, 0 failed**, including all 8 anime identity contract tests. [View test run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48885399767).
+- The existing quality workflow still fails at `app/anime/[id]/page.tsx:83` with the same `ArtworkResolution` type mismatch. It is outside this change and was deliberately not modified. Its earlier artwork-analysis and library test steps passed.
 
 ## Next
 
