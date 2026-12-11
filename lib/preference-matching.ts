@@ -1,8 +1,10 @@
-import type {
-  ItemFeatureKey,
-  ItemProfile,
-  PreferenceCluster,
-  UserPreferenceProfile,
+import {
+  validateItemProfile,
+  validateUserPreferenceProfile,
+  type ItemFeatureKey,
+  type ItemProfile,
+  type PreferenceCluster,
+  type UserPreferenceProfile,
 } from "./domain/recommendation.ts";
 import type {
   AggregatedPreferenceProfile,
@@ -204,6 +206,32 @@ function clusterTargets(cluster: PreferenceCluster) {
   }));
 }
 
+function validateAggregateWindow(window: PreferenceWindowAggregate): void {
+  if (!Number.isFinite(Date.parse(window.asOf))) throw new TypeError("Preference aggregate asOf must be a valid timestamp");
+  if (!Number.isInteger(window.includedEvidenceCount) || window.includedEvidenceCount < 0 ||
+      !Number.isInteger(window.ignoredNonDirectionalCount) || window.ignoredNonDirectionalCount < 0) {
+    throw new RangeError("Preference aggregate counts must be non-negative integers");
+  }
+  const seen = new Set<ItemFeatureKey>();
+  for (const feature of window.features) {
+    if (seen.has(feature.feature)) throw new TypeError("Preference aggregate features must be unique per window");
+    seen.add(feature.feature);
+    if (feature.balance !== null && (!Number.isFinite(feature.balance) || feature.balance < -1 || feature.balance > 1)) {
+      throw new RangeError("Preference balance must be between -1 and 1");
+    }
+    if (feature.meanEvidenceConfidence !== null) assertUnit(feature.meanEvidenceConfidence, "Preference evidence confidence");
+    if (!Number.isInteger(feature.evidenceCount) || feature.evidenceCount < 0 ||
+        !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0 ||
+        !Number.isInteger(feature.positiveSupport) || feature.positiveSupport < 0 ||
+        !Number.isInteger(feature.negativeSupport) || feature.negativeSupport < 0) {
+      throw new RangeError("Preference aggregate support counts must be non-negative integers");
+    }
+    if (feature.lastObservedAt !== null && !Number.isFinite(Date.parse(feature.lastObservedAt))) {
+      throw new TypeError("Preference lastObservedAt must be a valid timestamp");
+    }
+  }
+}
+
 function windowTargets(window: PreferenceWindowAggregate) {
   return window.features.flatMap((feature) => {
     if (feature.balance === null || feature.meanEvidenceConfidence === null) return [];
@@ -230,6 +258,16 @@ export function matchCandidateToPreferences(input: {
 }): PreferenceMatchingResult {
   if (input.preferences.schemaVersion !== 1 || input.aggregates.schemaVersion !== 1) {
     throw new TypeError("Unsupported preference profile schema version");
+  }
+  validateItemProfile(input.candidate);
+  validateUserPreferenceProfile(input.preferences);
+  for (const [name, window] of [
+    ["stable", input.aggregates.stable],
+    ["recent", input.aggregates.recent],
+    ["session", input.aggregates.session],
+  ] as const) {
+    if (window.window !== name) throw new TypeError(`Expected ${name} preference aggregate window`);
+    validateAggregateWindow(window);
   }
   const candidateFeatures = summariseCandidateFeatures(input.candidate);
   const clusters = input.preferences.clusters.map((cluster): TasteClusterMatch => ({
