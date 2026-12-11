@@ -1,0 +1,67 @@
+# Backend-only development checkpoint — 2026-12-11
+
+## Non-negotiable scope boundary
+
+The user explicitly instructed that the UI is already underway and must be left alone.
+
+For this phase, do not modify:
+- `app/**` route/page UI
+- `components/**` presentation components
+- `app/globals.css`, component styles or design tokens
+- artwork assets, artwork-analysis pipeline or visual-layout logic
+- landing-page/detail-page compositions or UI research documents, except if the user explicitly asks for a documentation-only correction
+
+Allowed work:
+- backend/domain modules
+- provider adapters and identity systems
+- recommendation engine and evaluation
+- data contracts, repositories, persistence and tests
+- backend architecture/audit/checkpoint documentation
+
+Do not integrate recommendation surfaces into UI until the user explicitly reopens that scope.
+
+## Repository and branch
+
+- Remastered repository: `sixtoast/Anime-nexus-remustered`
+- Legacy audit repository: `sixtoast/animenexus-lan15`
+- Work so far has been committed directly to the remastered repository's `main` branch as documentation-only checkpoints.
+- No feature branch was created for this audit, so there is no outstanding branch to merge.
+- Do not create branches for tiny documentation-only updates; use short-lived branches for isolated implementation work and merge them promptly.
+
+## New source-level findings
+
+The recommendation audit has been extended with:
+- V3 taste cluster recency bug: `lastActive = Math.max(...timestamps, now)` prevents a cluster from becoming old/dormant.
+- Dropped items can strengthen positive taste clusters because cluster membership uses the absolute value of interaction strength.
+- Novelty tolerance uses weak proxies such as planning-list size, long completed series, generic detail opens and recommendation opens.
+- Fatigue code reads impression/exposure events but discards them; saturation is mainly derived from recent shelf updates and behaviour events.
+- Drop signatures infer aversion from dropped status without a reason.
+- Identity resolution can coerce unknown provider sources to AniList and use a provider-native numeric ID as an AniList ID; unresolved identities can become `anilist:0`.
+- Title-match identity mappings can populate a provider ID at confidence >= 0.95 even though title matches are defined as non-authoritative.
+- Evaluation metric helpers are useful primitives, but existing tests cover arithmetic, not a leakage-safe chronological evaluation protocol.
+- Fingerprint catalogue is localStorage + process memory, persists at most 400 entries and uses brute-force nearest-neighbour search.
+
+See `2026-12-11-recommendation-r0-findings.md` for full details and decisions.
+
+## Important implementation decisions
+
+1. Do not port the current V3 ranker wholesale.
+2. Preserve multi-interest and intent concepts, but rebuild evidence semantics.
+3. Do not treat completion, browsing, planning, opens or unexplained drops as direct satisfaction evidence.
+4. Separate explicit negative reasons from temporary timing/friction.
+5. Canonical identity must be provider-neutral, unresolved-safe and conflict-aware.
+6. Recommendation ranking must remain deterministic and not require paid AI inference.
+7. No production scoring weights until candidate retrieval and a chronological benchmark exist.
+8. Keep UI work paused by instruction; backend APIs should eventually serve the existing UI without dictating its visual design.
+
+## Validation status
+
+- Inspected legacy source files through GitHub.
+- No source implementation was changed in either repository during this audit update.
+- No UI file was modified.
+- No local tests, typecheck, build or benchmark were run.
+- GitHub code-search connector returned no indexed matches for several known function names, so the complete cross-repository call graph is not yet verified. Do not claim it is complete.
+
+## Next backend-only task
+
+Complete the remaining R0 call-site and candidate retrieval audit as far as the available repository inspection permits. Then create the first provider-neutral domain contracts and tests in the remastered repository, starting with canonical identity and unresolved provider IDs. Keep those contracts independent of Next.js, React and UI components.
