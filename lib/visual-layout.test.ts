@@ -47,3 +47,9 @@ test("small or uncertain safe regions are rejected", () => {
   });
   assert.equal(result.layout, "artwork-centred");
 });
+
+test("square artwork uses an editorial layout", () => {
+  const result = selectArtworkLayout({ ...base, composition: "square" });
+  assert.equal(result.layout, "square-editorial");
+  assert.equal(result.textRegion, "left");
+});
