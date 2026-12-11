@@ -117,9 +117,6 @@ export function createCanonicalAnimeId(
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._~-]{2,127}$/.test(token)) {
     throw new TypeError("Canonical anime ID token is invalid");
   }
-  if (PROVIDER_SET.has(token.toLowerCase().split(":")[0] ?? "")) {
-    throw new TypeError("Canonical anime ID cannot be a provider ID");
-  }
   return `anime:${token}` as CanonicalAnimeId;
 }
 
@@ -139,6 +136,9 @@ export function createProviderIdentifier(
   provider: AnimeIdentityProvider,
   rawId: string | number,
 ): ProviderIdentifier {
+  if (!PROVIDER_SET.has(provider)) {
+    throw new TypeError(`Unsupported anime identity provider: ${String(provider)}`);
+  }
   const id = String(rawId).trim();
   if (!id || /\s/.test(id)) {
     throw new TypeError("Provider ID must be a non-empty token");
@@ -226,8 +226,11 @@ export function createConflictedAnimeIdentity(input: {
   evidence?: readonly IdentityMappingEvidence[];
   conflictingIdentifiers: readonly ProviderIdentifier[];
 }): ConflictedAnimeIdentity {
-  if (input.conflictingIdentifiers.length < 2) {
-    throw new TypeError("A conflict requires at least two competing identifiers");
+  const distinctConflicts = new Set(
+    input.conflictingIdentifiers.map(providerIdentifierKey),
+  );
+  if (distinctConflicts.size < 2) {
+    throw new TypeError("A conflict requires at least two distinct competing identifiers");
   }
   return {
     state: "conflicted",
