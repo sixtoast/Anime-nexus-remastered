@@ -182,6 +182,25 @@ function aggregateChannels(
   });
 }
 
+function validateAggregateWindow(window: PreferenceWindowAggregate, expectedName: string): void {
+  if (window.window !== expectedName || !Number.isFinite(Date.parse(window.asOf))) {
+    throw new TypeError(`Invalid ${expectedName} preference aggregate window`);
+  }
+  const seen = new Set<ItemFeatureKey>();
+  for (const feature of window.features) {
+    if (seen.has(feature.feature)) throw new TypeError("Aggregate feature keys must be unique per window");
+    seen.add(feature.feature);
+    if (feature.balance !== null && (!Number.isFinite(feature.balance) || feature.balance < -1 || feature.balance > 1)) {
+      throw new RangeError("Aggregate preference balance must be between -1 and 1");
+    }
+    if (feature.meanEvidenceConfidence !== null) assertUnit(feature.meanEvidenceConfidence, "Aggregate evidence confidence");
+    if (!Number.isInteger(feature.evidenceCount) || feature.evidenceCount < 0 ||
+        !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0) {
+      throw new RangeError("Aggregate evidence counts must be non-negative integers");
+    }
+  }
+}
+
 function queryChannels(input: {
   preferences: UserPreferenceProfile;
   aggregates: AggregatedPreferenceProfile;
@@ -241,6 +260,9 @@ export function retrieveByPreferenceFeatures(input: {
     throw new TypeError("Unsupported feature retrieval schema version");
   }
   validateUserPreferenceProfile(input.preferences);
+  validateAggregateWindow(input.aggregates.stable, "stable");
+  validateAggregateWindow(input.aggregates.recent, "recent");
+  validateAggregateWindow(input.aggregates.session, "session");
   const limit = input.limit ?? 200;
   if (!Number.isInteger(limit) || limit < 1 || limit > 5000) {
     throw new RangeError("Feature retrieval limit must be an integer from 1 to 5000");
