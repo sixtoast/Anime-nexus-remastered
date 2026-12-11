@@ -185,6 +185,10 @@ export class LocalAnimeIndex {
     return this.profiles.get(id);
   }
 
+  getFeaturePostings(feature: ItemFeatureKey): readonly LocalFeaturePosting[] {
+    return this.featurePostings.get(feature) ?? [];
+  }
+
   searchByFeatureTargets(
     targets: readonly RecommendationFeatureTarget[],
     limit: number,
@@ -202,7 +206,7 @@ export class LocalAnimeIndex {
         const score = feature.value * feature.confidence * feature.coverage * importance;
         if (score > 0) {
           best = Math.max(best, score);
-          refs.push(feature.sourceRef);
+          refs.push(...feature.sourceRefs);
         }
       }
       if (best > 0) hits.push({ canonicalId, score: best, evidenceRefs: [...new Set(refs)] });
@@ -229,7 +233,7 @@ export class LocalAnimeIndex {
         hits.push({
           canonicalId,
           score,
-          evidenceRefs: [...new Set([...features.values()].map((feature) => feature.sourceRef))],
+          evidenceRefs: [...new Set([...features.values()].flatMap((feature) => feature.sourceRefs))],
         });
       }
     }
