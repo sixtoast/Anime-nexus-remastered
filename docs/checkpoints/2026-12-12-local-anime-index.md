@@ -33,3 +33,13 @@ This is an in-memory query engine, not persistent storage. It must be supplied w
 ## Validation
 
 Run the dedicated library test workflow before merge. Whole-app typecheck remains separately blocked by the known mismatch in untouched anime detail UI.
+
+
+## Merge and validation result
+
+- The local index implementation is present on `main` in commit `3963ea06d737b60a35300bee9d2488aa74075a46`.
+- Regression tests and this checkpoint merged through PR #16: https://github.com/sixtoast/Anime-nexus-remustered/pull/16
+- PR #16 squash merge commit: `05c27dcb5351894e664c893aba18ebb62ef718c4`.
+- Dedicated library workflow passed: **89 tests passed, 0 failed**, across eleven suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48890835366).
+- The quality workflow passed Python artwork-analysis and visual-layout tests, then failed at the known TypeScript mismatch in untouched `app/anime/[id]/page.tsx`; build was skipped.
+- The PR branch was two commits behind main due the preference-matching and feature-retrieval merges, but GitHub confirmed it was mergeable and it was merged. No UI files changed.
