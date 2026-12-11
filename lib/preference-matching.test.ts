@@ -126,7 +126,7 @@ describe("candidate-to-preference matching", () => {
       aggregates: aggregates(),
     });
     assert.equal(result.clusters[0].fit, 1);
-    assert.equal(result.clusters[0].evidenceCoverage, 0.125);
+    assert.equal(result.clusters[0].evidenceCoverage, 0.25);
     assert.equal(result.clusters[0].candidateEvidenceConfidence, 0.5);
     assert.equal(result.clusters[0].matchedFeatureCount, 1);
     assert.equal(result.clusters[0].expectedFeatureCount, 1);
@@ -168,6 +168,23 @@ describe("candidate-to-preference matching", () => {
     assert.equal(result.stable.fit, 0.9);
     assert.equal(result.recent.fit, 0.1);
     assert.equal(result.session.fit, null);
+  });
+
+  it("rejects malformed aggregate windows rather than scoring them", () => {
+    assert.throws(() => matchCandidateToPreferences({
+      candidate: itemProfile([{ feature: "romance", value: 0.9 }]),
+      preferences: preferenceProfile([]),
+      aggregates: {
+        ...aggregates(),
+        stable: {
+          ...aggregates().stable,
+          features: [
+            { feature: "romance", balance: 0.5, positiveSupport: 1, negativeSupport: 0, evidenceCount: 1, distinctItemCount: 1, meanEvidenceConfidence: 0.9, lastObservedAt: timestamp },
+            { feature: "romance", balance: 0.5, positiveSupport: 1, negativeSupport: 0, evidenceCount: 1, distinctItemCount: 1, meanEvidenceConfidence: 0.9, lastObservedAt: timestamp },
+          ],
+        },
+      },
+    }));
   });
 
   it("does not create a fit for zero directional support", () => {
