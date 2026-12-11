@@ -100,7 +100,7 @@ describe("preference feature retrieval", () => {
 
   it("filters low-confidence, low-coverage and categorical feature observations", () => {
     const categorical: ItemProfile = {
-      ...profile(ids[0], []),
+      ...profile(ids[2], []),
       features: [createInterpretedFeatureEvidence({
         feature: "romance", dimension: "emotional",
         value: { kind: "categorical", value: "high" },
