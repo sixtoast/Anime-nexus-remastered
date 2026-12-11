@@ -102,9 +102,9 @@ export function selectArtworkLayout(profile: VisualProfile): LayoutDecision {
   if (profile.composition === "portrait") {
     return {
       layout: "portrait-sidecar",
-      textRegion: safeRegion.region,
+      textRegion: "external",
       confidence: Math.min(profile.confidence, safeRegion.confidence),
-      reason: "Portrait artwork is paired with a separate text column to preserve the subject.",
+      reason: "Portrait artwork is paired with a separate text column to preserve the subject.";
     };
   }
 
@@ -127,12 +127,11 @@ export function selectArtworkLayout(profile: VisualProfile): LayoutDecision {
   }
 
   const copyOnLeft = safeRegion.region === "left" ||
-    (safeRegion.region === "top" && profile.focalPoint.x > 0.56) ||
-    (safeRegion.region === "bottom" && profile.focalPoint.x > 0.56);
+    ((safeRegion.region === "top" || safeRegion.region === "bottom" || safeRegion.region === "centre") && profile.focalPoint.x > 0.56);
 
   return {
     layout: copyOnLeft ? "landscape-copy-left" : "landscape-copy-right",
-    textRegion: safeRegion.region,
+    textRegion: copyOnLeft ? "left" : "right",
     confidence: Math.min(profile.confidence, safeRegion.confidence),
     reason: copyOnLeft
       ? "Landscape focal content is weighted right, so copy uses the measured left-side space."
