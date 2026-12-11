@@ -25,6 +25,7 @@ export function buildItemFeatureIndex(input: {
     minimumFeatureConfidence: policy.minimumConfidence,
     minimumFeatureCoverage: policy.minimumCoverage,
     minimumRelationshipConfidence: 0.7,
+    eligibleFeatureSources: ["provider-tag", "structured-metadata", "human-annotation"],
   };
   return new LocalAnimeIndex(input.profiles, localPolicy);
 }
