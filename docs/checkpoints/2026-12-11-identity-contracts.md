@@ -48,3 +48,16 @@ Backend/domain only. No UI, route, component, styling, artwork or visual-layout 
 ## Next
 
 After review/merge, add catalogue/provider mapping adapters that translate provider records into these contracts. Keep identity resolution separate from the AniList catalogue adapter and keep all UI untouched.
+
+
+## Follow-up semantic correction
+
+A provider-only record is a valid entity record, not an unresolved identity. A MAL ID can uniquely identify a MAL record even when no AniList cross-reference is known.
+
+The contract now distinguishes:
+- `resolved + mappingStatus: provider-only`: Nexus has assigned an opaque canonical ID to one uniquely identified provider record; no cross-provider equivalence is claimed.
+- `resolved + mappingStatus: cross-provider-verified`: at least two provider namespaces are connected by authoritative mapping evidence.
+- `unresolved`: no stable identity can be established (e.g. ambiguous title or missing provider ID).
+- `conflicted`: evidence points to competing provider identities and requires resolution.
+
+The factory enforces the distinction: provider-only records contain exactly one provider identifier; cross-provider-verified records require authoritative evidence connecting distinct providers. Title-only matches cannot satisfy that requirement.
