@@ -11,9 +11,9 @@ Backend recommendation logic and tests only. No UI pages, routes, components, st
 
 ## Retrieval behaviour
 
-- Builds a deterministic inverted index from validated provider-neutral item profiles.
-- Indexes only scaled/boolean observations above configurable confidence and coverage floors. Categorical observations are not indexed until feature-specific matching semantics exist.
-- Multiple observations for one item/feature produce one posting; coverage is the maximum observed coverage and confidence is coverage-weighted. Sources are not counted as independent votes.
+- Reuses the existing `LocalAnimeIndex` as the single deterministic provider-neutral inverted index; preference retrieval does not create a second feature store.
+- The shared index stores only scaled/boolean observations above configurable confidence and coverage floors, and excludes uncalibrated synopsis/derived rules. Categorical observations are not indexed until feature-specific matching semantics exist.
+- Multiple observations for one item/feature are consolidated by the shared index; sources are not counted as independent votes.
 - Candidate retrieval unions item IDs from positive preference channels: overlapping taste clusters, stable/recent/session positive aggregate dimensions, and explicit positive request targets.
 - Each candidate retains matched features and channel attribution for downstream diagnostics.
 - Duplicate candidates are deduplicated by canonical ID.
@@ -41,3 +41,8 @@ Dedicated library tests must pass before merge. Full application typecheck remai
 - Quality workflow passed artwork-analysis and layout-selector tests, then failed at the known pre-existing typecheck error in untouched `app/anime/[id]/page.tsx`. Build was skipped. No UI files changed.
 - One initial test failure was caused by a fixture reusing a canonical ID for two different profiles; the fixture was corrected to use a unique ID, and the rerun passed.
 - The branch was one commit behind main when merged; GitHub reported it mergeable and accepted the squash merge.
+
+
+## Index consolidation correction
+
+The repository already contained `LocalAnimeIndex`, which owns feature, BM25 lexical, item-neighbour and relationship-graph indexes. The first implementation accidentally created a parallel feature index. This checkpoint records the correction: preference-aware retrieval now delegates to `LocalAnimeIndex.searchByPreferenceProfile`. The compatibility factory in `preference-feature-retrieval.ts` only constructs the canonical index; it does not own or duplicate postings. This keeps one source of truth for local retrieval.
