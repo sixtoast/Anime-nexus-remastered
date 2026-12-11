@@ -1,5 +1,7 @@
 import {
   validateRecommendationRequest,
+  type CanonicalAnimeId,
+  type ItemFeatureKey,
   type RecommendationRequest,
   type UserPreferenceProfile,
 } from "./domain/recommendation.ts";
@@ -39,13 +41,13 @@ export interface CandidateRetrievalContribution {
   readonly channel: CandidateRetrievalChannel;
   readonly score?: number;
   readonly evidenceRefs: readonly string[];
-  readonly matchedFeatures?: readonly string[];
+  readonly matchedFeatures?: readonly ItemFeatureKey[];
   readonly preferenceChannels?: readonly LocalPreferenceRetrievalChannel[];
   readonly relationTypes?: readonly AnimeRelationshipType[];
 }
 
 export interface RetrievedRecommendationCandidate {
-  readonly canonicalId: string;
+  readonly canonicalId: CanonicalAnimeId;
   /** Admission order only; not a cross-channel relevance rank. */
   readonly retrievalOrder: number;
   readonly contributions: readonly CandidateRetrievalContribution[];
@@ -93,7 +95,7 @@ function validatePolicy(policy: CandidateRetrievalPolicy): void {
     throw new RangeError("maximumCandidates must be an integer from 1 to 5000");
   }
   for (const [channel, quota] of Object.entries(policy.channelQuotas)) {
-    if (!Number.isInteger(quota) || quota < 0 || quota > 5000) {
+    if (!Number.isInteger(quota) || quota < 0 || quota > 500) {
       throw new RangeError(`Invalid candidate quota for ${channel}`);
     }
   }
