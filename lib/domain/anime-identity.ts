@@ -57,7 +57,6 @@ export interface IdentityMappingEvidence {
 }
 
 export type IdentityUnresolvedReason =
-  | "provider-id-only"
   | "ambiguous-title"
   | "missing-provider-id"
   | "conflicting-mappings"
@@ -71,6 +70,8 @@ interface IdentityRecordBase {
 export interface ResolvedAnimeIdentity extends IdentityRecordBase {
   readonly state: "resolved";
   readonly canonicalId: CanonicalAnimeId;
+  /** Whether this record has one provider ID or a verified cross-provider mapping. */
+  readonly mappingStatus: "provider-only" | "cross-provider-verified";
 }
 
 export interface UnresolvedAnimeIdentity extends IdentityRecordBase {
@@ -194,16 +195,39 @@ export function isAuthoritativeIdentityMapping(
 export function createResolvedAnimeIdentity(input: {
   canonicalId: CanonicalAnimeId;
   identifiers: readonly ProviderIdentifier[];
+  mappingStatus: "provider-only" | "cross-provider-verified";
   evidence?: readonly IdentityMappingEvidence[];
 }): ResolvedAnimeIdentity {
   if (!input.identifiers.length) {
     throw new TypeError("A resolved anime identity needs a provider identifier");
   }
+
+  const identifierKeys = new Set(input.identifiers.map(providerIdentifierKey));
+  const providers = new Set(input.identifiers.map((identifier) => identifier.provider));
+  const evidence = [...(input.evidence ?? [])];
+
+  if (input.mappingStatus === "provider-only" && input.identifiers.length !== 1) {
+    throw new TypeError("Provider-only identity must contain exactly one provider identifier");
+  }
+
+  if (input.mappingStatus === "cross-provider-verified") {
+    const hasIndependentMapping = evidence.some((item) =>
+      isAuthoritativeIdentityMapping(item) &&
+      item.source.provider !== item.target.provider &&
+      identifierKeys.has(providerIdentifierKey(item.source)) &&
+      identifierKeys.has(providerIdentifierKey(item.target)),
+    );
+    if (providers.size < 2 || !hasIndependentMapping) {
+      throw new TypeError("Cross-provider identity requires authoritative evidence linking distinct providers");
+    }
+  }
+
   return {
     state: "resolved",
     canonicalId: input.canonicalId,
+    mappingStatus: input.mappingStatus,
     identifiers: [...input.identifiers],
-    evidence: [...(input.evidence ?? [])],
+    evidence,
   };
 }
 

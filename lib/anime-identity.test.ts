@@ -40,14 +40,16 @@ describe("provider-neutral anime identity", () => {
     );
   });
 
-  it("keeps a provider-only import explicitly unresolved", () => {
-    const identity = createUnresolvedAnimeIdentity({
+  it("gives a provider-only import its own canonical identity without inventing an AniList ID", () => {
+    const identity = createResolvedAnimeIdentity({
+      canonicalId: createCanonicalAnimeId("01JEXAMPLE9ABC"),
       identifiers: [createProviderIdentifier("mal", 987)],
-      reason: "provider-id-only",
+      mappingStatus: "provider-only",
     });
-    assert.equal(identity.state, "unresolved");
-    assert.equal(identity.canonicalId, null);
+    assert.equal(identity.state, "resolved");
+    assert.equal(identity.mappingStatus, "provider-only");
     assert.equal(identity.identifiers[0]?.provider, "mal");
+    assert.equal(identity.identifiers.some((identifier) => identifier.provider === "anilist"), false);
   });
 
   it("never promotes title-only matches to authoritative mappings", () => {
@@ -69,6 +71,18 @@ describe("provider-neutral anime identity", () => {
     });
     assert.equal(isAuthoritativeIdentityMapping(titleMatch), false);
     assert.equal(isAuthoritativeIdentityMapping(crossReference), true);
+    assert.throws(() => createResolvedAnimeIdentity({
+      canonicalId: createCanonicalAnimeId("01JEXAMPLE9ABC"),
+      identifiers: [source, target],
+      mappingStatus: "cross-provider-verified",
+      evidence: [titleMatch],
+    }));
+    assert.equal(createResolvedAnimeIdentity({
+      canonicalId: createCanonicalAnimeId("01JEXAMPLE9ABC"),
+      identifiers: [source, target],
+      mappingStatus: "cross-provider-verified",
+      evidence: [crossReference],
+    }).mappingStatus, "cross-provider-verified");
   });
 
   it("rejects invalid confidence and timestamps", () => {
@@ -97,6 +111,7 @@ describe("provider-neutral anime identity", () => {
       createResolvedAnimeIdentity({
         canonicalId,
         identifiers: [createProviderIdentifier("mal", 987)],
+        mappingStatus: "provider-only",
       }).state,
       "resolved",
     );
