@@ -1,0 +1,298 @@
+import {
+  validateRecommendationRequest,
+  type RecommendationRequest,
+  type UserPreferenceProfile,
+} from "./domain/recommendation.ts";
+import type { AggregatedPreferenceProfile } from "./recommendation-preferences.ts";
+import {
+  LocalAnimeIndex,
+  type LocalIndexHit,
+  type LocalPreferenceFeatureHit,
+  type LocalPreferenceRetrievalChannel,
+  type AnimeRelationshipType,
+} from "./local-anime-index.ts";
+
+export type CandidateRetrievalChannel =
+  | "preference-profile"
+  | "explicit-feature-target"
+  | "item-neighbour"
+  | "lexical"
+  | "relationship-graph";
+
+export interface CandidateRetrievalPolicy {
+  readonly maximumCandidates: number;
+  readonly channelQuotas: Readonly<Record<CandidateRetrievalChannel, number>>;
+}
+
+export const DEFAULT_CANDIDATE_RETRIEVAL_POLICY: CandidateRetrievalPolicy = {
+  maximumCandidates: 300,
+  channelQuotas: {
+    "preference-profile": 180,
+    "explicit-feature-target": 120,
+    "item-neighbour": 100,
+    lexical: 100,
+    "relationship-graph": 100,
+  },
+};
+
+export interface CandidateRetrievalContribution {
+  readonly channel: CandidateRetrievalChannel;
+  readonly score?: number;
+  readonly evidenceRefs: readonly string[];
+  readonly matchedFeatures?: readonly string[];
+  readonly preferenceChannels?: readonly LocalPreferenceRetrievalChannel[];
+  readonly relationTypes?: readonly AnimeRelationshipType[];
+}
+
+export interface RetrievedRecommendationCandidate {
+  readonly canonicalId: string;
+  /** Admission order only; not a cross-channel relevance rank. */
+  readonly retrievalOrder: number;
+  readonly contributions: readonly CandidateRetrievalContribution[];
+  readonly channelCount: number;
+  readonly evidenceRefs: readonly string[];
+}
+
+export interface CandidateRetrievalChannelDiagnostic {
+  readonly channel: CandidateRetrievalChannel;
+  readonly returnedCount: number;
+  readonly admittedCount: number;
+  readonly quotaDroppedCount: number;
+  readonly globalDroppedCount: number;
+}
+
+export interface CandidateRetrievalResult {
+  readonly schemaVersion: 1;
+  readonly candidates: readonly RetrievedRecommendationCandidate[];
+  readonly diagnostics: {
+    readonly task: RecommendationRequest["task"];
+    readonly requestedLimit: number;
+    readonly maximumCandidates: number;
+    readonly candidateCount: number;
+    readonly uniqueCandidateCount: number;
+    readonly duplicateChannelContributions: number;
+    readonly globallyTruncated: boolean;
+    readonly channels: readonly CandidateRetrievalChannelDiagnostic[];
+  };
+}
+
+interface RawCandidate {
+  readonly canonicalId: string;
+  readonly contribution: CandidateRetrievalContribution;
+}
+
+interface ChannelBatch {
+  readonly channel: CandidateRetrievalChannel;
+  readonly candidates: readonly RawCandidate[];
+  readonly quotaDroppedCount: number;
+}
+
+function validatePolicy(policy: CandidateRetrievalPolicy): void {
+  if (!Number.isInteger(policy.maximumCandidates) ||
+      policy.maximumCandidates < 1 || policy.maximumCandidates > 5000) {
+    throw new RangeError("maximumCandidates must be an integer from 1 to 5000");
+  }
+  for (const [channel, quota] of Object.entries(policy.channelQuotas)) {
+    if (!Number.isInteger(quota) || quota < 0 || quota > 5000) {
+      throw new RangeError(`Invalid candidate quota for ${channel}`);
+    }
+  }
+}
+
+function preferenceCandidate(hit: LocalPreferenceFeatureHit): RawCandidate {
+  return {
+    canonicalId: hit.canonicalId,
+    contribution: {
+      channel: "preference-profile",
+      evidenceRefs: hit.evidenceRefs,
+      matchedFeatures: hit.matchedFeatures,
+      preferenceChannels: hit.channels,
+    },
+  };
+}
+
+function scoredCandidate(
+  channel: Exclude<CandidateRetrievalChannel, "preference-profile">,
+  hit: LocalIndexHit,
+): RawCandidate {
+  return {
+    canonicalId: hit.canonicalId,
+    contribution: {
+      channel,
+      score: hit.score,
+      evidenceRefs: hit.evidenceRefs,
+      relationTypes: hit.relationTypes,
+    },
+  };
+}
+
+function makeBatch(
+  channel: CandidateRetrievalChannel,
+  raw: readonly RawCandidate[],
+  quota: number,
+): ChannelBatch {
+  return {
+    channel,
+    candidates: raw.slice(0, quota),
+    quotaDroppedCount: Math.max(0, raw.length - quota),
+  };
+}
+
+/**
+ * Multi-channel candidate union. Channel scores remain local to their retrieval
+ * methods and are never added or compared across channels.
+ */
+export function retrieveRecommendationCandidates(input: {
+  readonly index: LocalAnimeIndex;
+  readonly request: RecommendationRequest;
+  readonly preferences?: UserPreferenceProfile;
+  readonly aggregates?: AggregatedPreferenceProfile;
+  readonly lexicalTerms?: readonly string[];
+  readonly policy?: CandidateRetrievalPolicy;
+}): CandidateRetrievalResult {
+  const request = validateRecommendationRequest(input.request);
+  const policy = input.policy ?? DEFAULT_CANDIDATE_RETRIEVAL_POLICY;
+  validatePolicy(policy);
+  if (Boolean(input.preferences) !== Boolean(input.aggregates)) {
+    throw new TypeError("Preference profile and aggregate snapshot must be supplied together");
+  }
+  if (request.task === "franchise_next" && !request.anchorIds?.length) {
+    throw new TypeError("franchise_next requires at least one canonical anchor ID");
+  }
+
+  const batches: ChannelBatch[] = [];
+  const quota = (channel: CandidateRetrievalChannel) => policy.channelQuotas[channel];
+  const includePersonalTaste = request.task !== "franchise_next";
+  const anchors = request.anchorIds ?? [];
+
+  if (includePersonalTaste && input.preferences && input.aggregates && quota("preference-profile") > 0) {
+    const limit = quota("preference-profile") + 1;
+    const result = input.index.searchByPreferenceProfile({
+      preferences: input.preferences,
+      aggregates: input.aggregates,
+      explicitTargets: request.featureTargets,
+      limit,
+    });
+    batches.push(makeBatch(
+      "preference-profile",
+      result.hits.map(preferenceCandidate),
+      quota("preference-profile"),
+    ));
+  } else if (includePersonalTaste && request.featureTargets?.length &&
+      quota("explicit-feature-target") > 0) {
+    const limit = quota("explicit-feature-target") + 1;
+    const hits = input.index.searchByFeatureTargets(request.featureTargets, limit);
+    batches.push(makeBatch(
+      "explicit-feature-target",
+      hits.map((hit) => scoredCandidate("explicit-feature-target", hit)),
+      quota("explicit-feature-target"),
+    ));
+  }
+
+  if ((request.task === "similar_to_title" || request.task === "because_you_liked") &&
+      anchors.length > 0 && quota("item-neighbour") > 0) {
+    const limit = quota("item-neighbour") + 1;
+    const hits = input.index.searchSimilar(anchors, limit);
+    batches.push(makeBatch(
+      "item-neighbour",
+      hits.map((hit) => scoredCandidate("item-neighbour", hit)),
+      quota("item-neighbour"),
+    ));
+  }
+
+  if (input.lexicalTerms?.length && quota("lexical") > 0) {
+    const limit = quota("lexical") + 1;
+    const hits = input.index.searchLexical(input.lexicalTerms, limit);
+    batches.push(makeBatch(
+      "lexical",
+      hits.map((hit) => scoredCandidate("lexical", hit)),
+      quota("lexical"),
+    ));
+  }
+
+  if (anchors.length > 0 && quota("relationship-graph") > 0) {
+    const relations: readonly AnimeRelationshipType[] | undefined =
+      request.task === "franchise_next"
+        ? ["sequel", "prequel", "parent", "side-story", "spin-off", "same-franchise", "adaptation"]
+        : undefined;
+    const limit = quota("relationship-graph") + 1;
+    const hits = input.index.searchRelated(anchors, relations, limit);
+    batches.push(makeBatch(
+      "relationship-graph",
+      hits.map((hit) => scoredCandidate("relationship-graph", hit)),
+      quota("relationship-graph"),
+    ));
+  }
+
+  const admitted = new Map<string, {
+    retrievalOrder: number;
+    contributions: Map<string, CandidateRetrievalContribution>;
+    evidenceRefs: Set<string>;
+  }>();
+  const cursors = new Map<CandidateRetrievalChannel, number>(
+    batches.map((batch) => [batch.channel, 0]),
+  );
+  let duplicateChannelContributions = 0;
+  const globalDropped = new Map<CandidateRetrievalChannel, number>();
+  let progressed = true;
+
+  while (progressed) {
+    progressed = false;
+    for (const batch of batches) {
+      const cursor = cursors.get(batch.channel) ?? 0;
+      const candidate = batch.candidates[cursor];
+      if (!candidate) continue;
+      cursors.set(batch.channel, cursor + 1);
+      progressed = true;
+
+      const existing = admitted.get(candidate.canonicalId);
+      if (existing) {
+        duplicateChannelContributions += 1;
+        existing.contributions.set(batch.channel, candidate.contribution);
+        for (const ref of candidate.contribution.evidenceRefs) existing.evidenceRefs.add(ref);
+      } else if (admitted.size < policy.maximumCandidates) {
+        const contributions = new Map([[batch.channel, candidate.contribution]]);
+        admitted.set(candidate.canonicalId, {
+          retrievalOrder: admitted.size,
+          contributions,
+          evidenceRefs: new Set(candidate.contribution.evidenceRefs),
+        });
+      } else {
+        globalDropped.set(batch.channel, (globalDropped.get(batch.channel) ?? 0) + 1);
+      }
+    }
+  }
+
+  const candidates: RetrievedRecommendationCandidate[] = [...admitted.entries()].map(([canonicalId, value]) => ({
+    canonicalId,
+    retrievalOrder: value.retrievalOrder,
+    contributions: [...value.contributions.values()],
+    channelCount: value.contributions.size,
+    evidenceRefs: [...value.evidenceRefs].sort(),
+  }));
+
+  const channels = batches.map((batch): CandidateRetrievalChannelDiagnostic => ({
+    channel: batch.channel,
+    returnedCount: batch.candidates.length + batch.quotaDroppedCount,
+    admittedCount: candidates.filter((candidate) =>
+      candidate.contributions.some((contribution) => contribution.channel === batch.channel),
+    ).length,
+    quotaDroppedCount: batch.quotaDroppedCount,
+    globalDroppedCount: globalDropped.get(batch.channel) ?? 0,
+  }));
+
+  return {
+    schemaVersion: 1,
+    candidates,
+    diagnostics: {
+      task: request.task,
+      requestedLimit: request.limit,
+      maximumCandidates: policy.maximumCandidates,
+      candidateCount: candidates.length,
+      uniqueCandidateCount: candidates.length,
+      duplicateChannelContributions,
+      globallyTruncated: [...globalDropped.values()].some((count) => count > 0),
+      channels,
+    },
+  };
+}
