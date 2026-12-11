@@ -62,6 +62,7 @@ describe("provider-neutral local anime index", () => {
     const hits = index.searchLexical(["romance", "friendship"], 10);
     assert.deepEqual(hits.map((hit) => hit.canonicalId), [ids[2], ids[0]]);
     assert.ok(hits[0].score > hits[1].score);
+    assert.ok(hits[0].evidenceRefs.includes(`synopsis:${ids[2]}`));
   });
 
   it("retrieves item neighbours with weighted feature overlap", () => {
