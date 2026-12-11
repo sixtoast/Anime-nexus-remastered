@@ -1,4 +1,4 @@
-import type { CanonicalAnimeId } from "./anime-identity.ts";
+import { parseCanonicalAnimeId, type CanonicalAnimeId } from "./anime-identity.ts";
 
 /**
  * Controlled semantic vocabulary. Extend deliberately and version taxonomy
@@ -418,4 +418,108 @@ export function validateRecommendationRequest(
     throw new RangeError("releaseYearFrom cannot exceed releaseYearTo");
   }
   return request;
+}
+
+
+/** Validate a complete item profile before it enters a retrieval index. */
+export function validateItemProfile(profile: ItemProfile): ItemProfile {
+  if (profile.schemaVersion !== 1) throw new TypeError("Unsupported item profile schema version");
+  if (!parseCanonicalAnimeId(profile.canonicalId)) throw new TypeError("Item profile requires a valid Nexus canonical ID");
+  assertTimestamp(profile.profileUpdatedAt, "Item profile profileUpdatedAt");
+  if (!Array.isArray(profile.facts) || !Array.isArray(profile.features) || !Array.isArray(profile.relationships)) {
+    throw new TypeError("Item profile facts, features and relationships must be arrays");
+  }
+
+  for (const fact of profile.facts) {
+    if (!fact.field.trim() || !fact.source.trim() || !fact.sourceRef.trim()) {
+      throw new TypeError("Catalogue facts require field and source provenance");
+    }
+    assertTimestamp(fact.observedAt, "Catalogue fact observedAt");
+    assertTimestamp(fact.retrievedAt, "Catalogue fact retrievedAt");
+  }
+
+  const featureKeys = new Set<string>();
+  for (const feature of profile.features) {
+    createInterpretedFeatureEvidence(feature);
+    const key = `${feature.feature}|${feature.source}|${feature.sourceRef}|${feature.observedAt}`;
+    if (featureKeys.has(key)) throw new TypeError("Duplicate feature evidence observation");
+    featureKeys.add(key);
+  }
+
+  const relationshipKeys = new Set<string>();
+  for (const relationship of profile.relationships) {
+    if (!parseCanonicalAnimeId(relationship.target)) {
+      throw new TypeError("Anime relationship target must be a valid canonical ID");
+    }
+    if (relationship.target === profile.canonicalId) {
+      throw new TypeError("An anime cannot have a relationship to itself");
+    }
+    assertUnitInterval(relationship.confidence, "Relationship confidence");
+    assertTimestamp(relationship.observedAt, "Relationship observedAt");
+    if (!relationship.source.trim() || !relationship.sourceRef.trim()) {
+      throw new TypeError("Anime relationship requires source provenance");
+    }
+    const key = `${relationship.target}|${relationship.relation}|${relationship.sourceRef}`;
+    if (relationshipKeys.has(key)) throw new TypeError("Duplicate anime relationship evidence");
+    relationshipKeys.add(key);
+  }
+  return profile;
+}
+
+/** Validate preference snapshots while allowing the same event in overlapping time horizons. */
+export function validateUserPreferenceProfile(profile: UserPreferenceProfile): UserPreferenceProfile {
+  if (profile.schemaVersion !== 1) throw new TypeError("Unsupported user preference profile schema version");
+  assertTimestamp(profile.generatedAt, "Preference profile generatedAt");
+
+  for (const [windowName, evidenceList] of [
+    ["stable", profile.stableEvidence],
+    ["recent", profile.recentEvidence],
+    ["session", profile.sessionEvidence],
+  ] as const) {
+    if (!Array.isArray(evidenceList)) throw new TypeError(`${windowName} evidence must be an array`);
+    const eventIds = new Set<string>();
+    for (const evidence of evidenceList) {
+      const rebuilt = createPreferenceEvidence({ ...evidence, direction: evidence.direction });
+      if (rebuilt.evidenceClass !== evidence.evidenceClass) {
+        throw new TypeError(`${windowName} evidence class conflicts with its source event`);
+      }
+      if (eventIds.has(evidence.sourceEventId)) {
+        throw new TypeError(`Duplicate preference event in ${windowName} evidence`);
+      }
+      eventIds.add(evidence.sourceEventId);
+    }
+  }
+
+  if (!Array.isArray(profile.clusters) || !Array.isArray(profile.dimensionCoverage)) {
+    throw new TypeError("Preference clusters and dimension coverage must be arrays");
+  }
+  const clusterIds = new Set<string>();
+  for (const cluster of profile.clusters) {
+    if (!cluster.id.trim() || !cluster.label.trim()) throw new TypeError("Preference clusters require an ID and label");
+    if (clusterIds.has(cluster.id)) throw new TypeError("Preference cluster IDs must be unique");
+    clusterIds.add(cluster.id);
+    assertTimestamp(cluster.lastActiveAt, "Preference cluster lastActiveAt");
+    const features = new Set<ItemFeatureKey>();
+    for (const feature of cluster.features) {
+      if (features.has(feature.feature)) throw new TypeError("A cluster cannot repeat a feature");
+      features.add(feature.feature);
+      assertUnitInterval(feature.strength, "Cluster feature strength");
+      assertUnitInterval(feature.confidence, "Cluster feature confidence");
+      if (!Number.isInteger(feature.evidenceCount) || feature.evidenceCount < 1) {
+        throw new RangeError("Cluster feature evidenceCount must be a positive integer");
+      }
+    }
+  }
+
+  const coverageFeatures = new Set<ItemFeatureKey>();
+  for (const coverage of profile.dimensionCoverage) {
+    if (coverageFeatures.has(coverage.feature)) throw new TypeError("Preference dimension coverage must be unique per feature");
+    coverageFeatures.add(coverage.feature);
+    if (!Number.isInteger(coverage.evidenceCount) || coverage.evidenceCount < 0) {
+      throw new RangeError("Preference dimension evidenceCount must be a non-negative integer");
+    }
+    assertUnitInterval(coverage.confidence, "Preference dimension confidence");
+    if (coverage.lastObservedAt !== null) assertTimestamp(coverage.lastObservedAt, "Preference dimension lastObservedAt");
+  }
+  return profile;
 }
