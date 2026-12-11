@@ -32,7 +32,7 @@ h1 em{font-style:normal;color:var(--accent)}
 .art-core{width:190px;height:190px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#d9c4ff,#7555ad 44%,#251d38 72%);box-shadow:0 0 90px rgba(166,126,232,.28),inset -18px -20px 50px rgba(0,0,0,.4)}
 .art-core span{font-family:'DM Mono',monospace;font-size:74px;color:rgba(255,255,255,.82);font-weight:400}
 .art-caption{position:absolute;bottom:20px;left:22px;right:22px;display:flex;justify-content:space-between;color:#a6a2b0;font-size:9px;letter-spacing:.1em}
-.intro-row{display:flex;justify-content:space-between;align-items:end;padding:60px 0 30px;border-top:1px solid var(--line);gap:30px}
+.intro-row{display:flex;justify-content:space-between;align-items:flex-end;padding:60px 0 30px;border-top:1px solid var(--line);gap:30px}
 .section-kicker{font-size:9px;letter-spacing:.16em;color:var(--accent)}
 h2{font-size:clamp(32px,4vw,48px);line-height:1.12;letter-spacing:-.06em;font-weight:600;margin:16px 0 0}
 .intro-row>p{max-width:430px;color:var(--muted);font-size:13px;line-height:1.9;margin-bottom:4px}
