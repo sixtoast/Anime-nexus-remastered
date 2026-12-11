@@ -43,3 +43,17 @@ Backend/domain contracts and tests only. Do not modify UI pages, routes, compone
 ## Validation status
 
 Run the dedicated GitHub Actions library test workflow and review its result before merge. The whole-app typecheck has a separately documented pre-existing error in the unchanged anime detail page; do not modify UI to address it within this task.
+
+
+## Merge and validation result
+
+- Pull request #8 merged to `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/8
+- Squash merge commit: `0ed5d33ea686b19898b249b6be49e71646dfdf0e`.
+- Dedicated library test workflow passed: **41 tests passed, 0 failed** (three suites), including the new recommendation-domain tests. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48886974806).
+- The broader quality workflow passed artwork-analysis and layout-selector tests, then stopped at the existing TypeScript error in unchanged `app/anime/[id]/page.tsx:83`. This is the previously documented UI error; it was not changed.
+- The initial feature branch fell three commits behind while the identity-resolution service was merged. It was closed and recreated from the latest main before PR #8. The merged branch was ahead by three and behind by zero at merge time.
+- No outstanding branch remains for this contract change.
+
+## Next R1 work
+
+Add profile/item contract invariants and pure preference-evidence aggregation utilities with tests. Do not choose recommendation score weights or build the ranker until the retrieval and chronological benchmark work is ready.
