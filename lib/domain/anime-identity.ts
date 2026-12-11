@@ -114,7 +114,7 @@ export function createCanonicalAnimeId(
   opaqueToken: string,
 ): CanonicalAnimeId {
   const token = opaqueToken.trim();
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._~-]{2,127}$/.test(token)) {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._~-]{9,127}$/.test(token) || /^\d+$/.test(token)) {
     throw new TypeError("Canonical anime ID token is invalid");
   }
   return `anime:${token}` as CanonicalAnimeId;
