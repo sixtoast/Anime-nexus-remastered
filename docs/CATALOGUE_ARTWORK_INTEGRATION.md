@@ -6,19 +6,16 @@ This is the boundary between anime catalogue records and the local artwork-analy
 
 ## Current implementation
 
-- `lib/catalogue-artwork.ts` defines the catalogue artwork reference and validates manifest schema version 1.
-- Manifest paths must be relative, unique and traversal-free.
-- A catalogue reference can optionally pin the expected SHA-256 checksum. If supplied, it must match the current manifest entry.
-- Display resolution requires both `rightsReview.status === "approved"` and `rightsReview.approvedForUse === true`.
-- It separately requires `spoilerReview.status === "safe"`.
-- Unknown, rejected and unreviewed states fail closed.
-- A successful resolution returns the local public path, alt text, role, checksum and precomputed `VisualProfile` for `selectArtworkLayout`.
-
-The resolver does not fetch remote URLs, copy media, infer licences, or perform analysis at request time. It only resolves assets that have already been placed in the local public asset tree and reviewed.
+- `lib/catalogue-artwork.ts` validates manifest schema version 1, relative paths, unique assets, checksums and review-state metadata.
+- `lib/anime-artwork-index.ts` is the explicit, human-maintained association between canonical AniList IDs and local artwork references.
+- `lib/anime-artwork-loader.ts` reads the local manifest on the server and resolves only the indexed asset.
+- `components/anime/approved-artwork.tsx` consumes only a successful resolver result and selects a deterministic layout from its stored visual profile.
+- A successful resolution requires a matching manifest entry, approved rights, explicit spoiler-safe review and a valid checksum when pinned by the reference.
+- Missing index entries, missing manifests, malformed manifests and rejected reviews return no artwork; the detail page retains its original non-provider fallback.
 
 ## Catalogue record contract
 
-A title's catalogue record should reference artwork by stable relative path and checksum, not by a guessed URL:
+A title's catalogue record references artwork by stable relative path and checksum, not by a guessed URL:
 
 ```ts
 interface CatalogueArtworkRef {
@@ -29,7 +26,18 @@ interface CatalogueArtworkRef {
 }
 ```
 
-The anime identity remains separate from artwork identity. AniList ID is the canonical anime ID where available; external IDs and provider provenance belong to the catalogue record, not the image manifest.
+The anime identity remains separate from artwork identity. AniList ID is the canonical anime ID for this first adapter; external IDs and provider provenance belong to the catalogue record, not the image manifest.
+
+## Explicit association workflow
+
+1. Place a permitted local asset under `public/artwork/`.
+2. Generate its visual profile and manifest entry with the local scripts.
+3. Record evidence and attribution in `rightsReview`; set `approvedForUse: true` and `status: "approved"` only after permission is established.
+4. Have a reviewer inspect it for spoilers and set `spoilerReview.status: "safe"` only after review.
+5. Review its visual profile and override composition if necessary.
+6. Add a catalogue ID association to `ANIME_ARTWORK_INDEX`, including the expected SHA-256 and useful alt text.
+
+The repository currently has no approved sample assets, so the association index intentionally remains empty. Do not add AniList cover/banner URLs as a substitute.
 
 ## Safety and data integrity
 
@@ -40,12 +48,11 @@ The anime identity remains separate from artwork identity. AniList ID is the can
 - Missing manifest entries produce a deliberate unavailable result, not a remote fallback.
 - The caller must display a neutral artwork fallback when resolution is unavailable.
 
-## Next integration steps
+## Next steps
 
-1. Add the provider-neutral anime detail record and AniList adapter, retaining source provenance and missing-data semantics.
-2. Add a build/ingest command that associates approved manifest entries with catalogue IDs.
-3. Add a small human-reviewed sample set with documented rights and spoiler approvals.
-4. Build the first detail-page composition using only resolved assets; keep a complete static fallback.
-5. Validate desktop and mobile layouts against the reference synthesis in `WEBSITE_REFERENCE_EXTRACTION_AUDIT.md` and the experience requirements in `ANIME_WORLD_EXPERIENCE.md`.
+1. Build a small human-reviewed sample set with documented rights and spoiler approvals.
+2. Validate the deterministic layouts on varied artwork and responsive breakpoints.
+3. Prototype video seeking and local frame-sequence scrubbing only after media provenance, rights and spoiler metadata are in place.
+4. Continue the broader platform roadmap: search/browse, personal library, and the separately planned recommendation overhaul.
 
-No catalogue sample is fabricated in this integration layer. Until a real catalogue record and an approved local asset exist, the detail page must not pretend that the artwork pipeline is populated.
+No paid AI usage or token consumption is required for artwork analysis, association or layout selection.

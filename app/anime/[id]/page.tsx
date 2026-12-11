@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAnimeDetail } from "@/lib/anime-catalogue";
+import { getAnimeArtwork } from "@/lib/anime-artwork-loader";
+import { ApprovedArtwork } from "@/components/anime/approved-artwork";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -54,6 +56,7 @@ export default async function AnimeDetailPage({ params }: PageProps) {
   const safeGenres = anime.genres.value ?? [];
   const studioNames = anime.studios.value ?? [];
   const score = anime.averageScore.value;
+  const approvedArtwork = await getAnimeArtwork(anime.identity.anilistId);
 
   return (
     <main className="anime-page" style={{ "--anime-accent": accent } as React.CSSProperties}>
@@ -76,12 +79,16 @@ export default async function AnimeDetailPage({ params }: PageProps) {
             </div>
             <div className="anime-entry-actions"><a href="#details">Explore this story <span>↓</span></a><a href={anime.sourceUrl} target="_blank" rel="noreferrer">AniList source ↗</a></div>
           </div>
-          <div className="anime-entry-art" aria-label="Artwork unavailable until a local asset passes rights and spoiler review">
-            <div className="anime-art-orbit orbit-one" /><div className="anime-art-orbit orbit-two" />
-            <div className="anime-art-index">N / {String(anime.identity.anilistId).padStart(5, "0")}</div>
-            <div className="anime-art-glyph">{title.slice(0, 1).toUpperCase()}</div>
-            <div className="anime-art-caption"><span>WORLD ENTRY</span><span>ARTWORK PENDING REVIEW</span></div>
-          </div>
+          {approvedArtwork ? (
+            <ApprovedArtwork artwork={approvedArtwork} title={title} />
+          ) : (
+            <div className="anime-entry-art" aria-label="Artwork unavailable until a local asset passes rights and spoiler review">
+              <div className="anime-art-orbit orbit-one" /><div className="anime-art-orbit orbit-two" />
+              <div className="anime-art-index">N / {String(anime.identity.anilistId).padStart(5, "0")}</div>
+              <div className="anime-art-glyph">{title.slice(0, 1).toUpperCase()}</div>
+              <div className="anime-art-caption"><span>WORLD ENTRY</span><span>ARTWORK PENDING REVIEW</span></div>
+            </div>
+          )}
         </div>
         <div className="anime-entry-edge"><span>ANIME NEXUS REMASTERED</span><span>01 — THE ENTRY POINT</span></div>
       </section>
