@@ -5,7 +5,6 @@ import {
   type AnimeRelationshipType,
   type ItemFeatureKey,
   type ItemProfile,
-  type PreferenceCluster,
   type RecommendationFeatureTarget,
   type UserPreferenceProfile,
 } from "./domain/recommendation.ts";
