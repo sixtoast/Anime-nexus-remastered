@@ -139,6 +139,7 @@ export type PreferenceDirection = "positive" | "negative" | "neutral" | "unknown
 export type PreferenceEvidenceClass =
   | "explicit-positive"
   | "explicit-negative"
+  | "explicit-rating"
   | "reasoned-negative"
   | "intent"
   | "consumption"
@@ -161,6 +162,12 @@ export type PreferenceReasonCode =
   | "schedule"
   | "other";
 
+export interface ExplicitRatingValue {
+  readonly value: number;
+  readonly minimum: number;
+  readonly maximum: number;
+}
+
 export interface PreferenceEvidence {
   readonly itemId: CanonicalAnimeId;
   readonly feature: ItemFeatureKey | null;
@@ -168,6 +175,7 @@ export interface PreferenceEvidence {
   readonly direction: PreferenceDirection;
   readonly evidenceClass: PreferenceEvidenceClass;
   readonly reason?: PreferenceReasonCode;
+  readonly rating?: ExplicitRatingValue;
   readonly strength: number;
   readonly confidence: number;
   readonly occurredAt: string;
@@ -273,7 +281,7 @@ export function classifyPreferenceEvent(input: {
     case "explicit-dislike":
       return { evidenceClass: "explicit-negative", direction: "negative" };
     case "explicit-rating":
-      return { evidenceClass: "unknown", direction: "unknown" };
+      return { evidenceClass: "explicit-rating", direction: "unknown" };
     case "reason-feedback":
       return input.reason
         ? { evidenceClass: "reasoned-negative", direction: "negative" }
@@ -314,6 +322,10 @@ function assertTimestamp(value: string, label: string): void {
 export function createInterpretedFeatureEvidence(
   input: InterpretedFeatureEvidence,
 ): InterpretedFeatureEvidence {
+  const validFeatures = ITEM_FEATURES[input.dimension] as readonly string[];
+  if (!validFeatures.includes(input.feature)) {
+    throw new TypeError(`Feature ${input.feature} does not belong to dimension ${input.dimension}`);
+  }
   assertUnitInterval(input.confidence, "Feature confidence");
   assertUnitInterval(input.coverage, "Feature coverage");
   assertTimestamp(input.observedAt, "Feature observedAt");
@@ -339,6 +351,25 @@ export function createPreferenceEvidence(
   assertUnitInterval(input.strength, "Preference strength");
   assertUnitInterval(input.confidence, "Preference confidence");
   assertTimestamp(input.occurredAt, "Preference occurredAt");
+  if (input.event === "explicit-rating") {
+    if (!input.rating ||
+        !Number.isFinite(input.rating.value) ||
+        !Number.isFinite(input.rating.minimum) ||
+        !Number.isFinite(input.rating.maximum) ||
+        input.rating.minimum >= input.rating.maximum ||
+        input.rating.value < input.rating.minimum ||
+        input.rating.value > input.rating.maximum) {
+      throw new RangeError("Explicit rating requires a value within a valid declared scale");
+    }
+  } else if (input.rating) {
+    throw new TypeError("Rating values are only valid for explicit-rating events");
+  }
+  if (input.event === "reason-feedback" && !input.reason) {
+    throw new TypeError("Reason feedback requires a reason code");
+  }
+  if (input.reason && input.event !== "drop" && input.event !== "reason-feedback") {
+    throw new TypeError("Reason codes are only valid for drop or reason-feedback events");
+  }
   if (!input.sourceEventId.trim()) {
     throw new TypeError("Preference evidence requires a source event ID");
   }
