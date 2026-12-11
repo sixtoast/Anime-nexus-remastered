@@ -94,7 +94,11 @@ export function summariseCandidateFeatures(
   }>>();
   for (const evidence of profile.features) {
     const value = comparableValue(evidence.value);
-    if (value === null) continue;
+    if (
+      value === null ||
+      evidence.source === "synopsis-rule" ||
+      evidence.source === "derived-rule"
+    ) continue;
     const observations = grouped.get(evidence.feature) ?? [];
     observations.push({
       value,
@@ -222,9 +226,9 @@ function validateAggregateWindow(window: PreferenceWindowAggregate): void {
     if (feature.meanEvidenceConfidence !== null) assertUnit(feature.meanEvidenceConfidence, "Preference evidence confidence");
     if (!Number.isInteger(feature.evidenceCount) || feature.evidenceCount < 0 ||
         !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0 ||
-        !Number.isInteger(feature.positiveSupport) || feature.positiveSupport < 0 ||
-        !Number.isInteger(feature.negativeSupport) || feature.negativeSupport < 0) {
-      throw new RangeError("Preference aggregate support counts must be non-negative integers");
+        !Number.isFinite(feature.positiveSupport) || feature.positiveSupport < 0 ||
+        !Number.isFinite(feature.negativeSupport) || feature.negativeSupport < 0) {
+      throw new RangeError("Preference aggregate counts and support values must be non-negative");
     }
     if (feature.lastObservedAt !== null && !Number.isFinite(Date.parse(feature.lastObservedAt))) {
       throw new TypeError("Preference lastObservedAt must be a valid timestamp");
