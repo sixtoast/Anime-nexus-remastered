@@ -1,6 +1,6 @@
+import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
   validateRecommendationRequest,
-  type CanonicalAnimeId,
   type ItemFeatureKey,
   type RecommendationRequest,
   type UserPreferenceProfile,
