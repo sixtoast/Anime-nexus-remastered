@@ -45,7 +45,11 @@ function profile(
   };
 }
 
-function like(itemId: typeof ids[number], suffix: string, event = "explicit-like" as const) {
+function like(
+  itemId: typeof ids[number],
+  suffix: string,
+  event: "explicit-like" | "complete" | "save" | "impression" = "explicit-like",
+) {
   return createPreferenceEvidence({
     itemId, feature: null, event,
     strength: 1, confidence: 1, occurredAt: timestamp,
