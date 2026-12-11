@@ -112,7 +112,16 @@ export function selectArtworkLayout(profile: VisualProfile): LayoutDecision {
     };
   }
 
-  if (profile.composition === "square") {\n    return {\n      layout: "square-editorial",\n      textRegion: safeRegion.region,\n      confidence: Math.min(profile.confidence, safeRegion.confidence),\n      reason: "Square artwork uses a compact editorial frame and a measured text-safe region.",\n    };\n  }\n\n  if (profile.composition === "ensemble") {
+  if (profile.composition === "square") {
+    return {
+      layout: "square-editorial",
+      textRegion: safeRegion.region,
+      confidence: Math.min(profile.confidence, safeRegion.confidence),
+      reason: "Square artwork uses a compact editorial frame and a measured text-safe region.",
+    };
+  }
+
+  if (profile.composition === "ensemble") {
     return {
       layout: "ensemble-title-band",
       textRegion: safeRegion.region,
