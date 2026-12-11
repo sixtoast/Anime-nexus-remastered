@@ -1,0 +1,71 @@
+# Local artwork analysis pipeline
+
+## Purpose
+
+The ingest-time analyser creates a versioned visual profile for the adaptive artwork renderer. It runs locally and makes no network requests, model calls or paid API calls.
+
+## Run it
+
+Install the one local dependency:
+
+```bash
+python -m pip install -r scripts/requirements.txt
+```
+
+Analyse an image and write a sidecar JSON file:
+
+```bash
+python scripts/analyse_artwork.py public/artwork/example.webp --output public/artwork/example.visual.json
+```
+
+If a human has reviewed the artwork and identified it as an ensemble or collage, preserve that classification explicitly:
+
+```bash
+python scripts/analyse_artwork.py public/artwork/group.webp --composition ensemble --output public/artwork/group.visual.json
+```
+
+The `visualProfile` object in the output matches the TypeScript `VisualProfile` contract. The rest of the JSON records the source dimensions, SHA-256 checksum, analysis method, palette summary and limitations.
+
+## What is measured
+
+- EXIF-corrected dimensions and aspect ratio.
+- Mean luminance and luminance contrast.
+- A small dominant-colour summary.
+- A low-resolution saliency proxy based on luminance deviation, chroma and local luminance edges.
+- A weighted focal-point estimate.
+- Candidate text-safe regions based on relative saliency.
+- A technical profile-quality score based on source resolution and contrast.
+
+The analysis is deliberately inexpensive: the source is reduced to a maximum 96 × 96 sample for the spatial measurements. It does not run at page-view time.
+
+## What is not inferred
+
+- It does not detect faces, characters, groups, objects or text.
+- It does not understand the anime, mood, narrative or genre.
+- It does not decide whether an image contains spoilers.
+- It does not establish copyright ownership, a licence or permission to use an image.
+- It does not guarantee that a proposed text-safe region is visually safe.
+
+Automatic composition classification uses aspect ratio only: landscape, portrait or square. Ensemble and collage are human-reviewed overrides. This avoids pretending that aspect ratio can identify the number of people or the internal structure of an image.
+
+## Confidence and review
+
+The current confidence values and thresholds are heuristic starting points, not validated accuracy claims. A safe-region candidate is a layout suggestion, not an instruction to cover the artwork. Keep human review and manual overrides in the asset-ingest workflow. If the profile is uncertain or no region passes the threshold, the renderer should keep title copy outside the artwork.
+
+Before catalogue-wide use, assemble a representative, rights-cleared image set and measure:
+- focal-point distance from a human-reviewed subject/focus point;
+- safe-region false-positive rate;
+- composition override agreement;
+- layout stability across crops and responsive breakpoints;
+- fallback frequency by artwork type.
+
+Do not tune thresholds against a handful of hand-picked images and call the result validated.
+
+## Tests
+
+```bash
+python -m unittest discover -s scripts -p 'test_*.py'
+npm run test:visual
+npm run typecheck
+npm run build
+```
