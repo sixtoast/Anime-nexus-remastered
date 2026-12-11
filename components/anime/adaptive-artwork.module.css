@@ -1,0 +1,130 @@
+.frame {
+  --artwork-ink: #f2eee5;
+  --artwork-panel: #171a19;
+  position: relative;
+  display: grid;
+  gap: clamp(1rem, 2vw, 2rem);
+  margin: 0;
+  min-width: 0;
+  color: var(--artwork-ink);
+}
+
+.imageField {
+  position: relative;
+  min-width: 0;
+  min-height: 22rem;
+  overflow: hidden;
+  isolation: isolate;
+  background: #282d2a;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  object-fit: cover;
+  object-position: center;
+}
+
+.image-wash {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(13 17 15 / 58%), transparent 76%),
+    linear-gradient(0deg, rgb(13 17 15 / 48%), transparent 52%);
+}
+
+.caption {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .65rem;
+  max-width: min(70%, 34rem);
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+.region-left { inset: 0 auto 0 0; justify-content: center; }
+.region-right { inset: 0 0 0 auto; justify-content: center; text-align: right; align-items: flex-end; }
+.region-top { inset: 0 0 auto; }
+.region-bottom { inset: auto 0 0; }
+.region-centre { inset: 50% auto auto 50%; transform: translate(-50%, -50%); text-align: center; align-items: center; }
+
+.eyebrow {
+  font: 500 .68rem/1.4 var(--mono, ui-monospace, monospace);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  opacity: .8;
+}
+
+.title {
+  max-width: 13ch;
+  font: 500 clamp(2.5rem, 6vw, 6.5rem)/.94 var(--serif, Georgia, serif);
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+
+.sidecar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .8rem;
+  padding: clamp(1.5rem, 3vw, 3rem);
+  background: var(--artwork-panel);
+}
+
+.decision {
+  position: absolute;
+  z-index: 3;
+  right: .8rem;
+  bottom: .8rem;
+  padding: .35rem .5rem;
+  background: rgb(13 17 15 / 72%);
+  color: rgb(242 238 229 / 72%);
+  font: 500 .55rem/1.2 var(--mono, ui-monospace, monospace);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.frame[data-layout="portrait-sidecar"] {
+  grid-template-columns: minmax(0, 1.1fr) minmax(13rem, .7fr);
+  align-items: stretch;
+}
+
+.frame[data-layout="portrait-sidecar"] .imageField { min-height: 34rem; }
+.frame[data-layout="portrait-sidecar"] .image { object-position: center top; }
+.frame[data-layout="portrait-sidecar"] .image-wash { background: linear-gradient(0deg, rgb(13 17 15 / 22%), transparent 45%); }
+
+.frame[data-layout="ensemble-title-band"] .imageField { min-height: 28rem; }
+.frame[data-layout="ensemble-title-band"] .image { object-position: center; }
+.frame[data-layout="ensemble-title-band"] .caption { max-width: 100%; width: 100%; }
+.frame[data-layout="collage-editorial"] .imageField { min-height: 30rem; }
+.frame[data-layout="collage-editorial"] .image { object-fit: contain; background: #202522; }
+.frame[data-layout="collage-editorial"] .image-wash { background: linear-gradient(0deg, rgb(13 17 15 / 62%), transparent 62%); }
+.frame[data-layout="artwork-centred"] .imageField { min-height: 26rem; }
+.frame[data-layout="artwork-centred"] .image-wash { background: linear-gradient(0deg, rgb(13 17 15 / 60%), transparent 72%); }
+.frame[data-layout="artwork-centred"] .sidecar { padding-left: 0; background: transparent; }
+
+@media (max-width: 700px) {
+  .frame[data-layout="portrait-sidecar"] { grid-template-columns: 1fr; gap: 0; }
+  .frame[data-layout="portrait-sidecar"] .imageField { min-height: 29rem; }
+  .caption { max-width: 88%; }
+  .title { font-size: clamp(2.7rem, 13vw, 5rem); }
+  .region-left, .region-right { justify-content: flex-end; }
+  .frame[data-layout="collage-editorial"] .imageField { min-height: 23rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .image { transition: transform 700ms cubic-bezier(.2,.7,.2,1); }
+  .frame:hover .image { transform: scale(1.025); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image { transition: none; }
+}
