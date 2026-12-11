@@ -3,6 +3,7 @@ import {
   validateItemProfile,
   validateUserPreferenceProfile,
   type AnimeRelationshipType,
+  type FeatureEvidenceSource,
   type ItemFeatureKey,
   type ItemProfile,
   type RecommendationFeatureTarget,
@@ -52,12 +53,14 @@ export interface LocalAnimeIndexPolicy {
   readonly minimumFeatureConfidence: number;
   readonly minimumFeatureCoverage: number;
   readonly minimumRelationshipConfidence: number;
+  readonly eligibleFeatureSources?: readonly FeatureEvidenceSource[];
 }
 
 export const DEFAULT_LOCAL_INDEX_POLICY: LocalAnimeIndexPolicy = {
   minimumFeatureConfidence: 0.6,
   minimumFeatureCoverage: 0.3,
   minimumRelationshipConfidence: 0.7,
+  eligibleFeatureSources: ["provider-tag", "structured-metadata", "human-annotation"],
 };
 
 interface IndexedFeature {
@@ -138,9 +141,12 @@ function validatePreferenceAggregateWindow(
     if (feature.meanEvidenceConfidence !== null) assertUnit(feature.meanEvidenceConfidence, "Aggregate evidence confidence");
     if (!Number.isInteger(feature.evidenceCount) || feature.evidenceCount < 0 ||
         !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0 ||
-        !Number.isInteger(feature.positiveSupport) || feature.positiveSupport < 0 ||
-        !Number.isInteger(feature.negativeSupport) || feature.negativeSupport < 0) {
-      throw new RangeError("Aggregate evidence counts must be non-negative integers");
+        !Number.isFinite(feature.positiveSupport) || feature.positiveSupport < 0 ||
+        !Number.isFinite(feature.negativeSupport) || feature.negativeSupport < 0) {
+      throw new RangeError("Aggregate evidence counts and support values must be non-negative");
+    }
+    if (feature.lastObservedAt !== null && !Number.isFinite(Date.parse(feature.lastObservedAt))) {
+      throw new TypeError("Aggregate lastObservedAt must be a valid timestamp");
     }
   }
 }
@@ -446,9 +452,10 @@ export class LocalAnimeIndex {
   private indexFeatures(profile: ItemProfile): Map<ItemFeatureKey, IndexedFeature> {
     const indexed = new Map<ItemFeatureKey, IndexedFeature>();
     for (const feature of profile.features) {
+      const eligibleSources = this.policy.eligibleFeatureSources ??
+        DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!;
       if (
-        feature.source === "synopsis-rule" ||
-        feature.source === "derived-rule" ||
+        !eligibleSources.includes(feature.source) ||
         feature.confidence < this.policy.minimumFeatureConfidence ||
         feature.coverage < this.policy.minimumFeatureCoverage
       ) continue;
