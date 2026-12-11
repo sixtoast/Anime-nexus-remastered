@@ -88,6 +88,15 @@ export function selectArtworkLayout(profile: VisualProfile): LayoutDecision {
     };
   }
 
+  if (profile.composition === "portrait") {
+    return {
+      layout: "portrait-sidecar",
+      textRegion: "external",
+      confidence: profile.confidence,
+      reason: "Portrait artwork is paired with a separate text column to preserve the subject.",
+    };
+  }
+
   const safeRegion = chooseSafeRegion(profile.safeRegions);
 
   if (!safeRegion) {
@@ -96,15 +105,6 @@ export function selectArtworkLayout(profile: VisualProfile): LayoutDecision {
       textRegion: "external",
       confidence: profile.confidence,
       reason: "No sufficiently large, reliable text-safe region was detected.",
-    };
-  }
-
-  if (profile.composition === "portrait") {
-    return {
-      layout: "portrait-sidecar",
-      textRegion: "external",
-      confidence: Math.min(profile.confidence, safeRegion.confidence),
-      reason: "Portrait artwork is paired with a separate text column to preserve the subject.";
     };
   }
 
