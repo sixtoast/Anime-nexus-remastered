@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createCanonicalAnimeId } from "./domain/anime-identity.ts";
+import { createInterpretedFeatureEvidence, type ItemProfile } from "./domain/recommendation.ts";
+import { LocalAnimeIndex, normaliseSearchTerms } from "./local-anime-index.ts";
+
+const ids = [
+  createCanonicalAnimeId("01JINDEX0001"),
+  createCanonicalAnimeId("01JINDEX0002"),
+  createCanonicalAnimeId("01JINDEX0003"),
+];
+const timestamp = "2026-12-12T12:00:00.000Z";
+
+function makeProfile(
+  id: typeof ids[number],
+  title: string,
+  synopsis: string,
+  features: Array<"romance" | "action-intensity" | "humour">,
+  relationships: ItemProfile["relationships"] = [],
+): ItemProfile {
+  return {
+    schemaVersion: 1,
+    canonicalId: id,
+    facts: [
+      { field: "title", value: title, source: "test", sourceRef: `title:${id}`, observedAt: timestamp, retrievedAt: timestamp, freshness: "current" },
+      { field: "synopsis", value: synopsis, source: "test", sourceRef: `synopsis:${id}`, observedAt: timestamp, retrievedAt: timestamp, freshness: "current" },
+    ],
+    features: features.map((feature, index) => createInterpretedFeatureEvidence({
+      feature,
+      dimension: feature === "romance" || feature === "humour" ? "emotional" : "experience",
+      value: { kind: "scaled", value: 0.8, scale: "0-1" },
+      confidence: 0.9, coverage: 0.9, source: "human-annotation",
+      sourceRef: `annotation:${id}:${index}`, observedAt: timestamp, ruleVersion: "test-v1",
+    })),
+    relationships,
+    profileUpdatedAt: timestamp,
+  };
+}
+
+describe("provider-neutral local anime index", () => {
+  const profiles = [
+    makeProfile(ids[0], "Starry Romance", "A quiet romance about two friends and a distant constellation.", ["romance", "humour"]),
+    makeProfile(ids[1], "Steel Horizon", "A tactical action story about a pilot and a war across the stars.", ["action-intensity"]),
+    makeProfile(ids[2], "Summer Letters", "A warm romantic comedy about friendship and growing together.", ["romance", "humour"]),
+  ];
+
+  it("normalises terms and removes common stop words", () => {
+    assert.deepEqual(normaliseSearchTerms("The Café and the stars!"), ["cafe", "stars"]);
+  });
+
+  it("retrieves by feature with provenance and deterministic ordering", () => {
+    const index = new LocalAnimeIndex(profiles);
+    const hits = index.searchByFeatureTargets([
+      { feature: "romance", direction: "prefer", importance: "strong" },
+    ], 10);
+    assert.deepEqual(hits.map((hit) => hit.canonicalId), [ids[0], ids[2]]);
+    assert.ok(hits[0].evidenceRefs.length > 0);
+  });
+
+  it("uses BM25 lexical retrieval over local title and synopsis facts", () => {
+    const index = new LocalAnimeIndex(profiles);
+    const hits = index.searchLexical(["romance", "friendship"], 10);
+    assert.deepEqual(hits.map((hit) => hit.canonicalId), [ids[0], ids[2]]);
+    assert.ok(hits[0].score > hits[1].score);
+    assert.ok(hits[0].evidenceRefs.includes(`synopsis:${ids[0]}`));
+  });
+
+  it("retrieves item neighbours with weighted feature overlap", () => {
+    const index = new LocalAnimeIndex(profiles);
+    const hits = index.searchSimilar([ids[0]], 10);
+    assert.deepEqual(hits.map((hit) => hit.canonicalId), [ids[2]]);
+    assert.ok(hits[0].score > 0);
+  });
+
+  it("rejects heuristic-only and categorical feature evidence", () => {
+    const heuristic = makeProfile(ids[0], "Title", "Synopsis", ["romance"]);
+    const lowTrust: ItemProfile = {
+      ...heuristic,
+      features: [{
+        feature: "romance", dimension: "emotional",
+        value: { kind: "scaled", value: 0.9, scale: "0-1" },
+        confidence: 0.99, coverage: 0.99, source: "synopsis-rule",
+        sourceRef: "regex:romance", observedAt: timestamp, ruleVersion: "regex-v1",
+      }],
+    };
+    const index = new LocalAnimeIndex([lowTrust]);
+    assert.equal(index.searchByFeatureTargets([
+      { feature: "romance", direction: "prefer", importance: "strong" },
+    ], 10).length, 0);
+  });
+
+  it("retrieves graph neighbours and omits conflicted relationships", () => {
+    const relation = {
+      target: ids[1], relation: "sequel" as const,
+      source: "AniList", sourceRef: "relation:1", confidence: 0.95,
+      observedAt: timestamp, conflict: false,
+    };
+    const conflicted = {
+      target: ids[2], relation: "same-franchise" as const,
+      source: "AniList", sourceRef: "relation:2", confidence: 1,
+      observedAt: timestamp, conflict: true,
+    };
+    const index = new LocalAnimeIndex([
+      makeProfile(ids[0], "Anchor", "A story.", [], [relation, conflicted]),
+      makeProfile(ids[1], "Sequel", "Continuation.", []),
+      makeProfile(ids[2], "Uncertain", "Maybe related.", []),
+    ]);
+    const hits = index.searchRelated([ids[0]]);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].canonicalId, ids[1]);
+    assert.deepEqual(hits[0].relationTypes, ["sequel"]);
+  });
+
+  it("rejects duplicate canonical profiles and invalid limits", () => {
+    assert.throws(() => new LocalAnimeIndex([profiles[0], profiles[0]]));
+    const index = new LocalAnimeIndex(profiles);
+    assert.throws(() => index.searchLexical(["romance"], 0));
+  });
+});
