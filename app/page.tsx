@@ -1,58 +1,112 @@
-import { ArrowRight, Compass, LibraryBig, Search, Sparkles } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Bookmark,
+  Compass,
+  Layers3,
+  Search,
+  Sparkles,
+} from "lucide-react";
 
-const destinations = [
-  { label: "Discover", href: "#discover", icon: Compass },
-  { label: "My Library", href: "#library", icon: LibraryBig },
-  { label: "Recommendations", href: "#recommendations", icon: Sparkles },
+const paths = [
+  { number: "01", title: "By feeling", detail: "Find a story that meets the mood you're in.", icon: Sparkles },
+  { number: "02", title: "By world", detail: "Move from familiar favourites into somewhere new.", icon: Compass },
+  { number: "03", title: "By connection", detail: "Follow the characters, themes and ideas that stay with you.", icon: Layers3 },
 ];
 
 export default function HomePage() {
   return (
-    <main className="site-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="Anime Nexus Remastered home">
-          <span className="brand-mark">N</span>
-          <span>ANIME NEXUS <b>REMASTERED</b></span>
+    <main className="page-shell">
+      <header className="masthead">
+        <a className="wordmark" href="/" aria-label="Anime Nexus home">
+          <span className="wordmark-symbol">N<span>·</span></span>
+          <span className="wordmark-type">ANIME NEXUS<small>REMASTERED</small></span>
         </a>
-        <nav className="desktop-nav" aria-label="Main navigation">
-          {destinations.map(({ label, href }) => <a href={href} key={label}>{label}</a>)}
+        <nav className="main-nav" aria-label="Main navigation">
+          <a href="#discover">Discover</a>
+          <a href="#approach">The approach</a>
+          <a href="#library">Your library</a>
         </nav>
-        <div className="top-actions">
-          <button className="icon-button" aria-label="Search"><Search size={18} /></button>
-          <a className="sign-in" href="#account">Sign in <ArrowRight size={15} /></a>
-        </div>
+        <a className="masthead-action" href="#discover"><span>Start exploring</span><ArrowUpRight size={15} /></a>
       </header>
 
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="eyebrow"><span className="eyebrow-dot" /> THE NEXT CHAPTER</span>
-          <h1>Find the anime<br />that <em>stays with you.</em></h1>
-          <p>A more thoughtful way to discover, track and explore anime. Built around what you love, not just what is popular.</p>
-          <div className="hero-actions">
-            <a className="primary-button" href="#discover">Explore anime <ArrowRight size={17} /></a>
-            <a className="text-link" href="#recommendations">How recommendations work</a>
+      <section className="opening" aria-labelledby="opening-title">
+        <div className="opening-copy">
+          <p className="overline"><span className="overline-rule" /> A different way into anime <span className="overline-index">/ 001</span></p>
+          <h1 id="opening-title">Stories don't<br />end at the <i>credits.</i></h1>
+          <p className="opening-description">Find the worlds you want to stay in. Discover stories through what moves you, keep track of what matters, and make every next watch feel intentional.</p>
+          <div className="opening-links">
+            <a className="button-light" href="#discover">Enter the catalogue <ArrowUpRight size={17} /></a>
+            <a className="quiet-link" href="#approach">What makes Nexus different <ArrowDownRight size={15} /></a>
           </div>
+          <div className="opening-footnote"><span>DISCOVERY, WITHOUT THE NOISE</span><span>BUILT AROUND YOUR TASTE</span></div>
         </div>
-        <div className="hero-art" aria-label="Abstract layered artwork">
-          <div className="art-orbit orbit-one" />
-          <div className="art-orbit orbit-two" />
-          <div className="art-core"><span>N</span></div>
-          <div className="art-caption"><span>01 / DISCOVERY</span><span>Curiosity, refined.</span></div>
+
+        <div className="opening-scene" role="img" aria-label="An abstract, layered twilight landscape representing the worlds waiting to be discovered">
+          <div className="scene-grain" />
+          <div className="scene-sun" />
+          <div className="scene-ring scene-ring-one" />
+          <div className="scene-ring scene-ring-two" />
+          <div className="scene-mountain mountain-back" />
+          <div className="scene-mountain mountain-mid" />
+          <div className="scene-mountain mountain-front" />
+          <div className="scene-path" />
+          <div className="scene-coordinate">35° 41' 22.2&quot; N<br />139° 41' 30.1&quot; E</div>
+          <div className="scene-label"><span>THE FIRST FRAME</span><span>01 — 04</span></div>
+          <div className="scene-stamp">N<span>/</span>X</div>
+        </div>
+        <div className="opening-side-note">A catalogue is a map. A good discovery is a door.</div>
+      </section>
+
+      <section className="manifesto" id="approach">
+        <div className="manifesto-index"><span>THE NEXUS IDEA</span><span>02 / 04</span></div>
+        <div className="manifesto-main">
+          <p className="section-label">MORE THAN A LIST</p>
+          <h2>Less scrolling.<br /><em>More feeling.</em></h2>
+        </div>
+        <div className="manifesto-aside">
+          <p>Anime discovery has become a wall of scores, genres and endless rows. Nexus takes a different route: start with the experience you're looking for, then give you the context to choose well.</p>
+          <a className="underlined-link" href="#discover">Explore the thinking <ArrowUpRight size={14} /></a>
         </div>
       </section>
 
-      <section className="intro-row" id="discover">
-        <div><span className="section-kicker">A CLEANER WAY FORWARD</span><h2>Your anime life,<br />all in one place.</h2></div>
-        <p>From the first episode to the final credits, keep your library organised and find your next favourite without fighting the interface.</p>
+      <section className="discovery" id="discover">
+        <div className="discovery-heading">
+          <div><p className="section-label">A BETTER WAY TO FIND YOUR NEXT</p><h2>Where do you<br /><em>want to go?</em></h2></div>
+          <p className="discovery-intro">Not every day calls for the same story. Start with what you're drawn to, not just what's trending.</p>
+        </div>
+        <div className="discovery-paths">
+          {paths.map(({ number, title, detail, icon: Icon }) => (
+            <a className="path-item" href="#library" key={number}>
+              <span className="path-number">{number}</span>
+              <span className="path-icon"><Icon size={19} strokeWidth={1.5} /></span>
+              <span className="path-copy"><strong>{title}</strong><small>{detail}</small></span>
+              <ArrowUpRight className="path-arrow" size={18} />
+            </a>
+          ))}
+        </div>
+        <div className="discovery-bottom"><span>THREE WAYS IN. NO WRONG TURN.</span><span>SCROLL TO CONTINUE <ArrowDownRight size={13} /></span></div>
       </section>
 
-      <section className="feature-grid">
-        <article className="feature-card" id="library"><span className="feature-number">01</span><LibraryBig size={21} /><h3>Your library</h3><p>Keep your watchlist, progress and completed series together.</p></article>
-        <article className="feature-card" id="recommendations"><span className="feature-number">02</span><Sparkles size={21} /><h3>Recommendations with reasons</h3><p>Discover titles through a system that can explain what fits and where its confidence ends.</p></article>
-        <article className="feature-card"><span className="feature-number">03</span><Compass size={21} /><h3>Explore with intention</h3><p>Browse by mood, format, season and the kind of experience you want next.</p></article>
+      <section className="library-note" id="library">
+        <div className="library-graphic" aria-hidden="true">
+          <div className="library-orbit orbit-a" /><div className="library-orbit orbit-b" />
+          <div className="library-ticket"><Bookmark size={18} /><span>YOUR STORY<br />IS STILL HERE</span><b>AN / 001</b></div>
+        </div>
+        <div className="library-copy">
+          <p className="section-label">PICK UP WHERE YOU LEFT OFF</p>
+          <h2>Your watchlist<br />should feel like <em>yours.</em></h2>
+          <p>A considered home for the series you're watching, the ones you want to remember, and the next story waiting in the wings.</p>
+          <span className="coming-note"><span /> PERSONAL LIBRARY — IN DEVELOPMENT</span>
+        </div>
       </section>
 
-      <footer><span>ANIME NEXUS REMASTERED</span><span>Built for better discoveries.</span></footer>
+      <footer className="site-footer">
+        <a className="footer-mark" href="/">ANIME NEXUS<span>®</span></a>
+        <span>Find the worlds you want to stay in.</span>
+        <a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>BACK TO THE BEGINNING ↑</a>
+      </footer>
     </main>
   );
 }
