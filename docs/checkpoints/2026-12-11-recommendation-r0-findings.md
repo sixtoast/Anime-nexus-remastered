@@ -120,3 +120,31 @@ This checkpoint is based on direct source inspection of the files listed above. 
 ## Next action
 
 Finish the legacy recommendation call graph and candidate-retrieval/evaluation audit, then define typed contracts in the remastered repository. Do not port the legacy ranker wholesale.
+
+
+## 7. Additional production-path findings (follow-up inspection)
+
+### R0-11 — Mood discovery is a separate retrieval/ranking path
+
+- `app/mood/[slug]/page.tsx` calls `getMoodCandidatesBySlug` directly.
+- `lib/mood-candidates.ts` retrieves from Shikimori, MAL, Simkl, TMDB, optional curated/static pools, AniList tags/genres, Jikan genres and a top-discover fallback.
+- It deduplicates using `ensureNexusId(identityFromAnime(...))`, then performs its own initial ordering using `fingerprintIntentFit * 0.7 + moodMatchScore * 0.3`.
+- `components/MoodFeedClient.tsx` calls `rankRecommendationsV3` directly whenever an `experienceSlug` is present. This bypasses the shared `rankRecommendations` facade and its V3 feature-flag decision.
+- The same client can optionally call `rankWithSemanticJudge` when AI is configured.
+
+This means mood discovery currently has its own candidate retrieval and initial intent ordering, followed by a direct V3 client rank. The shared recommendation service must unify these behaviours through request/task configuration. AI semantic judging must remain optional, bounded and non-essential; the deterministic result must work without it.
+
+### R0-12 — Mood fallback pool contains provider-specific identity assumptions
+
+`lib/mood-candidates.ts` maps Jikan rows into the shared `Anime` shape with `anilist_id: 0`, while using the MAL ID as `id`. The mood deduper subsequently calls the legacy identity resolver. This is exactly the kind of provider-ID ambiguity the remastered canonical identity layer must eliminate. An unresolved external ID must remain explicitly unresolved; never manufacture a provider ID or imply that MAL ID equals AniList ID.
+
+### R0-13 — Recommendation V3 activation is inconsistent by surface
+
+`lib/intelligence/recommendation/feature-flag.ts` describes an auto mode that enables V3 after three completed entries or six total shelf entries. The normal rank facade honours that feature flag, but the mood client directly invokes V3 for explicit mood requests. The lab can also inspect/force versions.
+
+The new architecture should not copy this split. One versioned domain service owns ranking; each UI surface supplies a task and intent, while controlled feature flags choose the engine version centrally.
+
+### R0-14 — Synthetic lab inputs are not production outcome evidence
+
+`components/dev/RecommendationLab.tsx` builds comparison candidate sets from current watchlist entries and synthetic persona entries. This is useful for regression probes and edge-case coverage, but it cannot establish real-user recommendation quality or replace a chronological holdout benchmark.
+
