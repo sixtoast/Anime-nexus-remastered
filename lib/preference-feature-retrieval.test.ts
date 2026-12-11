@@ -115,8 +115,10 @@ describe("preference feature retrieval", () => {
         categorical,
       ],
     });
-    assert.equal(index.diagnostics.postingCount, 0);
-    assert.equal(index.diagnostics.skippedFeatureObservationCount, 3);
+    assert.equal(index.size, 3);
+    assert.equal(index.searchByFeatureTargets([
+      { feature: "romance", direction: "prefer", importance: "strong" },
+    ], 10).length, 0);
   });
 
   it("deduplicates candidate IDs across channels and preserves per-channel attribution", () => {
