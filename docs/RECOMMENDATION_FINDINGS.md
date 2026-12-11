@@ -159,3 +159,16 @@ A separate academic synthesis is saved in [RECOMMENDER_LITERATURE_REVIEW.md](./R
 - **Evaluation discipline:** combine temporal offline tests, slice analysis, calibration, list quality and real user feedback. Synthetic tests remain useful for regression/property checks, not proof of product superiority.
 
 The academic evidence supports a hybrid direction in general; it does not prove a particular implementation or set of weights will work for our catalogue. Every major change still needs an Anime Nexus-specific benchmark.
+
+
+### 11. Two evaluation metrics are weaker than their names suggest
+
+- `catalogueCoverage()` in `lib/intelligence/evaluation/metrics.ts` measures unique IDs in the top-K divided by K (or catalogue size when smaller). For a normal deduplicated ranking list, this is usually 1.0; it does **not** measure how much of the catalogue is being surfaced across users or requests.
+- `intraListDiversity()` counts a pair as diverse only when the two items share no tags. It is a coarse binary tag-overlap proxy, not a graded semantic diversity measure.
+- The offline evaluation uses binary relevance (a held-out completed title is relevant, everything else is not). That is useful for a smoke test, but it does not capture ratings, enjoyment, intent fit or whether the title was even exposed/available.
+- **Upgrade:** measure aggregate catalogue coverage over many users/requests; use graded relevance where available; add semantic and franchise-aware intra-list diversity, novelty, serendipity and popularity-bias slices; keep the simple metrics as cheap regression checks but rename them accurately.
+
+### 12. Availability is currently not a real ranking signal in V3
+
+- `ranker-v3.ts` sets `availability = 0.55` for every candidate. This contributes a constant, not a candidate-specific availability estimate.
+- **Upgrade:** either remove this signal until real region/provider availability evidence is available, or calculate it from fresh, source-attributed availability data. Unknown must remain unknown, not become a positive availability claim.
