@@ -34,6 +34,7 @@ The repository starts intentionally clean. See:
 - [Reuse audit](docs/REUSE_AUDIT.md)
 - [Product roadmap](docs/ROADMAP.md)
 - [Architecture principles](docs/ARCHITECTURE.md)
+- [Anime world experience and media system](docs/ANIME_WORLD_EXPERIENCE.md)
 
 ## Development
 
