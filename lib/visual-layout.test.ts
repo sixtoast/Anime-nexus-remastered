@@ -53,3 +53,12 @@ test("square artwork uses an editorial layout", () => {
   assert.equal(result.layout, "square-editorial");
   assert.equal(result.textRegion, "left");
 });
+
+test("landscape copy honours a measured top safe region", () => {
+  const result = selectArtworkLayout({
+    ...base,
+    safeRegions: [{ region: "top", area: 0.2, confidence: 0.88 }],
+  });
+  assert.equal(result.layout, "landscape-copy-top");
+  assert.equal(result.textRegion, "top");
+});
