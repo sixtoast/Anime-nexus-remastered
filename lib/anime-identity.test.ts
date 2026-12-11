@@ -23,6 +23,7 @@ describe("provider-neutral anime identity", () => {
   it("rejects empty, malformed and provider-shaped canonical tokens", () => {
     assert.throws(() => createCanonicalAnimeId(""));
     assert.throws(() => createCanonicalAnimeId("a"));
+    assert.throws(() => createCanonicalAnimeId("123456789012"));
     assert.throws(() => createCanonicalAnimeId("anilist:123"));
   });
 
