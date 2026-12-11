@@ -128,3 +128,23 @@
 @media (prefers-reduced-motion: reduce) {
   .image { transition: none; }
 }
+
+.frame[data-layout="square-editorial"] .imageField {
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  max-height: 42rem;
+}
+.frame[data-layout="square-editorial"] .image {
+  object-position: center;
+}
+.frame[data-layout="square-editorial"] .caption {
+  max-width: 78%;
+}
+@media (max-width: 700px) {
+  .frame[data-layout="square-editorial"] .imageField {
+    max-height: 80vw;
+  }
+  .frame[data-layout="square-editorial"] .caption {
+    max-width: 90%;
+  }
+}
