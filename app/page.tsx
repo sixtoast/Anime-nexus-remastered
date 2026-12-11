@@ -1,11 +1,9 @@
 import {
   ArrowDownRight,
-  ArrowRight,
   ArrowUpRight,
   Bookmark,
   Compass,
   Layers3,
-  Search,
   Sparkles,
 } from "lucide-react";
 
@@ -17,7 +15,7 @@ const paths = [
 
 export default function HomePage() {
   return (
-    <main className="page-shell">
+    <main className="page-shell" id="top">
       <header className="masthead">
         <a className="wordmark" href="/" aria-label="Anime Nexus home">
           <span className="wordmark-symbol">N<span>·</span></span>
@@ -105,7 +103,7 @@ export default function HomePage() {
       <footer className="site-footer">
         <a className="footer-mark" href="/">ANIME NEXUS<span>®</span></a>
         <span>Find the worlds you want to stay in.</span>
-        <a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>BACK TO THE BEGINNING ↑</a>
+        <a href="#top">BACK TO THE BEGINNING ↑</a>
       </footer>
     </main>
   );
