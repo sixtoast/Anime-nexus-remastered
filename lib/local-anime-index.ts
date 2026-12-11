@@ -2,6 +2,7 @@ import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
   validateItemProfile,
   type AnimeRelationshipType,
+  type FeatureEvidenceSource,
   type ItemFeatureKey,
   type ItemProfile,
   type RecommendationFeatureTarget,
@@ -18,19 +19,38 @@ export interface LocalAnimeIndexPolicy {
   readonly minimumFeatureConfidence: number;
   readonly minimumFeatureCoverage: number;
   readonly minimumRelationshipConfidence: number;
+  readonly eligibleSources: readonly FeatureEvidenceSource[];
+}
+
+export interface LocalFeaturePosting {
+  readonly itemId: CanonicalAnimeId;
+  readonly confidence: number;
+  readonly coverage: number;
+  readonly observationCount: number;
+  readonly sourceRefs: readonly string[];
+}
+
+export interface LocalAnimeIndexDiagnostics {
+  readonly inputProfileCount: number;
+  readonly indexedProfileCount: number;
+  readonly indexedFeatureCount: number;
+  readonly postingCount: number;
+  readonly skippedFeatureObservationCount: number;
 }
 
 export const DEFAULT_LOCAL_INDEX_POLICY: LocalAnimeIndexPolicy = {
-  minimumFeatureConfidence: 0.6,
-  minimumFeatureCoverage: 0.3,
+  minimumFeatureConfidence: 0.55,
+  minimumFeatureCoverage: 0.25,
   minimumRelationshipConfidence: 0.7,
+  eligibleSources: ["provider-tag", "structured-metadata", "human-annotation"],
 };
 
 interface IndexedFeature {
   readonly value: number;
   readonly confidence: number;
   readonly coverage: number;
-  readonly sourceRef: string;
+  readonly observationCount: number;
+  readonly sourceRefs: readonly string[];
 }
 
 interface LexicalDocument {
@@ -90,6 +110,9 @@ function weightedJaccard(
  * a persistent repository must supply profiles when the server process starts.
  */
 export class LocalAnimeIndex {
+  readonly schemaVersion = 1 as const;
+  readonly diagnostics: LocalAnimeIndexDiagnostics;
+  private readonly featurePostings = new Map<ItemFeatureKey, readonly LocalFeaturePosting[]>();
   private readonly profiles = new Map<CanonicalAnimeId, ItemProfile>();
   private readonly features = new Map<CanonicalAnimeId, Map<ItemFeatureKey, IndexedFeature>>();
   private readonly lexical = new Map<CanonicalAnimeId, LexicalDocument>();
