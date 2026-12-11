@@ -38,3 +38,12 @@ Backend/domain only. No UI, route, component, styling, artwork or visual-layout 
 ## Next
 
 After tests pass, merge. Then define the identity repository port and an in-memory test implementation. Persistence can be selected later without changing the resolver or provider adapters.
+
+
+## Merge and validation update
+
+- PR #7 merged into `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/7
+- Squash merge commit: `f81b6db049ddee14c6a1e7a9b126e44236c0b075`.
+- Dedicated library tests passed: **36 passed, 0 failed**, including all four AniList identity adapter cases. [View run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48886945298).
+- The separate application quality workflow continues to fail on the known unchanged artwork typing issue in `app/anime/[id]/page.tsx:83`; no UI files were changed.
+- PR changed four files: this checkpoint, the AniList evidence adapter, its tests and the catalogue adapter. No UI files changed.
