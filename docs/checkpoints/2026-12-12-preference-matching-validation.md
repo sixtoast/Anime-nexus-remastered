@@ -18,3 +18,12 @@ Backend recommendation logic and tests only. No UI pages, routes, components, st
 ## Validation
 
 Dedicated library test workflow must pass before merge. The full application typecheck remains blocked by the known ArtworkResolution mismatch in untouched anime detail UI.
+
+
+## Merge and validation result
+
+- PR #17 merged to `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/17
+- Squash merge commit: `726f9db47ef102f05952d703913cf1eb6d1a1ca3`.
+- Dedicated library workflow passed: **91 tests passed, 0 failed**, across eleven suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48891089416).
+- Quality workflow passed artwork-analysis and visual-layout tests, then failed at the known TypeScript mismatch in untouched `app/anime/[id]/page.tsx`; build was skipped.
+- PR was zero commits behind main and merged promptly. No UI files changed.
