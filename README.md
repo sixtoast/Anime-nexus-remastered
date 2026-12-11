@@ -37,10 +37,11 @@ The repository starts intentionally clean. See:
 - [Anime world experience and media system](docs/ANIME_WORLD_EXPERIENCE.md)
 - [Landing page art direction](docs/LANDING_PAGE_ART_DIRECTION.md)
 - [Website reference research and MiroMiro extraction audit](docs/WEBSITE_REFERENCE_EXTRACTION_AUDIT.md)
+- [UI implementation traceability](docs/UI_IMPLEMENTATION_TRACEABILITY.md)
 
 ## Development
 
-The repository now contains a Next.js 16 / React 19 application foundation and the first asymmetric, responsive landing-page implementation. The landing page is a visual foundation only: catalogue data, search, accounts, watchlist persistence and recommendation integrations are not connected yet.
+The repository now contains a Next.js 16 / React 19 application foundation and the first asymmetric, responsive landing-page implementation. The landing page is a visual foundation only: catalogue data, search, accounts, watchlist persistence and recommendation integrations are not connected yet. The first adaptive-artwork layout selector and presentation component are also in place; the local image-analysis pipeline and anime detail route are not implemented yet.
 
 - Run locally with `npm install` followed by `npm run dev`.
 - Validate production compilation with `npm run build` and types with `npm run typecheck`.
