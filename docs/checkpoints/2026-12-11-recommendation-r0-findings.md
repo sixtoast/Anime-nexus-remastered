@@ -250,3 +250,70 @@ In `lib/intelligence/items/fingerprint-catalogue.ts`:
 This remains a source-level audit. No legacy application code, remastered application code, UI file, styling, artwork, route or component was modified. No build, typecheck, test suite or benchmark was run. No ranking-quality improvement is claimed.
 
 The audit is now substantially more complete, but the remaining R0 work is to trace all production call sites and provider identity consumers, inspect the complete candidate retrieval/evaluation scripts, and document a concrete baseline protocol before implementation.
+
+
+## 11. Further verified call-path and evaluation findings
+
+### R0-22 — The synthetic V3 evaluation does not execute the production V3 ranker
+
+In legacy `scripts/recommend-eval.ts`:
+
+- `rankV3Blend` is a hand-written blend of three proxy functions: tag overlap, an evidence proxy and a fingerprint proxy, plus a tag-based completion ratio.
+- It does not import or invoke `rankRecommendationsV3`.
+- The script itself prints that `v3_blend` is an offline multi-signal stand-in and directs the reader to the recommendation lab for a full-ranker comparison.
+- Its holdout is drawn from synthetic personas' completed entries, with other synthetic personas and a fixed catalogue added to the candidate pool.
+- Personas with fewer than two completed entries return no holdout and are skipped.
+- The calibration MAE printed by the script is a two-row hard-coded smoke calculation, not a model calibration evaluation.
+
+**Decision:** the existing evaluation script can remain a small proxy regression/smoke test, but it must never be cited as evidence that production V3 beats V2. A real benchmark must invoke the exact production engine versions, use time-valid catalogue snapshots and candidate sets, and evaluate real opt-in outcomes separately from synthetic regression fixtures.
+
+### R0-23 — Candidate retrieval remains page-limited, even in V3
+
+In `lib/intelligence/recommendation/candidates-v3.ts`:
+
+- Provider retrieval uses page 1 for trending, popular, top and genre-filtered calls, with per-source limits generally around 20–36.
+- Several channels use one genre seed only; the multi-channel count is not broad catalogue coverage.
+- The nearest-neighbour step first indexes the newly retrieved candidate pool and current shelf, then searches that same in-memory index. It is not an independent, pre-built full-catalogue retrieval channel in a fresh server process.
+- The underlying catalogue index persists only in browser localStorage (maximum 400 entries) and process memory; server-side API execution cannot rely on a user's browser localStorage.
+- The pool is truncated to `maxPool` after raw-score sorting, which may remove long-tail candidates before ranking.
+
+**Decision:** candidate retrieval must become a first-class backend subsystem with explicit channel recall diagnostics, pagination/budget policies, canonical-ID deduplication, long-tail coverage and an independently maintained local catalogue index. Keep provider page limits configurable and observable rather than treating a larger requested pool size as proof of broad recall.
+
+### R0-24 — The old application has several recommendation surfaces, not one unified service
+
+Verified legacy paths:
+
+| Surface | Current behaviour |
+|---|---|
+| `/api/recommend` | General multi-provider discovery fallback; first non-empty source wins. Not personalised ranking. |
+| `/api/recommend/pool` | Accepts client-supplied watchlist entries and returns a generated candidate pool. |
+| `DiscoveryShelves` | Fetches the pool API and then uses local underrated/blind-spot functions. |
+| Mood page + `MoodFeedClient` | Retrieves through `getMoodCandidatesBySlug`, then directly ranks with V3; optional AI semantic judge may reorder. |
+| `recommend-rank.ts` facade | Chooses V3 based on feature flag/forced version, otherwise V2. V2 path applies the separate reranker. |
+| `RecommendationLab` | Local developer diagnostics, synthetic persona probes and manual engine comparison. |
+| `TasteClient` | Builds a descriptive taste story/analytics view from the browser watchlist; it is not itself the recommendation rank service. |
+| `WatchlistProvider` | Browser-local watchlist mutations emit several behaviour/outcome signals and mark recommendation acceptance on add. |
+
+This confirms that the legacy product has useful recommendation concepts, but ranking, retrieval, intent and presentation logic are split across multiple call paths. The remastered backend should expose one engine/service contract with task modes, not recreate each legacy path independently.
+
+### R0-25 — Attribution and behavioural storage are prototype-grade
+
+- `lib/behaviour-events.ts` stores a maximum of 400 events in browser localStorage. It has event IDs, timestamps, session IDs, recommendation IDs, source and metadata, which are useful schema concepts, but this is not a durable server-side event ledger.
+- `lib/recommend-feedback.ts` stores at most 80 feedback entries and removes an earlier entry with the same anime ID and event kind when a new one is written.
+- `lib/recommendation-attribution.ts` stores only the last recommendation set in sessionStorage. A later impression set can replace it before outcomes for an earlier set arrive.
+- `WatchlistProvider` writes the primary watchlist to localStorage, so the legacy state is browser-local and not an authenticated cross-device account library.
+
+**Decision:** preserve the useful event fields and explicit event distinctions, but implement an append-only, privacy-aware event repository with stable impression IDs, idempotency keys, event correction/deletion controls and clear retention rules. Keep the browser as an offline cache/queue if desired, not the authoritative history.
+
+## 12. R0 status and remaining boundary
+
+The audit now covers the main discovered production paths and the major legacy recommendation modules. It is sufficient to start designing domain contracts, but it is not a claim that every call site in the legacy repository has been exhaustively enumerated: GitHub's code-search connector did not return indexed matches for the function-name queries, so the route map is based on direct inspection of the highest-signal files and repository tree.
+
+Before implementation of a ranking engine, still require:
+- full candidate retrieval recall and provider pagination audit;
+- a reproducible benchmark that runs real V2 and V3 code, not proxies;
+- a clear user-event schema and outcome attribution design;
+- canonical identity contract and regression tests;
+- a baseline run from an executable environment.
+
+No UI code or remastered application source has been changed in this audit.
