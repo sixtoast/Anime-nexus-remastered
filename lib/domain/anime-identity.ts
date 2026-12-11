@@ -80,10 +80,15 @@ export interface UnresolvedAnimeIdentity extends IdentityRecordBase {
   readonly reason: IdentityUnresolvedReason;
 }
 
+export interface IdentityAssignment {
+  readonly identifier: ProviderIdentifier;
+  readonly canonicalId: CanonicalAnimeId;
+}
+
 export interface ConflictedAnimeIdentity extends IdentityRecordBase {
   readonly state: "conflicted";
   readonly canonicalId: null;
-  readonly conflictingIdentifiers: readonly ProviderIdentifier[];
+  readonly conflicts: readonly IdentityAssignment[];
 }
 
 export type AnimeIdentityRecord =
@@ -248,19 +253,21 @@ export function createUnresolvedAnimeIdentity(input: {
 export function createConflictedAnimeIdentity(input: {
   identifiers: readonly ProviderIdentifier[];
   evidence?: readonly IdentityMappingEvidence[];
-  conflictingIdentifiers: readonly ProviderIdentifier[];
+  conflicts: readonly IdentityAssignment[];
 }): ConflictedAnimeIdentity {
   const distinctConflicts = new Set(
-    input.conflictingIdentifiers.map(providerIdentifierKey),
+    input.conflicts.map((item) =>
+      `${providerIdentifierKey(item.identifier)}=>${item.canonicalId}`,
+    ),
   );
   if (distinctConflicts.size < 2) {
-    throw new TypeError("A conflict requires at least two distinct competing identifiers");
+    throw new TypeError("A conflict requires at least two distinct identifier-to-canonical assignments");
   }
   return {
     state: "conflicted",
     canonicalId: null,
     identifiers: [...input.identifiers],
     evidence: [...(input.evidence ?? [])],
-    conflictingIdentifiers: [...input.conflictingIdentifiers],
+    conflicts: [...input.conflicts],
   };
 }
