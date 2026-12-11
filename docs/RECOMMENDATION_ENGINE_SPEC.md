@@ -1,0 +1,327 @@
+# Recommendation Engine — Remastered Architecture Specification
+
+**Status:** Design baseline; implementation not started  
+**Scope:** Backend/domain architecture only. UI presentation is out of scope.  
+**Primary constraint:** The core system must run deterministically without paid AI APIs, remote model inference or per-request token costs.
+
+## 1. Product objective
+
+Build a recommendation system that predicts *personal fit*, not merely shared genres or popularity. It should understand several simultaneous interests, adapt to explicit viewing intent, discover relevant titles outside a user's usual patterns, and learn from meaningful outcomes without treating silence as dislike.
+
+The system must be useful with an empty or small library. It must also remain explainable, testable, privacy-conscious and independent of any single catalogue provider.
+
+A larger model, more features or an AI label does not make a recommender better. Improvements must be demonstrated against reproducible baselines.
+
+## 2. Non-negotiable principles
+
+1. **One recommendation domain service.** Every product surface calls the same versioned service contract. A surface may supply a different task or intent, but it must not have its own hidden ranker.
+2. **Candidate recall before ranking.** A ranker cannot recover relevant anime that retrieval never found. Measure retrieval separately.
+3. **Evidence before inference.** Provider facts, inferred features and user preferences remain distinct and carry provenance/confidence.
+4. **Missing is not neutral.** Unknown metadata must not silently become a positive match, a negative match or a fabricated default.
+5. **Multiple interests, not one personality label.** Users can enjoy romance, action and psychological stories for different reasons at the same time.
+6. **Intent can override taste, not erase it.** Explicit requests such as “short, funny fantasy tonight” should strongly guide the current request while preserving longer-term preferences.
+7. **Behaviour is contextual.** An impression is not a rejection; opening is not satisfaction; completion is not automatically enjoyment.
+8. **No false precision.** Relevance, evidence coverage, uncertainty and predicted outcomes are separate values.
+9. **Deterministic core.** Same catalogue snapshot, profile, request and engine version produce the same result.
+10. **Progressive sophistication.** Start content-first; add collaborative or learned models only when the amount and quality of consented data justify them.
+
+## 3. Proposed pipeline
+
+`Request → Profile Snapshot → Candidate Retrieval → Eligibility → Feature Hydration → Ranking → List Optimisation → Explanation → Impression Ledger`
+
+Each stage has a stable typed contract and can be tested independently.
+
+### 3.1 Request contract
+
+A request identifies its task:
+
+- `for_you`: long-term personalised discovery.
+- `tonight`: current session intent and practical constraints.
+- `similar_to_title`: item-to-item similarity with selectable dimensions.
+- `because_you_liked`: explainable recommendations anchored to one or more titles.
+- `hidden_gems`: quality-aware long-tail discovery, not simply low popularity.
+- `franchise_next`: graph-aware continuation or watch-order discovery.
+- `mood`: user-selected emotional/narrative target.
+
+It may also carry hard constraints (format, episode/runtime ceiling, release era, language/dub preference, excluded content, region availability where verified) and soft preferences (tone, pacing, novelty). Hard constraints are applied as eligibility rules, never disguised as small score penalties.
+
+### 3.2 Canonical item representation
+
+Every anime receives a versioned `ItemProfile` built from the canonical identity and catalogue graph.
+
+Separate four layers:
+
+**A. Observed facts**
+- Genres, provider tags, format, episode count, duration, season/year, status, synopsis, studios, staff, characters, relations and source ratings.
+- Each fact retains source, source identifier, retrieval time, freshness and any provider confidence.
+- Conflicting values remain visible as competing observations until a field-specific resolver chooses a display value.
+
+**B. Interpreted features**
+- Narrative: mystery density, world-building, character focus, political complexity, stakes, episodic/serial structure.
+- Emotional: humour, warmth, melancholy, hope, tension, wonder, romance, darkness.
+- Experience: action intensity, pacing, cognitive load, spectacle, dialogue density, atmosphere.
+- Relationship: chemistry, ensemble focus, rivalry, found-family emphasis and relationship progression.
+- Commitment: episode count, typical duration, franchise size and watch-order complexity.
+- Production/style: visual style, soundtrack emphasis and adaptation type where evidence exists.
+
+This is a controlled taxonomy, not an unbounded bag of guessed labels. Features can be numeric, categorical or unknown.
+
+**C. Evidence**
+Each interpreted feature stores:
+- value and scale definition;
+- evidence type (provider tag, synopsis phrase, structured credit, human annotation, derived rule);
+- source/provenance and timestamp;
+- confidence and coverage;
+- rule/model version;
+- optional short evidence span for audit and explanation.
+
+Observed tags must not be promoted into verified semantic truths. Broad synopsis keyword rules are weak evidence. Correlated features must not be counted as independent evidence.
+
+**D. Graph relationships**
+- sequel, prequel, parent, side story, alternative version, adaptation, spin-off, same franchise and shared universe;
+- canonical target identity and relation provenance;
+- confidence and conflict state.
+
+Franchise grouping must use this graph, not title-prefix guesses.
+
+### 3.3 User preference model
+
+Represent a user as a collection of evidence-backed preference profiles rather than a single genre-weight map.
+
+**Preference evidence priority**
+1. Explicit ratings and direct like/dislike controls.
+2. Reason-coded feedback (e.g. “too slow”, “not enough romance”, “too dark”).
+3. Starts, sustained progress, completion, rewatch and deliberate saves.
+4. Planning and watchlist additions as weak intent signals.
+5. Meaningful recommendation impressions and detail opens as low-weight context.
+6. Non-interaction contributes no negative preference.
+
+Completion is evidence of consumption/commitment, not proof of enjoyment. A drop only indicates a negative preference when accompanied by an explicit reason or repeated, sufficiently clear pattern. Pause, schedule interruption and “not now” must not poison the taste profile.
+
+**Profile layers**
+- `stable`: long-term preferences with slow decay.
+- `recent`: recent viewing and interaction patterns with faster decay.
+- `session`: current request/session intent.
+- `clusters[]`: concurrent interests (e.g. romance chemistry, tactical action, atmospheric mystery), each with strength, evidence count, uncertainty and recency.
+- `avoidances[]`: explicit dislikes and user-defined hard/soft exclusions.
+- `noveltyTolerance`: estimated cautiously from actual exploration and acceptance outcomes.
+- `profileConfidence`: evidence coverage by dimension, not one global confidence number.
+
+Use evidence-weighted aggregation. Empty time windows contribute no fabricated neutral vector. Shrink sparse estimates towards transparent population priors, and keep uncertainty high until enough evidence exists.
+
+### 3.4 Candidate retrieval
+
+Use several independent retrieval channels with per-channel quotas and diagnostics:
+
+1. **Item-neighbour retrieval:** nearest item profiles to highly rated/rewatched/completed anchors, weighted by the strength of the user's evidence.
+2. **Feature-index retrieval:** inverted indexes for tags and interpreted dimensions.
+3. **Synopsis retrieval:** local lexical retrieval (token normalisation + TF-IDF/BM25 or equivalent) to find thematic neighbours without remote inference.
+4. **Taste-cluster retrieval:** retrieve against each meaningful interest cluster, not just the strongest cluster.
+5. **Intent retrieval:** match explicit current-session targets and hard constraints.
+6. **Graph retrieval:** sequels, prequels, spin-offs and related works when relevant to the request.
+7. **Long-tail discovery:** underexposed titles with adequate metadata/evidence and quality signals; avoid equating low popularity with quality.
+8. **Editorial/trending/seasonal:** useful discovery channels, but popularity must not dominate personalised retrieval.
+9. **Collaborative retrieval (later):** add only after sufficient opt-in interaction volume, with popularity-bias and privacy checks.
+
+Deduplicate by canonical identity, preserve all source attributions, enforce quotas so one provider/page cannot monopolise the pool, and record generator failure/degradation. Retrieval must expose pool size, unique items, source contribution and recall against evaluation targets.
+
+A local item index is preferred over repeatedly requesting a few genre-filtered provider pages. External providers hydrate/update the catalogue; they should not be the only search engine for every recommendation request.
+
+### 3.5 Eligibility and constraints
+
+Apply deterministic eligibility before ranking:
+- already watched/completed, hidden, blocked or explicitly rejected items according to user settings;
+- invalid/unresolved identity duplicates;
+- explicit format, runtime, episode-count and release constraints;
+- content exclusions and age settings;
+- availability only when region, provider and freshness are verified.
+
+“Not now” is a temporary suppression, not a permanent dislike. “Already seen” should reconcile the user's library rather than lower taste affinity.
+
+Unknown availability is `unknown`, not `available`. Unknown metadata should be surfaced as uncertainty or handled by a clearly documented permissive policy.
+
+### 3.6 Ranking and outcome prediction
+
+Keep distinct outputs:
+
+- `relevanceScore`: estimated match to the request and user's preferences.
+- `evidenceCoverage`: how much of the relevant item profile is actually known.
+- `uncertainty`: how uncertain the match estimate is.
+- `predictedStart`, `predictedSatisfaction`, `predictedCompletion`: separate outcome estimates, only emitted when enough evidence supports them.
+- `novelty`: distance from known interests, not a proxy for quality.
+- `riskSignals`: possible friction (length, tone, pacing, content) grounded in user preferences and item evidence.
+
+Initial ranking should use interpretable deterministic feature contributions. Do not lock final weights in the design phase: calibrate them using a real benchmark and inspect each feature's marginal contribution. Normalise component scales and verify that the total weight budget is valid. Missing features must be masked/renormalised or uncertainty-penalised according to a tested policy, not assigned a positive default.
+
+Use a multi-interest mixture: a candidate may match one cluster strongly without matching the user's entire history. Explicit intent changes the mixture for that request. Stable taste remains a separate signal.
+
+Community quality is a weak prior with shrinkage and confidence; popularity and score must not swamp personal fit. Completion likelihood must never stand in for satisfaction.
+
+### 3.7 List optimisation
+
+Ranking produces item scores; a separate list optimiser creates a useful list.
+
+Use:
+- graph-aware franchise and sequel caps;
+- graded feature-space diversity (not binary “shares any tag”);
+- controlled novelty/serendipity slots;
+- temporary fatigue damping;
+- minimum relevance thresholds for exploration;
+- user intent exceptions (e.g. a franchise-next request may deliberately include several related entries).
+
+Use a transparent method such as maximal marginal relevance or a constrained greedy optimiser. Preserve the original relevance score and record every list-level adjustment. Do not use title-prefix heuristics to infer franchise membership.
+
+### 3.8 Explanation contract
+
+Every recommendation should be explainable from stored evidence:
+- positive matches (specific dimensions or anchor titles);
+- context match (if the user supplied intent);
+- novelty/adjacency label;
+- friction/unknowns that may matter;
+- evidence coverage and confidence.
+
+Do not say “you will love this”, “very strong match” or “likely to finish” from an uncalibrated score. Explanations must not invent facts about a series or claim that a user likes something based on mere exposure.
+
+### 3.9 Feedback and outcome ledger
+
+Use an append-only, consent-aware event model with stable identifiers:
+
+- `impression`: recommendation set ID, item ID, rank, position, timestamp, visible duration, request/task, context, retrieval sources and engine version.
+- `open`, `save`, `start`, `progress`, `complete`, `rewatch`, `drop`.
+- `explicit_rating`, `like`, `dislike`, `reason_feedback`, `not_now`, `already_seen`.
+- optional satisfaction prompt with low-friction controls.
+
+Events should link to the exact impression and engine version where possible. Preserve repeated impressions; do not deduplicate all events by anime ID and event type. Keep exposure distinct from engagement. Support correction/undo, export, retention limits and deletion. Prefer local-first operation until account sync is explicitly enabled.
+
+### 3.10 Optional AI boundary
+
+AI is not part of the ranking critical path.
+
+Permitted future uses:
+- parse free-text intent into a strict schema;
+- assist with cached semantic feature extraction;
+- draft explanations from already stored evidence.
+
+All outputs must be schema-validated, provenance-tagged, confidence-scored and cached. Invalid or unavailable AI falls back to deterministic logic. No paid inference is required for normal recommendations. Any local model is optional and must justify its hardware, latency and maintenance cost.
+
+## 4. Evaluation programme
+
+No new engine becomes the default because it has more features or performs well on a tiny synthetic benchmark.
+
+### Baselines
+- popularity / community-score baseline;
+- genre/tag weighted baseline;
+- strongest legacy production ranker;
+- legacy V3 ranker invoked directly;
+- new content-only model;
+- new hybrid model when interaction data permits.
+
+### Offline protocol
+- chronological train/validation/test splits;
+- all item features and metadata snapshots restricted to information available at prediction time;
+- per-user and per-item leakage checks;
+- repeated-seed confidence intervals where applicable;
+- separate cold-start, sparse-history, long-tail, multi-interest and explicit-intent slices;
+- evaluate candidate recall before ranking.
+
+### Metrics
+- relevance: Recall@K, nDCG@K, MRR, graded NDCG when ratings/outcomes exist;
+- retrieval: candidate recall, unique catalogue reach and source contribution;
+- list quality: graded intra-list diversity, novelty, serendipity and franchise redundancy;
+- calibration: Brier score / reliability curves for actual probability outputs;
+- outcomes: start, sustained progress, completion and explicit satisfaction separately;
+- bias: popularity distribution, exposure concentration and long-tail exposure;
+- operations: latency, provider degradation and reproducibility.
+
+Do not call unique IDs within one already-deduplicated top-K list “catalogue coverage”. Catalogue coverage is measured across many users/requests against the eligible catalogue. Binary tag-disjointness is not a sufficient diversity metric.
+
+Synthetic personas and hand-curated fixtures are valuable for regression tests and edge cases, not proof of real-world relevance. Online A/B tests or interleaving require adequate sample size, consent and guardrail metrics; do not run them prematurely.
+
+### Release gates
+A release candidate must:
+1. beat or remain acceptably close to the strongest baseline on nDCG and Recall at agreed K values;
+2. improve at least one meaningful product outcome without unacceptable regressions in other slices;
+3. improve or preserve candidate recall and long-tail reach;
+4. avoid watched/duplicate/blocked results;
+5. report calibrated probabilities only when calibration is demonstrated;
+6. pass deterministic, property, migration and provider-failure tests;
+7. meet latency and privacy requirements;
+8. remain behind a versioned feature flag until reviewed.
+
+## 5. Implementation phases
+
+### Phase R0 — Legacy audit and benchmark
+- Trace every live recommendation entry point and feature flag.
+- Map all legacy files, dependencies, storage and event paths.
+- Run the actual legacy rankers, not proxy approximations.
+- Record current metrics and known bugs.
+- Freeze representative fixtures and catalogue snapshots.
+
+### Phase R1 — Domain contracts and evidence model
+- Define versioned item profile, user profile, request, candidate, ranked result and impression contracts.
+- Implement evidence/provenance and missingness semantics.
+- Build pure functions and property tests.
+
+### Phase R2 — Item index and retrieval
+- Build local feature and lexical indexes.
+- Add graph-aware retrieval.
+- Implement per-channel quotas, deduplication and retrieval diagnostics.
+- Measure candidate recall.
+
+### Phase R3 — Multi-interest profile and deterministic ranker
+- Build stable/recent/session profiles and interest clusters.
+- Add request-specific intent blending.
+- Implement interpretable scoring and uncertainty.
+- Separate satisfaction, start and completion estimates.
+
+### Phase R4 — List optimisation and feedback
+- Add graph-aware diversity and novelty.
+- Implement consent-aware impression/outcome ledger.
+- Link events to recommendation-set and engine versions.
+
+### Phase R5 — Evaluation and controlled rollout
+- Expand temporal benchmarks and slice coverage.
+- Compare with actual legacy rankers.
+- Shadow-run before user-visible rollout.
+- Enable gradually with rollback.
+
+### Phase R6 — Optional learned/collaborative enhancements
+- Only after data sufficiency is demonstrated.
+- Compare content-only and hybrid variants.
+- Add local/remote semantic models only if they produce measurable gains worth their costs.
+
+## 6. Initial legacy code disposition
+
+**Preserve concepts, rewrite contracts and implementation:**
+- item fingerprints and feature taxonomy;
+- user preference vectors and multiple taste clusters;
+- viewing intent and session context;
+- candidate generation and source attribution;
+- completion/friction/drop-risk concepts;
+- fatigue and novelty controls;
+- behaviour event semantics;
+- recommendation explanations and evaluation metrics.
+
+**Do not migrate unchanged:**
+- parallel legacy/V3 production paths and auto-switching feature flags;
+- fixed blends that include empty/neutral windows;
+- hard-coded availability values;
+- title-prefix franchise detection;
+- browser-only capped feedback as the only event ledger;
+- uncalibrated confidence labels and outcome probabilities;
+- synthetic V3 proxy as a production quality gate;
+- AI reranking as a required dependency.
+
+## 7. Immediate next engineering task
+
+Complete the R0 audit before implementing the new ranker:
+1. enumerate every recommendation route, service and UI caller;
+2. identify actual default/feature-flag behaviour;
+3. inspect fingerprint builders, feature definitions, confidence logic and vector similarity;
+4. inspect candidate retrieval sources and catalogue limits;
+5. inspect user-vector aggregation, clusters, drift and intent handling;
+6. inspect event storage, impression attribution and outcome links;
+7. run and repair the evaluation harness;
+8. produce a keep/rewrite/drop matrix with test coverage.
+
+The first implementation should be the typed domain contracts plus tests, not a large scoring function.
