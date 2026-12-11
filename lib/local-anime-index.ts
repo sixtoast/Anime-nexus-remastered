@@ -56,6 +56,22 @@ export interface LocalAnimeIndexPolicy {
   readonly eligibleFeatureSources?: readonly FeatureEvidenceSource[];
 }
 
+export interface LocalFeaturePosting {
+  readonly itemId: CanonicalAnimeId;
+  readonly confidence: number;
+  readonly coverage: number;
+  readonly observationCount: number;
+  readonly sourceRefs: readonly string[];
+}
+
+export interface LocalAnimeIndexDiagnostics {
+  readonly inputProfileCount: number;
+  readonly indexedProfileCount: number;
+  readonly indexedFeatureCount: number;
+  readonly postingCount: number;
+  readonly skippedFeatureObservationCount: number;
+}
+
 export const DEFAULT_LOCAL_INDEX_POLICY: LocalAnimeIndexPolicy = {
   minimumFeatureConfidence: 0.6,
   minimumFeatureCoverage: 0.3,
@@ -67,7 +83,8 @@ interface IndexedFeature {
   readonly value: number;
   readonly confidence: number;
   readonly coverage: number;
-  readonly sourceRef: string;
+  readonly observationCount: number;
+  readonly sourceRefs: readonly string[];
 }
 
 interface LexicalDocument {
@@ -212,10 +229,12 @@ function buildPreferenceChannels(input: {
  * a persistent repository must supply profiles when the server process starts.
  */
 export class LocalAnimeIndex {
+  readonly schemaVersion = 1 as const;
+  readonly diagnostics: LocalAnimeIndexDiagnostics;
   private readonly profiles = new Map<CanonicalAnimeId, ItemProfile>();
   private readonly features = new Map<CanonicalAnimeId, Map<ItemFeatureKey, IndexedFeature>>();
   /** Inverted feature postings avoid scanning the full catalogue per query. */
-  private readonly featurePostings = new Map<ItemFeatureKey, Set<CanonicalAnimeId>>();
+  private readonly featurePostings = new Map<ItemFeatureKey, Map<CanonicalAnimeId, LocalFeaturePosting>>();
   private readonly lexical = new Map<CanonicalAnimeId, LexicalDocument>();
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageDocumentLength: number;
@@ -231,17 +250,26 @@ export class LocalAnimeIndex {
     this.policy = policy;
 
     let totalLength = 0;
+    let skippedFeatureObservationCount = 0;
     for (const profile of itemProfiles) {
       validateItemProfile(profile);
       if (this.profiles.has(profile.canonicalId)) {
         throw new TypeError(`Duplicate canonical anime profile: ${profile.canonicalId}`);
       }
       this.profiles.set(profile.canonicalId, profile);
-      const indexedFeatures = this.indexFeatures(profile);
-      this.features.set(profile.canonicalId, indexedFeatures);
-      for (const feature of indexedFeatures.keys()) {
-        const posting = this.featurePostings.get(feature) ?? new Set<CanonicalAnimeId>();
-        posting.add(profile.canonicalId);
+      const indexed = this.indexFeatures(profile);
+      this.features.set(profile.canonicalId, indexed.features);
+      skippedFeatureObservationCount += indexed.skipped;
+      for (const [feature, observation] of indexed.features) {
+        const posting = this.featurePostings.get(feature) ??
+          new Map<CanonicalAnimeId, LocalFeaturePosting>();
+        posting.set(profile.canonicalId, {
+          itemId: profile.canonicalId,
+          confidence: observation.confidence,
+          coverage: observation.coverage,
+          observationCount: observation.observationCount,
+          sourceRefs: observation.sourceRefs,
+        });
         this.featurePostings.set(feature, posting);
       }
       const document = this.indexLexical(profile);
@@ -254,6 +282,15 @@ export class LocalAnimeIndex {
     this.averageDocumentLength = this.profiles.size > 0
       ? totalLength / this.profiles.size
       : 0;
+    const postingCount = [...this.featurePostings.values()]
+      .reduce((sum, posting) => sum + posting.size, 0);
+    this.diagnostics = {
+      inputProfileCount: itemProfiles.length,
+      indexedProfileCount: this.profiles.size,
+      indexedFeatureCount: this.featurePostings.size,
+      postingCount,
+      skippedFeatureObservationCount,
+    };
   }
 
   get size(): number {
@@ -272,7 +309,7 @@ export class LocalAnimeIndex {
     const preferred = targets.filter((target) => target.direction === "prefer");
     const candidateIds = new Set<CanonicalAnimeId>();
     for (const target of preferred) {
-      for (const canonicalId of this.featurePostings.get(target.feature) ?? []) {
+      for (const canonicalId of this.featurePostings.get(target.feature)?.keys() ?? []) {
         candidateIds.add(canonicalId);
       }
     }
@@ -288,7 +325,7 @@ export class LocalAnimeIndex {
         const score = feature.value * feature.confidence * feature.coverage * importance;
         if (score > 0) {
           best = Math.max(best, score);
-          refs.push(feature.sourceRef);
+          refs.push(...feature.sourceRefs);
         }
       }
       if (best > 0) hits.push({ canonicalId, score: best, evidenceRefs: [...new Set(refs)] });
@@ -323,7 +360,7 @@ export class LocalAnimeIndex {
     const channels = buildPreferenceChannels(input);
     const candidates = new Map<CanonicalAnimeId, Map<string, LocalPreferenceRetrievalChannel>>();
     for (const channel of channels) {
-      for (const canonicalId of this.featurePostings.get(channel.feature) ?? []) {
+      for (const canonicalId of this.featurePostings.get(channel.feature)?.keys() ?? []) {
         const itemChannels = candidates.get(canonicalId) ?? new Map();
         itemChannels.set(channel.id, channel);
         candidates.set(canonicalId, itemChannels);
@@ -341,15 +378,14 @@ export class LocalAnimeIndex {
         matchedFeatures,
         evidenceRefs: [...new Set(matchedFeatures.flatMap((feature) => {
           const indexed = this.features.get(canonicalId)?.get(feature);
-          return indexed ? [indexed.sourceRef] : [];
+          return indexed ? indexed.sourceRefs : [];
         }))].sort(),
         channels: matchedChannels,
         matchedFeatureCount: matchedFeatures.length,
         matchedChannelCount: matchedChannels.length,
       };
     });
-    const indexPostingCount = [...this.featurePostings.values()]
-      .reduce((sum, posting) => sum + posting.size, 0);
+    const indexPostingCount = this.diagnostics.postingCount;
     return {
       hits,
       diagnostics: {
@@ -467,29 +503,68 @@ export class LocalAnimeIndex {
       .slice(0, limit);
   }
 
-  private indexFeatures(profile: ItemProfile): Map<ItemFeatureKey, IndexedFeature> {
-    const indexed = new Map<ItemFeatureKey, IndexedFeature>();
+  getFeaturePostings(feature: ItemFeatureKey): readonly LocalFeaturePosting[] {
+    return [...(this.featurePostings.get(feature)?.values() ?? [])];
+  }
+
+  private indexFeatures(profile: ItemProfile): {
+    features: Map<ItemFeatureKey, IndexedFeature>;
+    skipped: number;
+  } {
+    const eligibleSources = this.policy.eligibleFeatureSources ??
+      DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!;
+    const grouped = new Map<ItemFeatureKey, Array<{
+      value: number;
+      confidence: number;
+      coverage: number;
+      sourceRef: string;
+    }>>();
+    let skipped = 0;
     for (const feature of profile.features) {
-      const eligibleSources = this.policy.eligibleFeatureSources ??
-        DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!;
+      const value = featureValue(feature.value);
       if (
+        value === null ||
         !eligibleSources.includes(feature.source) ||
         feature.confidence < this.policy.minimumFeatureConfidence ||
         feature.coverage < this.policy.minimumFeatureCoverage
-      ) continue;
-      const value = featureValue(feature.value);
-      if (value === null) continue;
-      const current = indexed.get(feature.feature);
-      if (!current || feature.confidence * feature.coverage > current.confidence * current.coverage) {
-        indexed.set(feature.feature, {
-          value,
-          confidence: feature.confidence,
-          coverage: feature.coverage,
-          sourceRef: feature.sourceRef,
-        });
+      ) {
+        skipped += 1;
+        continue;
       }
+      const observations = grouped.get(feature.feature) ?? [];
+      observations.push({
+        value,
+        confidence: feature.confidence,
+        coverage: feature.coverage,
+        sourceRef: feature.sourceRef,
+      });
+      grouped.set(feature.feature, observations);
     }
-    return indexed;
+
+    const features = new Map<ItemFeatureKey, IndexedFeature>();
+    for (const [feature, observations] of grouped) {
+      const totalWeight = observations.reduce(
+        (sum, item) => sum + item.confidence * item.coverage,
+        0,
+      );
+      if (totalWeight <= 0) continue;
+      const value = observations.reduce(
+        (sum, item) => sum + item.value * item.confidence * item.coverage,
+        0,
+      ) / totalWeight;
+      const confidence = observations.reduce(
+        (sum, item) => sum + item.confidence * item.confidence * item.coverage,
+        0,
+      ) / totalWeight;
+      features.set(feature, {
+        value,
+        confidence,
+        coverage: Math.max(...observations.map((item) => item.coverage)),
+        observationCount: observations.length,
+        sourceRefs: [...new Set(observations.map((item) => item.sourceRef))].sort(),
+      });
+    }
+    return { features, skipped };
   }
 
   private indexLexical(profile: ItemProfile): LexicalDocument {
