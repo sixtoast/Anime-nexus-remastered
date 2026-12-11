@@ -38,7 +38,7 @@ export function AdaptiveArtwork({
     >
       <div className={styles.imageField}>
         <img className={styles.image} src={src} alt={alt} />
-        <span className={styles.image-wash} aria-hidden="true" />
+        <span className={styles["image-wash"]} aria-hidden="true" />
         {decision.textRegion !== "external" && (
           <figcaption className={[`adaptive-artwork-caption`, styles.caption, regionClass].filter(Boolean).join(" ")}>
             {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
