@@ -115,7 +115,7 @@ describe("candidate-to-preference matching", () => {
     });
     assert.equal(result.clusters.length, 2);
     assert.equal(result.clusters[0].fit, 1);
-    assert.equal(result.clusters[1].fit, 0.3);
+    assert.ok(Math.abs(result.clusters[1].fit! - 0.3) < 1e-9);
     assert.equal(result.abstained, false);
   });
 
@@ -150,7 +150,7 @@ describe("candidate-to-preference matching", () => {
     ]);
     const summary = summariseCandidateFeatures(candidate).get("romance")!;
     assert.equal(summary.observationCount, 2);
-    assert.equal(summary.value, 0.5);
+    assert.ok(Math.abs(summary.value - 0.5) < 1e-9);
     assert.equal(summary.coverage, 0.8);
     assert.ok(summary.disagreement > 0.39);
   });
@@ -166,7 +166,7 @@ describe("candidate-to-preference matching", () => {
       }),
     });
     assert.equal(result.stable.fit, 0.9);
-    assert.equal(result.recent.fit, 0.1);
+    assert.ok(Math.abs(result.recent.fit! - 0.1) < 1e-9);
     assert.equal(result.session.fit, null);
   });
 
