@@ -214,6 +214,8 @@ function buildPreferenceChannels(input: {
 export class LocalAnimeIndex {
   private readonly profiles = new Map<CanonicalAnimeId, ItemProfile>();
   private readonly features = new Map<CanonicalAnimeId, Map<ItemFeatureKey, IndexedFeature>>();
+  /** Inverted feature postings avoid scanning the full catalogue per query. */
+  private readonly featurePostings = new Map<ItemFeatureKey, Set<CanonicalAnimeId>>();
   private readonly lexical = new Map<CanonicalAnimeId, LexicalDocument>();
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageDocumentLength: number;
@@ -235,7 +237,13 @@ export class LocalAnimeIndex {
         throw new TypeError(`Duplicate canonical anime profile: ${profile.canonicalId}`);
       }
       this.profiles.set(profile.canonicalId, profile);
-      this.features.set(profile.canonicalId, this.indexFeatures(profile));
+      const indexedFeatures = this.indexFeatures(profile);
+      this.features.set(profile.canonicalId, indexedFeatures);
+      for (const feature of indexedFeatures.keys()) {
+        const posting = this.featurePostings.get(feature) ?? new Set<CanonicalAnimeId>();
+        posting.add(profile.canonicalId);
+        this.featurePostings.set(feature, posting);
+      }
       const document = this.indexLexical(profile);
       this.lexical.set(profile.canonicalId, document);
       totalLength += document.length;
@@ -262,8 +270,15 @@ export class LocalAnimeIndex {
   ): LocalIndexHit[] {
     this.assertLimit(limit);
     const preferred = targets.filter((target) => target.direction === "prefer");
+    const candidateIds = new Set<CanonicalAnimeId>();
+    for (const target of preferred) {
+      for (const canonicalId of this.featurePostings.get(target.feature) ?? []) {
+        candidateIds.add(canonicalId);
+      }
+    }
     const hits: LocalIndexHit[] = [];
-    for (const [canonicalId, features] of this.features) {
+    for (const canonicalId of candidateIds) {
+      const features = this.features.get(canonicalId)!;
       let best = 0;
       const refs: string[] = [];
       for (const target of preferred) {
@@ -308,8 +323,7 @@ export class LocalAnimeIndex {
     const channels = buildPreferenceChannels(input);
     const candidates = new Map<CanonicalAnimeId, Map<string, LocalPreferenceRetrievalChannel>>();
     for (const channel of channels) {
-      for (const [canonicalId, features] of this.features) {
-        if (!features.has(channel.feature)) continue;
+      for (const canonicalId of this.featurePostings.get(channel.feature) ?? []) {
         const itemChannels = candidates.get(canonicalId) ?? new Map();
         itemChannels.set(channel.id, channel);
         candidates.set(canonicalId, itemChannels);
@@ -334,8 +348,8 @@ export class LocalAnimeIndex {
         matchedChannelCount: matchedChannels.length,
       };
     });
-    const indexPostingCount = [...this.features.values()]
-      .reduce((sum, featureMap) => sum + featureMap.size, 0);
+    const indexPostingCount = [...this.featurePostings.values()]
+      .reduce((sum, posting) => sum + posting.size, 0);
     return {
       hits,
       diagnostics: {
