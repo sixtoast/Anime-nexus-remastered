@@ -1,0 +1,390 @@
+import type { CanonicalAnimeId } from "./anime-identity.ts";
+
+/**
+ * Controlled semantic vocabulary. Extend deliberately and version taxonomy
+ * changes; never silently reinterpret an existing key.
+ */
+export const ITEM_FEATURES = {
+  narrative: [
+    "mystery-density",
+    "world-building",
+    "character-focus",
+    "political-complexity",
+    "stakes",
+    "episodic-structure",
+    "serialised-structure",
+  ],
+  emotional: [
+    "humour",
+    "warmth",
+    "melancholy",
+    "hope",
+    "tension",
+    "wonder",
+    "romance",
+    "darkness",
+  ],
+  experience: [
+    "action-intensity",
+    "pacing",
+    "cognitive-load",
+    "spectacle",
+    "dialogue-density",
+    "atmosphere",
+  ],
+  relationship: [
+    "chemistry",
+    "ensemble-focus",
+    "rivalry",
+    "found-family",
+    "relationship-progression",
+  ],
+  production: [
+    "visual-style",
+    "soundtrack-emphasis",
+    "adaptation-type",
+  ],
+} as const;
+
+export type FeatureDimension = keyof typeof ITEM_FEATURES;
+export type ItemFeatureKey = (typeof ITEM_FEATURES)[FeatureDimension][number];
+
+export type InterpretedFeatureValue =
+  | { readonly kind: "scaled"; readonly value: number; readonly scale: "0-1" }
+  | { readonly kind: "categorical"; readonly value: string }
+  | { readonly kind: "boolean"; readonly value: boolean };
+
+export type FeatureEvidenceSource =
+  | "provider-tag"
+  | "synopsis-rule"
+  | "structured-metadata"
+  | "human-annotation"
+  | "derived-rule";
+
+export interface InterpretedFeatureEvidence {
+  readonly feature: ItemFeatureKey;
+  readonly dimension: FeatureDimension;
+  readonly value: InterpretedFeatureValue;
+  /** Confidence in the interpretation, not a probability of user preference. */
+  readonly confidence: number;
+  /** Fraction of the relevant evidence/search space actually observed. */
+  readonly coverage: number;
+  readonly source: FeatureEvidenceSource;
+  readonly sourceRef: string;
+  readonly observedAt: string;
+  readonly ruleVersion: string;
+  readonly evidenceSpan?: string;
+}
+
+export type CatalogueFactValue = string | number | boolean;
+
+export interface ObservedCatalogueFact {
+  readonly field: string;
+  readonly value: CatalogueFactValue;
+  readonly source: string;
+  readonly sourceRef: string;
+  readonly observedAt: string;
+  readonly retrievedAt: string;
+  readonly freshness: "current" | "stale" | "unknown";
+}
+
+export type AnimeRelationshipType =
+  | "sequel"
+  | "prequel"
+  | "parent"
+  | "side-story"
+  | "alternative-version"
+  | "adaptation"
+  | "spin-off"
+  | "same-franchise"
+  | "shared-universe";
+
+export interface AnimeRelationshipEvidence {
+  readonly target: CanonicalAnimeId;
+  readonly relation: AnimeRelationshipType;
+  readonly source: string;
+  readonly sourceRef: string;
+  readonly confidence: number;
+  readonly observedAt: string;
+  readonly conflict: boolean;
+}
+
+export interface ItemProfile {
+  readonly schemaVersion: 1;
+  readonly canonicalId: CanonicalAnimeId;
+  readonly facts: readonly ObservedCatalogueFact[];
+  readonly features: readonly InterpretedFeatureEvidence[];
+  readonly relationships: readonly AnimeRelationshipEvidence[];
+  readonly profileUpdatedAt: string;
+}
+
+export type PreferenceEventType =
+  | "explicit-like"
+  | "explicit-dislike"
+  | "explicit-rating"
+  | "reason-feedback"
+  | "save"
+  | "start"
+  | "progress"
+  | "complete"
+  | "rewatch"
+  | "drop"
+  | "impression"
+  | "open"
+  | "not-now"
+  | "already-seen";
+
+export type PreferenceDirection = "positive" | "negative" | "neutral" | "unknown";
+
+export type PreferenceEvidenceClass =
+  | "explicit-positive"
+  | "explicit-negative"
+  | "reasoned-negative"
+  | "intent"
+  | "consumption"
+  | "exposure"
+  | "temporary-suppression"
+  | "library-correction"
+  | "unknown";
+
+export type PreferenceReasonCode =
+  | "too-slow"
+  | "too-fast"
+  | "not-enough-action"
+  | "not-enough-romance"
+  | "poor-chemistry"
+  | "too-dark"
+  | "too-light"
+  | "confusing"
+  | "not-interested"
+  | "wrong-time"
+  | "schedule"
+  | "other";
+
+export interface PreferenceEvidence {
+  readonly itemId: CanonicalAnimeId;
+  readonly feature: ItemFeatureKey | null;
+  readonly event: PreferenceEventType;
+  readonly direction: PreferenceDirection;
+  readonly evidenceClass: PreferenceEvidenceClass;
+  readonly reason?: PreferenceReasonCode;
+  readonly strength: number;
+  readonly confidence: number;
+  readonly occurredAt: string;
+  readonly sourceEventId: string;
+}
+
+export interface PreferenceCluster {
+  readonly id: string;
+  readonly label: string;
+  readonly features: readonly {
+    readonly feature: ItemFeatureKey;
+    readonly direction: "prefer" | "avoid";
+    readonly strength: number;
+    readonly evidenceCount: number;
+    readonly confidence: number;
+  }[];
+  readonly lastActiveAt: string;
+}
+
+export interface PreferenceDimensionCoverage {
+  readonly feature: ItemFeatureKey;
+  readonly evidenceCount: number;
+  readonly confidence: number;
+  readonly lastObservedAt: string | null;
+}
+
+export interface UserPreferenceProfile {
+  readonly schemaVersion: 1;
+  readonly stableEvidence: readonly PreferenceEvidence[];
+  readonly recentEvidence: readonly PreferenceEvidence[];
+  readonly sessionEvidence: readonly PreferenceEvidence[];
+  readonly clusters: readonly PreferenceCluster[];
+  readonly dimensionCoverage: readonly PreferenceDimensionCoverage[];
+  readonly generatedAt: string;
+}
+
+export type RecommendationTask =
+  | "for_you"
+  | "tonight"
+  | "similar_to_title"
+  | "because_you_liked"
+  | "hidden_gems"
+  | "franchise_next"
+  | "mood";
+
+export type AnimeFormat =
+  | "TV"
+  | "TV_SHORT"
+  | "MOVIE"
+  | "SPECIAL"
+  | "OVA"
+  | "ONA"
+  | "MUSIC"
+  | "MANGA";
+
+export interface RecommendationHardConstraints {
+  readonly formats?: readonly AnimeFormat[];
+  readonly maxEpisodes?: number;
+  readonly maxRuntimeMinutes?: number;
+  readonly releaseYearFrom?: number;
+  readonly releaseYearTo?: number;
+  readonly languages?: readonly string[];
+  readonly dubRequired?: boolean;
+  readonly excludedContentTags?: readonly string[];
+  readonly availability?: {
+    readonly region: string;
+    readonly providerIds?: readonly string[];
+    /** Only verified, fresh availability may satisfy this constraint. */
+    readonly verifiedOnly: true;
+  };
+}
+
+export interface RecommendationFeatureTarget {
+  readonly feature: ItemFeatureKey;
+  readonly direction: "prefer" | "avoid";
+  readonly importance: "normal" | "strong";
+}
+
+export interface RecommendationRequest {
+  readonly task: RecommendationTask;
+  readonly anchorIds?: readonly CanonicalAnimeId[];
+  readonly hardConstraints?: RecommendationHardConstraints;
+  readonly featureTargets?: readonly RecommendationFeatureTarget[];
+  readonly novelty?: "low" | "balanced" | "high";
+  readonly limit: number;
+  readonly requestId: string;
+  readonly requestedAt: string;
+}
+
+export type PreferenceSignalInterpretation = {
+  readonly evidenceClass: PreferenceEvidenceClass;
+  readonly direction: PreferenceDirection;
+};
+
+/** Classify an event without inventing satisfaction from browsing or completion. */
+export function classifyPreferenceEvent(input: {
+  event: PreferenceEventType;
+  reason?: PreferenceReasonCode;
+}): PreferenceSignalInterpretation {
+  switch (input.event) {
+    case "explicit-like":
+      return { evidenceClass: "explicit-positive", direction: "positive" };
+    case "explicit-dislike":
+      return { evidenceClass: "explicit-negative", direction: "negative" };
+    case "explicit-rating":
+      return { evidenceClass: "unknown", direction: "unknown" };
+    case "reason-feedback":
+      return input.reason
+        ? { evidenceClass: "reasoned-negative", direction: "negative" }
+        : { evidenceClass: "unknown", direction: "unknown" };
+    case "drop":
+      return input.reason
+        ? { evidenceClass: "reasoned-negative", direction: "negative" }
+        : { evidenceClass: "unknown", direction: "unknown" };
+    case "save":
+      return { evidenceClass: "intent", direction: "neutral" };
+    case "start":
+    case "progress":
+    case "complete":
+    case "rewatch":
+      return { evidenceClass: "consumption", direction: "neutral" };
+    case "impression":
+    case "open":
+      return { evidenceClass: "exposure", direction: "unknown" };
+    case "not-now":
+      return { evidenceClass: "temporary-suppression", direction: "unknown" };
+    case "already-seen":
+      return { evidenceClass: "library-correction", direction: "unknown" };
+  }
+}
+
+function assertUnitInterval(value: number, label: string): void {
+  if (!Number.isFinite(value) || value < 0 || value > 1) {
+    throw new RangeError(`${label} must be between 0 and 1`);
+  }
+}
+
+function assertTimestamp(value: string, label: string): void {
+  if (!Number.isFinite(Date.parse(value))) {
+    throw new TypeError(`${label} must be a valid timestamp`);
+  }
+}
+
+export function createInterpretedFeatureEvidence(
+  input: InterpretedFeatureEvidence,
+): InterpretedFeatureEvidence {
+  assertUnitInterval(input.confidence, "Feature confidence");
+  assertUnitInterval(input.coverage, "Feature coverage");
+  assertTimestamp(input.observedAt, "Feature observedAt");
+  if (!input.sourceRef.trim() || !input.ruleVersion.trim()) {
+    throw new TypeError("Feature evidence requires sourceRef and ruleVersion");
+  }
+  if (
+    input.value.kind === "scaled" &&
+    (!Number.isFinite(input.value.value) ||
+      input.value.value < 0 ||
+      input.value.value > 1)
+  ) {
+    throw new RangeError("Scaled feature value must be between 0 and 1");
+  }
+  return { ...input };
+}
+
+export function createPreferenceEvidence(
+  input: Omit<PreferenceEvidence, "evidenceClass" | "direction"> & {
+    readonly direction?: PreferenceDirection;
+  },
+): PreferenceEvidence {
+  assertUnitInterval(input.strength, "Preference strength");
+  assertUnitInterval(input.confidence, "Preference confidence");
+  assertTimestamp(input.occurredAt, "Preference occurredAt");
+  if (!input.sourceEventId.trim()) {
+    throw new TypeError("Preference evidence requires a source event ID");
+  }
+  const interpreted = classifyPreferenceEvent({
+    event: input.event,
+    reason: input.reason,
+  });
+  if (input.direction && input.direction !== interpreted.direction) {
+    throw new TypeError("Preference direction conflicts with event semantics");
+  }
+  return {
+    ...input,
+    direction: interpreted.direction,
+    evidenceClass: interpreted.evidenceClass,
+  };
+}
+
+export function validateRecommendationRequest(
+  request: RecommendationRequest,
+): RecommendationRequest {
+  if (!Number.isInteger(request.limit) || request.limit < 1 || request.limit > 100) {
+    throw new RangeError("Recommendation limit must be an integer from 1 to 100");
+  }
+  assertTimestamp(request.requestedAt, "Request requestedAt");
+  if (!request.requestId.trim()) {
+    throw new TypeError("Recommendation request requires a request ID");
+  }
+  if (
+    (request.task === "similar_to_title" || request.task === "because_you_liked") &&
+    !request.anchorIds?.length
+  ) {
+    throw new TypeError(`${request.task} requires at least one canonical anchor ID`);
+  }
+  const constraints = request.hardConstraints;
+  if (constraints?.maxEpisodes !== undefined &&
+      (!Number.isInteger(constraints.maxEpisodes) || constraints.maxEpisodes < 1)) {
+    throw new RangeError("maxEpisodes must be a positive integer");
+  }
+  if (constraints?.maxRuntimeMinutes !== undefined &&
+      (!Number.isInteger(constraints.maxRuntimeMinutes) || constraints.maxRuntimeMinutes < 1)) {
+    throw new RangeError("maxRuntimeMinutes must be a positive integer");
+  }
+  if (constraints?.releaseYearFrom !== undefined &&
+      constraints?.releaseYearTo !== undefined &&
+      constraints.releaseYearFrom > constraints.releaseYearTo) {
+    throw new RangeError("releaseYearFrom cannot exceed releaseYearTo");
+  }
+  return request;
+}
