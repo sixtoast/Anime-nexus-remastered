@@ -142,10 +142,12 @@ def analyse(path: Path, composition_override: str = "auto") -> dict[str, Any]:
     palette_image = image.copy()
     palette_image.thumbnail((256, 256), Image.Resampling.LANCZOS)
     palette = palette_image.quantize(colors=5, method=Image.Quantize.MEDIANCUT).convert("RGB")
-    dominant_colours = []
-    for colour, _count in palette.getcolors(maxcolors=65536) or []:
-        dominant_colours.append("#%02x%02x%02x" % colour)
-    dominant_colours = dominant_colours[:5]
+    colour_counts = sorted(
+        palette.getcolors(maxcolors=65536) or [],
+        key=lambda entry: entry[0],
+        reverse=True,
+    )
+    dominant_colours = ["#%02x%02x%02x" % colour for _count, colour in colour_counts[:5]]
 
     return {
         "schemaVersion": 1,
