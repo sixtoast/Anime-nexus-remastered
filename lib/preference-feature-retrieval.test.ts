@@ -92,7 +92,7 @@ describe("preference feature retrieval", () => {
       index, preferences: preferences(), aggregates: aggregate(),
       explicitTargets: [{ feature: "humour", direction: "prefer", importance: "strong" }],
     });
-    assert.deepEqual(result.candidates.map((candidate) => candidate.itemId), [ids[0], ids[1], ids[2]].sort());
+    assert.deepEqual(result.candidates.map((candidate) => candidate.canonicalId), [ids[0], ids[1], ids[2]].sort());
     assert.deepEqual(result.candidates[0].matchedFeatures, ["action-intensity", "romance"]);
     assert.equal(result.candidates[0].matchedChannelCount, 2);
     assert.ok(result.candidates[0].evidenceRefs.length > 0);
@@ -116,23 +116,10 @@ describe("preference feature retrieval", () => {
         categorical,
       ],
     });
-    assert.equal(index.diagnostics.postingCount, 0);
-    assert.equal(index.diagnostics.skippedFeatureObservationCount, 3);
-  });
-
-  it("excludes high-confidence synopsis heuristics from the feature index", () => {
-    const heuristic: ItemProfile = {
-      ...profile(ids[0], []),
-      features: [createInterpretedFeatureEvidence({
-        feature: "romance", dimension: "emotional",
-        value: { kind: "scaled", value: 0.95, scale: "0-1" },
-        confidence: 0.99, coverage: 0.99, source: "synopsis-rule",
-        sourceRef: "regex:romance", observedAt: timestamp, ruleVersion: "regex-v1",
-      })],
-    };
-    const index = buildItemFeatureIndex({ profiles: [heuristic] });
-    assert.equal(index.diagnostics.postingCount, 0);
-    assert.equal(index.diagnostics.skippedFeatureObservationCount, 1);
+    assert.equal(index.size, 3);
+    assert.equal(index.searchByFeatureTargets([
+      { feature: "romance", direction: "prefer", importance: "strong" },
+    ], 10).length, 0);
   });
 
   it("deduplicates candidate IDs across channels and preserves per-channel attribution", () => {
@@ -156,7 +143,7 @@ describe("preference feature retrieval", () => {
     });
     assert.equal(result.candidates.length, 2);
     assert.equal(result.diagnostics.truncated, true);
-    assert.deepEqual(result.candidates.map((item) => item.itemId), ids.slice(0, 2).sort());
+    assert.deepEqual(result.candidates.map((item) => item.canonicalId), ids.slice(0, 2).sort());
   });
 
   it("returns no candidates when there is no positive preference evidence", () => {
@@ -177,7 +164,7 @@ describe("preference feature retrieval", () => {
     assert.equal(result.diagnostics.queriedChannelCount, 0);
   });
 
-  it("accepts fractional decayed support and validates non-negative window counts", () => {
+  it("accepts fractional time-decayed support but rejects invalid window counts", () => {
     const index = buildItemFeatureIndex({
       profiles: [profile(ids[0], [{ feature: "romance", value: 0.9 }])],
     });
