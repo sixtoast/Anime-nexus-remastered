@@ -6,6 +6,8 @@ import {
   createInterpretedFeatureEvidence,
   createPreferenceEvidence,
   validateRecommendationRequest,
+  validateItemProfile,
+  validateUserPreferenceProfile,
 } from "./domain/recommendation.ts";
 
 const itemId = createCanonicalAnimeId("01JEXAMPLE9ABC");
@@ -142,6 +144,75 @@ describe("recommendation domain contracts", () => {
     }));
     assert.throws(() => validateRecommendationRequest({
       ...base, limit: 101,
+    }));
+  });
+});
+
+
+describe("recommendation profile invariants", () => {
+  it("validates item profile provenance and rejects self-relationships", () => {
+    const profile = {
+      schemaVersion: 1 as const,
+      canonicalId: itemId,
+      facts: [{
+        field: "format", value: "TV", source: "AniList",
+        sourceRef: "anilist:123", observedAt: timestamp,
+        retrievedAt: timestamp, freshness: "current" as const,
+      }],
+      features: [{
+        feature: "chemistry" as const,
+        dimension: "relationship" as const,
+        value: { kind: "scaled" as const, value: 0.7, scale: "0-1" as const },
+        confidence: 0.9, coverage: 0.8, source: "human-annotation" as const,
+        sourceRef: "annotation:1", observedAt: timestamp, ruleVersion: "manual-v1",
+      }],
+      relationships: [],
+      profileUpdatedAt: timestamp,
+    };
+    assert.equal(validateItemProfile(profile).canonicalId, itemId);
+    assert.throws(() => validateItemProfile({
+      ...profile,
+      relationships: [{
+        target: itemId, relation: "same-franchise" as const,
+        source: "AniList", sourceRef: "relation:1", confidence: 1,
+        observedAt: timestamp, conflict: false,
+      }],
+    }));
+    assert.throws(() => validateItemProfile({
+      ...profile, features: [...profile.features, profile.features[0]],
+    }));
+  });
+
+  it("validates preference evidence semantics and allows overlapping time snapshots", () => {
+    const evidence = createPreferenceEvidence({
+      itemId, feature: "romance", event: "explicit-like",
+      strength: 1, confidence: 1, occurredAt: timestamp, sourceEventId: "like-1",
+    });
+    const profile = {
+      schemaVersion: 1 as const,
+      stableEvidence: [evidence],
+      recentEvidence: [evidence],
+      sessionEvidence: [evidence],
+      clusters: [{
+        id: "cluster-romance", label: "Romance",
+        features: [{
+          feature: "romance" as const, direction: "prefer" as const,
+          strength: 1, evidenceCount: 1, confidence: 1,
+        }],
+        lastActiveAt: timestamp,
+      }],
+      dimensionCoverage: [{
+        feature: "romance" as const, evidenceCount: 1,
+        confidence: 1, lastObservedAt: timestamp,
+      }],
+      generatedAt: timestamp,
+    };
+    assert.equal(validateUserPreferenceProfile(profile).clusters.length, 1);
+    assert.throws(() => validateUserPreferenceProfile({
+      ...profile, stableEvidence: [evidence, evidence],
+    }));
+    assert.throws(() => validateUserPreferenceProfile({
+      ...profile, clusters: [profile.clusters[0], profile.clusters[0]],
     }));
   });
 });

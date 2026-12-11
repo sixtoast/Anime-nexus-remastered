@@ -68,8 +68,8 @@ function assertPolicy(policy: PreferenceAggregationPolicy): void {
   }
   if (
     policy.ratingNegativeThreshold >= policy.ratingPositiveThreshold ||
-    policy.ratingNegativeThreshold < 0 ||
-    policy.ratingPositiveThreshold > 1
+    policy.ratingNegativeThreshold <= 0 ||
+    policy.ratingPositiveThreshold >= 1
   ) {
     throw new RangeError("Rating thresholds must be ordered within 0..1");
   }
