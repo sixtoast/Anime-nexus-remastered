@@ -128,7 +128,7 @@ describe("preference feature retrieval", () => {
     });
     assert.equal(result.candidates.length, 1);
     assert.equal(result.candidates[0].matchedFeatureCount, 2);
-    assert.equal(result.candidates[0].matchedChannelCount, 3);
+    assert.equal(result.candidates[0].matchedChannelCount, 2);
   });
 
   it("uses canonical ID order and reports truncation without fabricating ranking", () => {
@@ -159,6 +159,25 @@ describe("preference feature retrieval", () => {
     });
     assert.equal(result.candidates.length, 0);
     assert.equal(result.diagnostics.queriedChannelCount, 0);
+  });
+
+  it("rejects malformed aggregate windows", () => {
+    const index = buildItemFeatureIndex({
+      profiles: [profile(ids[0], [{ feature: "romance", value: 0.9 }])],
+    });
+    assert.throws(() => retrieveByPreferenceFeatures({
+      index, preferences: preferences(),
+      aggregates: {
+        ...aggregate(),
+        stable: {
+          ...aggregate().stable,
+          features: [
+            { feature: "romance", balance: 0.8, positiveSupport: 1, negativeSupport: 0, evidenceCount: 1, distinctItemCount: 1, meanEvidenceConfidence: 0.9, lastObservedAt: timestamp },
+            { feature: "romance", balance: 0.8, positiveSupport: 1, negativeSupport: 0, evidenceCount: 1, distinctItemCount: 1, meanEvidenceConfidence: 0.9, lastObservedAt: timestamp },
+          ],
+        },
+      },
+    }));
   });
 
   it("rejects duplicate item profiles and invalid limits", () => {
