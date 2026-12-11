@@ -6,7 +6,7 @@
  * converts that profile into an explainable layout decision.
  */
 
-export type Composition = "landscape" | "ensemble" | "portrait" | "collage";
+export type Composition = "landscape" | "ensemble" | "portrait" | "collage" | "square";
 export type Region = "left" | "right" | "top" | "bottom" | "centre";
 
 export interface NormalisedPoint {
@@ -38,6 +38,7 @@ export type ArtworkLayout =
   | "portrait-sidecar"
   | "ensemble-title-band"
   | "collage-editorial"
+  | "square-editorial"
   | "artwork-centred";
 
 export interface LayoutDecision {
@@ -49,7 +50,7 @@ export interface LayoutDecision {
 
 const MIN_PROFILE_CONFIDENCE = 0.55;
 const MIN_SAFE_REGION_CONFIDENCE = 0.6;
-const MIN_SAFE_REGION_AREA = 0.12;
+const MIN_SAFE_REGION_AREA = 0.1;
 
 function isUsableRegion(region: SafeRegion): boolean {
   return (
@@ -108,7 +109,7 @@ export function selectArtworkLayout(profile: VisualProfile): LayoutDecision {
     };
   }
 
-  if (profile.composition === "ensemble") {
+  if (profile.composition === "square") {\n    return {\n      layout: "square-editorial",\n      textRegion: safeRegion.region,\n      confidence: Math.min(profile.confidence, safeRegion.confidence),\n      reason: "Square artwork uses a compact editorial frame and a measured text-safe region.",\n    };\n  }\n\n  if (profile.composition === "ensemble") {
     return {
       layout: "ensemble-title-band",
       textRegion: safeRegion.region,
