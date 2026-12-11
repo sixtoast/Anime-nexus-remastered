@@ -318,28 +318,62 @@ export class LocalAnimeIndex {
       .slice(0, limit);
   }
 
-  private indexFeatures(profile: ItemProfile): Map<ItemFeatureKey, IndexedFeature> {
-    const indexed = new Map<ItemFeatureKey, IndexedFeature>();
+  private indexFeatures(profile: ItemProfile): {
+    features: Map<ItemFeatureKey, IndexedFeature>;
+    skipped: number;
+  } {
+    const grouped = new Map<ItemFeatureKey, Array<{
+      value: number;
+      confidence: number;
+      coverage: number;
+      sourceRef: string;
+    }>>();
+    let skipped = 0;
     for (const feature of profile.features) {
+      const value = featureValue(feature.value);
       if (
-        feature.source === "synopsis-rule" ||
-        feature.source === "derived-rule" ||
+        value === null ||
+        !this.policy.eligibleSources.includes(feature.source) ||
         feature.confidence < this.policy.minimumFeatureConfidence ||
         feature.coverage < this.policy.minimumFeatureCoverage
-      ) continue;
-      const value = featureValue(feature.value);
-      if (value === null) continue;
-      const current = indexed.get(feature.feature);
-      if (!current || feature.confidence * feature.coverage > current.confidence * current.coverage) {
-        indexed.set(feature.feature, {
-          value,
-          confidence: feature.confidence,
-          coverage: feature.coverage,
-          sourceRef: feature.sourceRef,
-        });
+      ) {
+        skipped += 1;
+        continue;
       }
+      const observations = grouped.get(feature.feature) ?? [];
+      observations.push({
+        value,
+        confidence: feature.confidence,
+        coverage: feature.coverage,
+        sourceRef: feature.sourceRef,
+      });
+      grouped.set(feature.feature, observations);
     }
-    return indexed;
+
+    const features = new Map<ItemFeatureKey, IndexedFeature>();
+    for (const [feature, observations] of grouped) {
+      const totalWeight = observations.reduce(
+        (sum, item) => sum + item.confidence * item.coverage,
+        0,
+      );
+      if (totalWeight <= 0) continue;
+      const value = observations.reduce(
+        (sum, item) => sum + item.value * item.confidence * item.coverage,
+        0,
+      ) / totalWeight;
+      const confidence = observations.reduce(
+        (sum, item) => sum + item.confidence * item.confidence * item.coverage,
+        0,
+      ) / totalWeight;
+      features.set(feature, {
+        value,
+        confidence,
+        coverage: Math.max(...observations.map((item) => item.coverage)),
+        observationCount: observations.length,
+        sourceRefs: [...new Set(observations.map((item) => item.sourceRef))].sort(),
+      });
+    }
+    return { features, skipped };
   }
 
   private indexLexical(profile: ItemProfile): LexicalDocument {
