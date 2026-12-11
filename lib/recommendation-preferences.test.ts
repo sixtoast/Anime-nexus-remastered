@@ -146,5 +146,11 @@ describe("preference evidence aggregation", () => {
         sessionWindowHours: 6, ratingPositiveThreshold: 0.3, ratingNegativeThreshold: 0.7,
       },
     }));
+    assert.throws(() => aggregatePreferenceEvidence({
+      asOf, evidence: [], policy: {
+        stableHalfLifeDays: 180, recentWindowDays: 30, recentHalfLifeDays: 7,
+        sessionWindowHours: 6, ratingPositiveThreshold: 1, ratingNegativeThreshold: 0.3,
+      },
+    }));
   });
 });
