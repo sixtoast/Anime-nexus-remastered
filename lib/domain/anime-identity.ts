@@ -1,0 +1,239 @@
+/**
+ * Provider-neutral anime identity contracts.
+ *
+ * This module is deliberately independent of Next.js, React and provider SDKs.
+ * Provider identifiers are evidence attached to a canonical anime entity; they
+ * are never interchangeable numeric IDs.
+ */
+
+export const ANIME_IDENTITY_PROVIDERS = [
+  "anilist",
+  "mal",
+  "kitsu",
+  "shikimori",
+  "tmdb",
+  "tvdb",
+  "imdb",
+  "anidb",
+  "simkl",
+  "watchmode",
+  "animethemes",
+  "wikidata",
+  "mangadex",
+  "fanart",
+] as const;
+
+export type AnimeIdentityProvider =
+  (typeof ANIME_IDENTITY_PROVIDERS)[number];
+
+declare const canonicalAnimeIdBrand: unique symbol;
+
+/** Opaque Nexus-owned identity. It must not contain a provider's native ID. */
+export type CanonicalAnimeId = string & {
+  readonly [canonicalAnimeIdBrand]: true;
+};
+
+export interface ProviderIdentifier {
+  readonly provider: AnimeIdentityProvider;
+  /** Preserve the provider's native representation as a string. */
+  readonly id: string;
+}
+
+export type IdentityMappingMethod =
+  | "provider-native"
+  | "provider-cross-reference"
+  | "verified-dataset"
+  | "manual-review"
+  | "title-match"
+  | "import";
+
+export interface IdentityMappingEvidence {
+  readonly source: ProviderIdentifier;
+  readonly target: ProviderIdentifier;
+  readonly method: IdentityMappingMethod;
+  readonly confidence: number;
+  readonly observedAt: string;
+  readonly evidenceRef?: string;
+}
+
+export type IdentityUnresolvedReason =
+  | "provider-id-only"
+  | "ambiguous-title"
+  | "missing-provider-id"
+  | "conflicting-mappings"
+  | "insufficient-evidence";
+
+interface IdentityRecordBase {
+  readonly identifiers: readonly ProviderIdentifier[];
+  readonly evidence: readonly IdentityMappingEvidence[];
+}
+
+export interface ResolvedAnimeIdentity extends IdentityRecordBase {
+  readonly state: "resolved";
+  readonly canonicalId: CanonicalAnimeId;
+}
+
+export interface UnresolvedAnimeIdentity extends IdentityRecordBase {
+  readonly state: "unresolved";
+  readonly canonicalId: null;
+  readonly reason: IdentityUnresolvedReason;
+}
+
+export interface ConflictedAnimeIdentity extends IdentityRecordBase {
+  readonly state: "conflicted";
+  readonly canonicalId: null;
+  readonly conflictingIdentifiers: readonly ProviderIdentifier[];
+}
+
+export type AnimeIdentityRecord =
+  | ResolvedAnimeIdentity
+  | UnresolvedAnimeIdentity
+  | ConflictedAnimeIdentity;
+
+const PROVIDER_ID_PATTERNS: Partial<
+  Record<AnimeIdentityProvider, RegExp>
+> = {
+  anilist: /^[1-9]\d*$/,
+  mal: /^[1-9]\d*$/,
+  kitsu: /^[1-9]\d*$/,
+  shikimori: /^[1-9]\d*$/,
+  tmdb: /^[1-9]\d*$/,
+  tvdb: /^[1-9]\d*$/,
+  anidb: /^[1-9]\d*$/,
+  simkl: /^[1-9]\d*$/,
+  watchmode: /^[1-9]\d*$/,
+  animethemes: /^[1-9]\d*$/,
+  imdb: /^tt\d+$/i,
+  wikidata: /^Q\d+$/i,
+};
+
+const PROVIDER_SET = new Set<string>(ANIME_IDENTITY_PROVIDERS);
+
+/** Build a Nexus-owned ID from an opaque token supplied by the identity store. */
+export function createCanonicalAnimeId(
+  opaqueToken: string,
+): CanonicalAnimeId {
+  const token = opaqueToken.trim();
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._~-]{2,127}$/.test(token)) {
+    throw new TypeError("Canonical anime ID token is invalid");
+  }
+  if (PROVIDER_SET.has(token.toLowerCase().split(":")[0] ?? "")) {
+    throw new TypeError("Canonical anime ID cannot be a provider ID");
+  }
+  return `anime:${token}` as CanonicalAnimeId;
+}
+
+export function parseCanonicalAnimeId(
+  value: string,
+): CanonicalAnimeId | null {
+  if (!value.startsWith("anime:")) return null;
+  const token = value.slice("anime:".length);
+  try {
+    return createCanonicalAnimeId(token);
+  } catch {
+    return null;
+  }
+}
+
+export function createProviderIdentifier(
+  provider: AnimeIdentityProvider,
+  rawId: string | number,
+): ProviderIdentifier {
+  const id = String(rawId).trim();
+  if (!id || /\s/.test(id)) {
+    throw new TypeError("Provider ID must be a non-empty token");
+  }
+  const pattern = PROVIDER_ID_PATTERNS[provider];
+  if (pattern && !pattern.test(id)) {
+    throw new TypeError(`Invalid ${provider} provider ID: ${id}`);
+  }
+  return { provider, id };
+}
+
+export function providerIdentifierKey(
+  identifier: ProviderIdentifier,
+): string {
+  return `${identifier.provider}:${identifier.id}`;
+}
+
+export function createIdentityMappingEvidence(input: {
+  source: ProviderIdentifier;
+  target: ProviderIdentifier;
+  method: IdentityMappingMethod;
+  confidence: number;
+  observedAt: string;
+  evidenceRef?: string;
+}): IdentityMappingEvidence {
+  if (
+    !Number.isFinite(input.confidence) ||
+    input.confidence < 0 ||
+    input.confidence > 1
+  ) {
+    throw new RangeError("Mapping confidence must be between 0 and 1");
+  }
+  if (!Number.isFinite(Date.parse(input.observedAt))) {
+    throw new TypeError("Mapping evidence requires a valid timestamp");
+  }
+  return { ...input };
+}
+
+/**
+ * A title match is always provisional, even when a heuristic assigns a high
+ * score. Only independently grounded evidence can authorise a cross-provider
+ * mapping.
+ */
+export function isAuthoritativeIdentityMapping(
+  evidence: IdentityMappingEvidence,
+): boolean {
+  return (
+    evidence.method !== "title-match" &&
+    evidence.confidence >= 0.85
+  );
+}
+
+export function createResolvedAnimeIdentity(input: {
+  canonicalId: CanonicalAnimeId;
+  identifiers: readonly ProviderIdentifier[];
+  evidence?: readonly IdentityMappingEvidence[];
+}): ResolvedAnimeIdentity {
+  if (!input.identifiers.length) {
+    throw new TypeError("A resolved anime identity needs a provider identifier");
+  }
+  return {
+    state: "resolved",
+    canonicalId: input.canonicalId,
+    identifiers: [...input.identifiers],
+    evidence: [...(input.evidence ?? [])],
+  };
+}
+
+export function createUnresolvedAnimeIdentity(input: {
+  identifiers?: readonly ProviderIdentifier[];
+  evidence?: readonly IdentityMappingEvidence[];
+  reason: IdentityUnresolvedReason;
+}): UnresolvedAnimeIdentity {
+  return {
+    state: "unresolved",
+    canonicalId: null,
+    identifiers: [...(input.identifiers ?? [])],
+    evidence: [...(input.evidence ?? [])],
+    reason: input.reason,
+  };
+}
+
+export function createConflictedAnimeIdentity(input: {
+  identifiers: readonly ProviderIdentifier[];
+  evidence?: readonly IdentityMappingEvidence[];
+  conflictingIdentifiers: readonly ProviderIdentifier[];
+}): ConflictedAnimeIdentity {
+  if (input.conflictingIdentifiers.length < 2) {
+    throw new TypeError("A conflict requires at least two competing identifiers");
+  }
+  return {
+    state: "conflicted",
+    canonicalId: null,
+    identifiers: [...input.identifiers],
+    evidence: [...(input.evidence ?? [])],
+    conflictingIdentifiers: [...input.conflictingIdentifiers],
+  };
+}
