@@ -164,6 +164,35 @@ describe("preference feature retrieval", () => {
     assert.equal(result.diagnostics.queriedChannelCount, 0);
   });
 
+  it("accepts fractional time-decayed support but rejects invalid window counts", () => {
+    const index = buildItemFeatureIndex({
+      profiles: [profile(ids[0], [{ feature: "romance", value: 0.9 }])],
+    });
+    const base = aggregate();
+    const result = retrieveByPreferenceFeatures({
+      index, preferences: preferences(),
+      aggregates: {
+        ...base,
+        stable: {
+          ...base.stable,
+          features: [{
+            feature: "romance", balance: 0.5, positiveSupport: 0.75,
+            negativeSupport: 0.25, evidenceCount: 2, distinctItemCount: 2,
+            meanEvidenceConfidence: 0.9, lastObservedAt: timestamp,
+          }],
+        },
+      },
+    });
+    assert.equal(result.candidates.length, 1);
+    assert.throws(() => retrieveByPreferenceFeatures({
+      index, preferences: preferences(),
+      aggregates: {
+        ...base,
+        stable: { ...base.stable, includedEvidenceCount: -1 },
+      },
+    }));
+  });
+
   it("rejects malformed aggregate windows", () => {
     const index = buildItemFeatureIndex({
       profiles: [profile(ids[0], [{ feature: "romance", value: 0.9 }])],
