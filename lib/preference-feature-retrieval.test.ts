@@ -95,6 +95,7 @@ describe("preference feature retrieval", () => {
     assert.deepEqual(result.candidates.map((candidate) => candidate.itemId), [ids[0], ids[1], ids[2]].sort());
     assert.deepEqual(result.candidates[0].matchedFeatures, ["action-intensity", "romance"]);
     assert.equal(result.candidates[0].matchedChannelCount, 2);
+    assert.ok(result.candidates[0].evidenceRefs.length > 0);
     assert.equal(result.diagnostics.queryFeatureCount, 3);
   });
 
@@ -115,8 +116,10 @@ describe("preference feature retrieval", () => {
         categorical,
       ],
     });
-    assert.equal(index.diagnostics.postingCount, 0);
-    assert.equal(index.diagnostics.skippedFeatureObservationCount, 3);
+    assert.equal(index.size, 3);
+    assert.equal(index.searchByFeatureTargets([
+      { feature: "romance", direction: "prefer", importance: "strong" },
+    ], 10).length, 0);
   });
 
   it("deduplicates candidate IDs across channels and preserves per-channel attribution", () => {
