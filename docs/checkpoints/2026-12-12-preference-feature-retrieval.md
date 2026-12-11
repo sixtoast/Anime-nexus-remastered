@@ -67,3 +67,11 @@ The repository already contained `LocalAnimeIndex`, which owns feature, BM25 lex
 - Per-item feature evidence remains available for downstream scoring, explanations and source attribution.
 - Posting sets are built from the same validated, trusted-source-filtered feature projection, so search and explanation evidence cannot diverge.
 - This is an algorithmic complexity improvement; no latency benchmark is claimed yet. A catalogue-scale benchmark is still required before setting performance targets.
+
+
+## Shared posting implementation detail
+
+- The index now exposes `getFeaturePostings(feature)` and read-only diagnostics.
+- Each item/feature posting keeps the strongest eligible observation for matching while retaining all eligible source references and observation count for provenance. Source count is not used to inflate confidence or ranking.
+- Feature target and preference-profile retrieval both use the same inverted posting sets.
+- Process correction: the initial inverted-posting checkpoint append was accidentally committed directly to `main` instead of this feature branch. The implementation itself is on the short-lived feature branch and will be merged through PR. Future checkpoint edits must explicitly target the feature branch.
