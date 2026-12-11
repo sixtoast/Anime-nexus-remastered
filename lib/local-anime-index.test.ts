@@ -57,6 +57,31 @@ describe("provider-neutral local anime index", () => {
     assert.ok(hits[0].evidenceRefs.length > 0);
   });
 
+  it("builds shared postings once and retains all eligible feature provenance", () => {
+    const multiSource: ItemProfile = {
+      ...profiles[0],
+      features: [
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.8, scale: "0-1" },
+          confidence: 0.9, coverage: 0.8, source: "provider-tag",
+          sourceRef: "provider:tag:romance", observedAt: timestamp, ruleVersion: "tag-v1",
+        }),
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.7, scale: "0-1" },
+          confidence: 0.8, coverage: 0.9, source: "human-annotation",
+          sourceRef: "annotation:romance", observedAt: timestamp, ruleVersion: "manual-v1",
+        }),
+      ],
+    };
+    const index = new LocalAnimeIndex([multiSource]);
+    const posting = index.getFeaturePostings("romance")[0];
+    assert.equal(posting.observationCount, 2);
+    assert.deepEqual(posting.sourceRefs, ["annotation:romance", "provider:tag:romance"]);
+    assert.equal(index.diagnostics.postingCount, 1);
+  });
+
   it("uses BM25 lexical retrieval over local title and synopsis facts", () => {
     const index = new LocalAnimeIndex(profiles);
     const hits = index.searchLexical(["romance", "friendship"], 10);
