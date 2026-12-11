@@ -26,3 +26,12 @@ Dedicated library workflow must pass before merge. No UI files are in scope. Who
 ## Next
 
 Do not create taste clusters by blindly merging connected components. Preserve overlapping interests, require repeated co-occurrence evidence, expose support and confidence, and abstain when evidence is sparse. Keep cluster extraction deterministic and separately testable.
+
+
+## Merge and validation result
+
+- Pull request #11 merged to `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/11
+- Squash merge commit: `14e1ab80bde7eda825d7788caac7649a90c8f122`.
+- Dedicated library workflow passed: **56 tests passed, 0 failed**, across six suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48888481304).
+- The quality workflow passed artwork-analysis and visual-layout tests, then failed at the already documented TypeScript error in unchanged `app/anime/[id]/page.tsx` (ArtworkResolution type mismatch). No UI files changed.
+- The feature branch was one commit behind main due a concurrent main update, but GitHub confirmed it was mergeable; the PR was merged and is no longer outstanding.
