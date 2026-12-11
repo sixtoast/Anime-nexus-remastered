@@ -40,3 +40,11 @@ Run the dedicated library test workflow and inspect changed-file scope before me
 - Dedicated library workflow passed: **64 tests passed, 0 failed**, across seven suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48889278107).
 - The broader quality workflow passed Python artwork-analysis and visual-layout tests, then failed at the same pre-existing TypeScript mismatch in unchanged `app/anime/[id]/page.tsx`; build was skipped.
 - PR #12 was zero commits behind main at merge time. No UI files changed.
+
+
+## Merge and validation result
+
+- PR #12 merged to `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/12
+- Merge commit: `10547472becfb948d647062c623485d7e333a47f`.
+- Dedicated library workflow passed: **64 tests passed, 0 failed**, across seven suites. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48889278107).
+- Quality workflow passed artwork-analysis and layout-selector tests, then failed at application typecheck on the pre-existing ArtworkResolution type mismatch in untouched `app/anime/[id]/page.tsx`. Build was skipped. No UI files changed.
