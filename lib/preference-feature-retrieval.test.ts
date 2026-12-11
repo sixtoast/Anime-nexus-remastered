@@ -95,6 +95,7 @@ describe("preference feature retrieval", () => {
     assert.deepEqual(result.candidates.map((candidate) => candidate.itemId), [ids[0], ids[1], ids[2]].sort());
     assert.deepEqual(result.candidates[0].matchedFeatures, ["action-intensity", "romance"]);
     assert.equal(result.candidates[0].matchedChannelCount, 2);
+    assert.ok(result.candidates[0].evidenceRefs.length > 0);
     assert.equal(result.diagnostics.queryFeatureCount, 3);
   });
 
@@ -117,6 +118,21 @@ describe("preference feature retrieval", () => {
     });
     assert.equal(index.diagnostics.postingCount, 0);
     assert.equal(index.diagnostics.skippedFeatureObservationCount, 3);
+  });
+
+  it("excludes high-confidence synopsis heuristics from the feature index", () => {
+    const heuristic: ItemProfile = {
+      ...profile(ids[0], []),
+      features: [createInterpretedFeatureEvidence({
+        feature: "romance", dimension: "emotional",
+        value: { kind: "scaled", value: 0.95, scale: "0-1" },
+        confidence: 0.99, coverage: 0.99, source: "synopsis-rule",
+        sourceRef: "regex:romance", observedAt: timestamp, ruleVersion: "regex-v1",
+      })],
+    };
+    const index = buildItemFeatureIndex({ profiles: [heuristic] });
+    assert.equal(index.diagnostics.postingCount, 0);
+    assert.equal(index.diagnostics.skippedFeatureObservationCount, 1);
   });
 
   it("deduplicates candidate IDs across channels and preserves per-channel attribution", () => {
@@ -159,6 +175,35 @@ describe("preference feature retrieval", () => {
     });
     assert.equal(result.candidates.length, 0);
     assert.equal(result.diagnostics.queriedChannelCount, 0);
+  });
+
+  it("accepts fractional decayed support and validates non-negative window counts", () => {
+    const index = buildItemFeatureIndex({
+      profiles: [profile(ids[0], [{ feature: "romance", value: 0.9 }])],
+    });
+    const base = aggregate();
+    const result = retrieveByPreferenceFeatures({
+      index, preferences: preferences(),
+      aggregates: {
+        ...base,
+        stable: {
+          ...base.stable,
+          features: [{
+            feature: "romance", balance: 0.5, positiveSupport: 0.75,
+            negativeSupport: 0.25, evidenceCount: 2, distinctItemCount: 2,
+            meanEvidenceConfidence: 0.9, lastObservedAt: timestamp,
+          }],
+        },
+      },
+    });
+    assert.equal(result.candidates.length, 1);
+    assert.throws(() => retrieveByPreferenceFeatures({
+      index, preferences: preferences(),
+      aggregates: {
+        ...base,
+        stable: { ...base.stable, includedEvidenceCount: -1 },
+      },
+    }));
   });
 
   it("rejects malformed aggregate windows", () => {
