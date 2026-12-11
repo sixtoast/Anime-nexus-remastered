@@ -192,6 +192,10 @@ export interface PreferenceCluster {
     readonly evidenceCount: number;
     readonly confidence: number;
   }[];
+  /** Number of distinct positively liked titles supporting every cluster feature. */
+  readonly supportingItemCount: number;
+  /** Mean pairwise Jaccard overlap across the cluster's feature sets. */
+  readonly cohesion: number;
   readonly lastActiveAt: string;
 }
 
@@ -499,6 +503,10 @@ export function validateUserPreferenceProfile(profile: UserPreferenceProfile): U
     if (clusterIds.has(cluster.id)) throw new TypeError("Preference cluster IDs must be unique");
     clusterIds.add(cluster.id);
     assertTimestamp(cluster.lastActiveAt, "Preference cluster lastActiveAt");
+    if (!Number.isInteger(cluster.supportingItemCount) || cluster.supportingItemCount < 2) {
+      throw new RangeError("Preference cluster requires at least two supporting items");
+    }
+    assertUnitInterval(cluster.cohesion, "Preference cluster cohesion");
     const features = new Set<ItemFeatureKey>();
     for (const feature of cluster.features) {
       if (features.has(feature.feature)) throw new TypeError("A cluster cannot repeat a feature");
