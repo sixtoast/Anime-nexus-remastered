@@ -4,6 +4,7 @@ import {
   type ItemFeatureKey,
   type ItemProfile,
   type PreferenceCluster,
+  createPreferenceEvidence,
   type PreferenceEvidence,
 } from "./domain/recommendation.ts";
 
@@ -138,6 +139,13 @@ export function buildTasteClusters(input: {
   const contestedItems = new Set<CanonicalAnimeId>();
 
   for (const evidence of input.evidence) {
+    const validatedEvidence = createPreferenceEvidence({
+      ...evidence,
+      direction: evidence.direction,
+    });
+    if (validatedEvidence.evidenceClass !== evidence.evidenceClass) {
+      throw new TypeError("Preference evidence class conflicts with its source event");
+    }
     if (eventIds.has(evidence.sourceEventId)) {
       throw new TypeError(`Duplicate preference sourceEventId: ${evidence.sourceEventId}`);
     }
@@ -152,6 +160,7 @@ export function buildTasteClusters(input: {
     }
     if (evidence.event === "explicit-like") {
       const weight = evidence.strength * evidence.confidence;
+      if (weight <= 0) continue;
       const previous = positiveLikes.get(evidence.itemId);
       if (!previous || weight > previous.weight ||
           (weight === previous.weight && Date.parse(evidence.occurredAt) > Date.parse(previous.occurredAt))) {
