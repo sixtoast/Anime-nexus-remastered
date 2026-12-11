@@ -21,6 +21,7 @@ function profile(
   canonicalId: typeof ids[number],
   features: Array<"romance" | "action-intensity" | "humour">,
   confidence = 0.9,
+  source: "human-annotation" | "synopsis-rule" = "human-annotation",
 ): ItemProfile {
   const dimension = (feature: string) =>
     feature === "romance" ? "emotional" :
@@ -35,7 +36,7 @@ function profile(
       value: { kind: "scaled", value: 0.8, scale: "0-1" },
       confidence,
       coverage: 0.9,
-      source: "human-annotation",
+      source,
       sourceRef: `annotation:${canonicalId}:${index}`,
       observedAt: timestamp,
       ruleVersion: "test-v1",
@@ -129,6 +130,18 @@ describe("multi-interest taste cluster discovery", () => {
       itemProfiles: [
         profile(ids[0], ["romance", "action-intensity"], 0.5),
         profile(ids[1], ["romance", "action-intensity"], 0.5),
+      ],
+    });
+    assert.equal(result.clusters.length, 0);
+    assert.equal(result.diagnostics.eligibleFeatureCount, 0);
+  });
+
+  it("does not cluster features derived only from uncalibrated synopsis heuristics", () => {
+    const result = buildTasteClusters({
+      evidence: [like(ids[0], "1"), like(ids[1], "2")],
+      itemProfiles: [
+        profile(ids[0], ["romance", "action-intensity"], 0.95, "synopsis-rule"),
+        profile(ids[1], ["romance", "action-intensity"], 0.95, "synopsis-rule"),
       ],
     });
     assert.equal(result.clusters.length, 0);
