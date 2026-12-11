@@ -2,6 +2,7 @@ import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
   validateItemProfile,
   validateUserPreferenceProfile,
+  type FeatureEvidenceSource,
   type ItemFeatureKey,
   type ItemProfile,
   type RecommendationFeatureTarget,
@@ -15,11 +16,13 @@ import type {
 export interface ItemFeatureIndexPolicy {
   readonly minimumConfidence: number;
   readonly minimumCoverage: number;
+  readonly eligibleSources: readonly FeatureEvidenceSource[];
 }
 
 export const DEFAULT_ITEM_FEATURE_INDEX_POLICY: ItemFeatureIndexPolicy = {
   minimumConfidence: 0.55,
   minimumCoverage: 0.25,
+  eligibleSources: ["provider-tag", "structured-metadata", "human-annotation"],
 };
 
 export interface IndexedFeaturePosting {
@@ -27,6 +30,7 @@ export interface IndexedFeaturePosting {
   readonly confidence: number;
   readonly coverage: number;
   readonly observationCount: number;
+  readonly sourceRefs: readonly string[];
 }
 
 export interface ItemFeatureIndex {
@@ -55,6 +59,7 @@ export interface RetrievedFeatureCandidate {
   readonly channels: readonly PreferenceRetrievalChannel[];
   readonly matchedFeatureCount: number;
   readonly matchedChannelCount: number;
+  readonly evidenceRefs: readonly string[];
 }
 
 export interface PreferenceFeatureRetrievalResult {
@@ -85,10 +90,13 @@ function buildPostings(
   profile: ItemProfile,
   policy: ItemFeatureIndexPolicy,
 ): { postings: Map<ItemFeatureKey, IndexedFeaturePosting>; skipped: number } {
-  const grouped = new Map<ItemFeatureKey, Array<{ confidence: number; coverage: number }>>();
+  const grouped = new Map<ItemFeatureKey, Array<{ confidence: number; coverage: number; sourceRef: string }>>();
   let skipped = 0;
   for (const feature of profile.features) {
-    if (feature.value.kind === "categorical") {
+    if (
+      feature.value.kind === "categorical" ||
+      !policy.eligibleSources.includes(feature.source)
+    ) {
       skipped += 1;
       continue;
     }
@@ -98,7 +106,11 @@ function buildPostings(
       continue;
     }
     const observations = grouped.get(feature.feature) ?? [];
-    observations.push({ confidence: feature.confidence, coverage: feature.coverage });
+    observations.push({
+      confidence: feature.confidence,
+      coverage: feature.coverage,
+      sourceRef: feature.sourceRef,
+    });
     grouped.set(feature.feature, observations);
   }
   const postings = new Map<ItemFeatureKey, IndexedFeaturePosting>();
@@ -114,6 +126,7 @@ function buildPostings(
       confidence,
       coverage,
       observationCount: observations.length,
+      sourceRefs: [...new Set(observations.map((item) => item.sourceRef))].sort(),
     });
   }
   return { postings, skipped };
@@ -186,6 +199,10 @@ function validateAggregateWindow(window: PreferenceWindowAggregate, expectedName
   if (window.window !== expectedName || !Number.isFinite(Date.parse(window.asOf))) {
     throw new TypeError(`Invalid ${expectedName} preference aggregate window`);
   }
+  if (!Number.isInteger(window.includedEvidenceCount) || window.includedEvidenceCount < 0 ||
+      !Number.isInteger(window.ignoredNonDirectionalCount) || window.ignoredNonDirectionalCount < 0) {
+    throw new RangeError("Aggregate window counts must be non-negative integers");
+  }
   const seen = new Set<ItemFeatureKey>();
   for (const feature of window.features) {
     if (seen.has(feature.feature)) throw new TypeError("Aggregate feature keys must be unique per window");
@@ -195,8 +212,13 @@ function validateAggregateWindow(window: PreferenceWindowAggregate, expectedName
     }
     if (feature.meanEvidenceConfidence !== null) assertUnit(feature.meanEvidenceConfidence, "Aggregate evidence confidence");
     if (!Number.isInteger(feature.evidenceCount) || feature.evidenceCount < 0 ||
-        !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0) {
-      throw new RangeError("Aggregate evidence counts must be non-negative integers");
+        !Number.isInteger(feature.distinctItemCount) || feature.distinctItemCount < 0 ||
+        !Number.isFinite(feature.positiveSupport) || feature.positiveSupport < 0 ||
+        !Number.isFinite(feature.negativeSupport) || feature.negativeSupport < 0) {
+      throw new RangeError("Aggregate evidence counts and support values must be non-negative");
+    }
+    if (feature.lastObservedAt !== null && !Number.isFinite(Date.parse(feature.lastObservedAt))) {
+      throw new TypeError("Aggregate lastObservedAt must be a valid timestamp");
     }
   }
 }
@@ -272,19 +294,26 @@ export function retrieveByPreferenceFeatures(input: {
     aggregates: input.aggregates,
     explicitTargets: input.explicitTargets,
   });
-  const candidates = new Map<CanonicalAnimeId, Map<string, PreferenceRetrievalChannel>>();
+  const candidates = new Map<CanonicalAnimeId, {
+    channels: Map<string, PreferenceRetrievalChannel>;
+    evidenceRefs: Set<string>;
+  }>();
   for (const channel of channels) {
     const postings = input.index.postings.get(channel.feature) ?? [];
     for (const posting of postings) {
-      const itemChannels = candidates.get(posting.itemId) ?? new Map();
-      itemChannels.set(channel.id, channel);
-      candidates.set(posting.itemId, itemChannels);
+      const item = candidates.get(posting.itemId) ?? {
+        channels: new Map<string, PreferenceRetrievalChannel>(),
+        evidenceRefs: new Set<string>(),
+      };
+      item.channels.set(channel.id, channel);
+      for (const ref of posting.sourceRefs) item.evidenceRefs.add(ref);
+      candidates.set(posting.itemId, item);
     }
   }
   const ordered = [...candidates.entries()].sort(([a], [b]) => a.localeCompare(b));
   const truncated = ordered.length > limit;
-  const selected = ordered.slice(0, limit).map(([itemId, itemChannels]) => {
-    const matchedChannels = [...itemChannels.values()].sort((a, b) =>
+  const selected = ordered.slice(0, limit).map(([itemId, item]) => {
+    const matchedChannels = [...item.channels.values()].sort((a, b) =>
       a.feature.localeCompare(b.feature) || a.id.localeCompare(b.id),
     );
     const matchedFeatures = [...new Set(matchedChannels.map((channel) => channel.feature))].sort();
@@ -294,6 +323,7 @@ export function retrieveByPreferenceFeatures(input: {
       channels: matchedChannels,
       matchedFeatureCount: matchedFeatures.length,
       matchedChannelCount: matchedChannels.length,
+      evidenceRefs: [...item.evidenceRefs].sort(),
     };
   });
   return {
