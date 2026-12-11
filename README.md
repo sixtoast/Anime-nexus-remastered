@@ -38,6 +38,7 @@ The repository starts intentionally clean. See:
 - [Landing page art direction](docs/LANDING_PAGE_ART_DIRECTION.md)
 - [Website reference research and MiroMiro extraction audit](docs/WEBSITE_REFERENCE_EXTRACTION_AUDIT.md)
 - [UI implementation traceability](docs/UI_IMPLEMENTATION_TRACEABILITY.md)
+- [Local artwork analysis pipeline](docs/LOCAL_ARTWORK_ANALYSIS.md)
 
 ## Development
 
