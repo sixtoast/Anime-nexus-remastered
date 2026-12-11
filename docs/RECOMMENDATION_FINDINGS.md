@@ -144,3 +144,18 @@ A remastered recommender is not considered better because it has more dimensions
 - measurable improvements in save/start/completion and explicit satisfaction, segmented by profile maturity and viewing intent;
 - predictable latency, provider failure behaviour and AI cost;
 - deterministic reproducibility for the same inputs and model version.
+
+
+## Literature review: evidence-backed design direction
+
+A separate academic synthesis is saved in [RECOMMENDER_LITERATURE_REVIEW.md](./RECOMMENDER_LITERATURE_REVIEW.md). Its main implications for this project are:
+
+- **Content-first hybrid:** keep strong content-based recommendation for the cold-start period, then layer collaborative signals in as consented interaction data becomes sufficient. Do not start with pure collaborative filtering.
+- **Richer item semantics:** use synopsis, tags, relations and other available side information to improve item representations. Treat embeddings as one signal among several, not a replacement for structured evidence.
+- **Multi-interest profiles:** represent several concurrent interests and let context select or blend them, rather than collapsing the user into one taste vector.
+- **Uncertainty-aware fusion:** metadata sources and modalities have different reliability. Track source-level confidence and missingness; do not treat absent evidence as a neutral positive match.
+- **Candidate recall first:** diversify retrieval channels and measure candidate recall before tuning the ranker.
+- **Controlled collaborative expansion:** only add behavioural models when data volume and evaluation support them; monitor popularity and exposure bias.
+- **Evaluation discipline:** combine temporal offline tests, slice analysis, calibration, list quality and real user feedback. Synthetic tests remain useful for regression/property checks, not proof of product superiority.
+
+The academic evidence supports a hybrid direction in general; it does not prove a particular implementation or set of weights will work for our catalogue. Every major change still needs an Anime Nexus-specific benchmark.
