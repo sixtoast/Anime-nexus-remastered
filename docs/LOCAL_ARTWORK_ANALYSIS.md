@@ -93,3 +93,16 @@ python scripts/build_artwork_manifest.py public/artwork --overrides artwork-over
 ```
 
 The manifest is sorted and deterministic. It includes each asset's relative path, checksum, visual profile and analysis summary. Unreadable images are listed under `failures`; the command exits unsuccessfully if any image fails, while preserving the profiles that were generated successfully. Overrides that refer to missing files are rejected.
+
+
+## Batch manifest review-state fields
+
+Every manifest entry carries explicit review state. Analysis does not silently approve an asset:
+
+- `rightsReview`: starts as `unknown`, with no permission basis or attribution and `approvedForUse: false`. A human or authorised rights workflow must supply a documented basis before use.
+- `spoilerReview`: starts as `unreviewed`; no asset is considered spoiler-safe merely because image analysis succeeded.
+- `visualReview`: starts as `unreviewed` and records whether the composition was manually overridden.
+
+These fields are independent. A visual review does not approve rights, and a rights approval does not establish spoiler safety. A production renderer or catalogue query must filter on the relevant approval states for the intended use. Keep unknown, rejected and unreviewed states distinct; do not coerce them to approval.
+
+The manifest is an ingest record, not a rights-management system. The initial values are deliberately conservative defaults and do not replace evidence, attribution requirements, reviewer identity or an auditable approval process.
