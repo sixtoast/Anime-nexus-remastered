@@ -41,3 +41,12 @@ Backend/domain only. No UI, route, component, styling, artwork or visual-layout 
 ## Next
 
 After CI passes, merge this short-lived branch. Then add repository/persistence ports and provider adapter mapping (AniList's MAL ID field, plus other provider cross-references) without binding the resolver to a particular database.
+
+
+## Merge and validation update
+
+- PR #5 merged into `main`: https://github.com/sixtoast/Anime-nexus-remustered/pull/5
+- Squash merge commit: `40fa74903f7a09d65701e47d9c537079e8e9fcbf`.
+- Dedicated library tests passed: **32 passed, 0 failed**, including all seven resolver cases. [View run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/48886360820).
+- The separate application quality workflow still fails at the known unchanged artwork type error in `app/anime/[id]/page.tsx:83`; it is not part of this PR and was not modified.
+- PR changed five files: the identity contract, resolver, two test files and this checkpoint. No UI files changed.
