@@ -143,6 +143,19 @@ describe("candidate-to-preference matching", () => {
     assert.equal(result.abstained, true);
   });
 
+  it("does not use uncalibrated synopsis heuristics as candidate match evidence", () => {
+    const heuristic: ItemProfile = {
+      ...itemProfile([{ feature: "romance", value: 0.9 }]),
+      features: [createInterpretedFeatureEvidence({
+        feature: "romance", dimension: "emotional",
+        value: { kind: "scaled", value: 0.95, scale: "0-1" },
+        confidence: 0.99, coverage: 0.99, source: "synopsis-rule",
+        sourceRef: "regex:romance", observedAt: timestamp, ruleVersion: "regex-v1",
+      })],
+    };
+    assert.equal(summariseCandidateFeatures(heuristic).size, 0);
+  });
+
   it("does not treat source count as corroboration and reports disagreement", () => {
     const candidate = itemProfile([
       { feature: "romance", value: 0.1, sourceRef: "provider:1" },
@@ -185,6 +198,22 @@ describe("candidate-to-preference matching", () => {
         },
       },
     }));
+  });
+
+  it("accepts fractional decayed support values from evidence aggregation", () => {
+    const result = matchCandidateToPreferences({
+      candidate: itemProfile([{ feature: "romance", value: 0.9 }]),
+      preferences: preferenceProfile([]),
+      aggregates: aggregates({
+        stable: [{
+          feature: "romance", balance: 0.5,
+          positiveSupport: 0.75, negativeSupport: 0.25,
+          evidenceCount: 2, distinctItemCount: 2,
+          meanEvidenceConfidence: 0.9, lastObservedAt: timestamp,
+        }],
+      }),
+    });
+    assert.ok(result.stable.fit !== null);
   });
 
   it("does not create a fit for zero directional support", () => {
