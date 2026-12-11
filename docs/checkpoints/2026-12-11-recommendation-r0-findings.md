@@ -148,3 +148,105 @@ The new architecture should not copy this split. One versioned domain service ow
 
 `components/dev/RecommendationLab.tsx` builds comparison candidate sets from current watchlist entries and synthetic persona entries. This is useful for regression probes and edge-case coverage, but it cannot establish real-user recommendation quality or replace a chronological holdout benchmark.
 
+
+
+## 8. Follow-up audit: taste, fatigue, identity and evaluation
+
+### R0-15 — V3 cluster recency is currently broken
+
+In legacy `lib/intelligence/taste/taste-clusters-v3.ts`:
+
+- `lastActive` is calculated with `Math.max(...memberTimestamps, now)`. Since `now` is always included, the result is always at least the current time.
+- `ageDays` therefore cannot become positive, so the `declining` and `dormant` states cannot be reached through this calculation.
+- Cluster membership weight uses `Math.abs(interactionStrength(entry))). Negative/drop evidence is converted into positive cluster membership instead of being excluded or modelled as a separate aversion signal.
+- Cluster confidence is a hand-authored function of member count and summed interaction strength, not a calibrated probability.
+- When a cached fingerprint is missing, `entryToFp` constructs one from a sparse watchlist entry and uses `anilist_id: e.id`, which assumes the watchlist numeric ID is an AniList ID.
+
+**Decision:** preserve multi-interest clustering and its explainable representative titles; rewrite membership evidence, recency, identity and confidence. Add tests that prove dropped titles cannot strengthen positive clusters and dormant clusters actually become dormant.
+
+### R0-16 — Novelty tolerance mixes outcomes with weak proxies
+
+In `lib/intelligence/preference/novelty-tolerance.ts`:
+
+- Long completed series add positive novelty tolerance, although series length is not the same as semantic novelty.
+- A planning shelf of five or more adds positive novelty evidence without an observed start or satisfaction outcome.
+- `rec_open` is treated like `rec_accept` when counting exploration acceptance.
+- Generic detail opens and searches add novelty evidence, even though they do not establish willingness to watch unfamiliar material.
+- Completed/dropped samples use `slice(-12)` / `slice(-8)` without sorting by event or update timestamp in this function.
+- The score uses fixed additive increments and the reported confidence is a formula of evidence count, not calibrated against future behaviour.
+
+**Decision:** retain the idea of a novelty/exploration preference, but derive it from explicit exploration exposure → start → progress/satisfaction outcomes. Separate willingness to inspect a title from willingness to watch it, and keep uncertainty high when evidence is sparse.
+
+### R0-17 — Fatigue implementation does not measure exposure as its comments imply
+
+In `lib/taste-fatigue.ts`:
+
+- The code reads `exposure` and `rec_shown` events, but discards every event (`void ev`); actual impressions therefore do not contribute to saturation.
+- Saturation is based mainly on recent watchlist updates/status weights and generic behaviour-event weights.
+- Per-tag saturation is divided by the maximum score among the user's tags. This is relative to the user's most frequent tag, not a calibrated absolute exposure rate.
+- `formatCounts` is collected but not used by `fatigueForAnime`.
+- The ranker converts fatigue into coarse stepwise multipliers, which can create abrupt score changes around thresholds.
+
+**Decision:** preserve temporary fatigue as a separate, reversible list-level adjustment, not dislike. Rebuild it from timestamped impression and consumption events with decay, per-dimension coverage and smooth bounded adjustment. Missing impression data must mean unknown/no adjustment, not zero fatigue certainty.
+
+### R0-18 — Drop signatures infer aversion without reasons
+
+In `lib/drop-signatures.ts`, signatures are built from all dropped shelf entries. A minimum count helps reduce one-off noise, but there is no drop-reason filter, no distinction between temporary interruption and dislike, and no comparison against an exposure/start denominator for the same dimensions. The resulting reason text says the user dropped several titles of a dimension even where the system only knows the shelf status.
+
+**Decision:** retain reason-coded negative preference as a concept. Do not migrate the current unqualified drop-derived aversion penalties as-is. Explicit reasons (e.g. too slow, too dark, poor romance, wrong timing) should be dimension-specific; unknown reasons should not automatically create dislike.
+
+### R0-19 — Identity resolver has a confirmed unsafe fallback
+
+In `lib/anime-identity.ts`:
+
+- `identityFromAnime` sanitises unrecognised source values (including `jikan`) to `anilist`, then falls back to `anime.id` when `anime.anilist_id` is absent. A Jikan/MAL-native row can therefore be mislabelled as an AniList ID.
+- `ensureNexusId` ends by manufacturing `anilist:0` when no supported provider ID exists.
+- `mapId`/ `withMapping` allow a title-match mapping with confidence >= 0.95 to populate a provider ID field, while `isAuthoritativeMapping` always says title-match mappings are non-authoritative. These policies conflict and can silently promote a title-only match into an ID field.
+- The identity structure has a mapping trail, which is worth preserving, but it is not itself a persistent, conflict-resolving canonical identity graph.
+
+**Decision:** preserve provider-specific IDs, provenance and explicit unresolved imports. Rewrite the resolver around typed provider IDs, canonical entity IDs independent of any provider, mapping evidence, conflict states and human/automated review. No zero IDs, no implicit source coercion, and no title-only auto-merge.
+
+### R0-20 — Current evaluation metrics are useful primitives, not a valid evaluation protocol
+
+In `lib/intelligence/evaluation/metrics.ts`:
+
+- Recall@K, binary NDCG, MRR, precision and tag-disjoint diversity are basic metric helpers.
+- `catalogueCoverage` measures uniqueness in the returned top-K relative to K/catalogue size; it does not measure how much of the catalogue retrieval can reach across users or sessions.
+- `noveltyOfList` is simply an alias for tag-disjoint intra-list diversity, not novelty relative to the user's history or catalogue popularity.
+- Calibration uses mean absolute error on binary outcomes; it does not report Brier score, reliability bins or uncertainty intervals.
+- The tests validate arithmetic on small fixed examples. They do not validate chronological splitting, candidate recall, metadata leakage, user-level generalisation or recommendation satisfaction.
+
+The `default-on-gate.ts` correctly refuses to enable production default from offline results alone. However, this is only a guard; the inspected files do not establish that a complete real-user outcome evaluation has been run.
+
+**Decision:** retain tested metric primitives where useful, but build a reproducible chronological evaluation harness with candidate-generation recall, graded outcomes, per-task and cold-start slices, popularity/exposure bias, uncertainty and repeatable baseline comparisons. Synthetic personas remain regression fixtures, not evidence of real-world quality.
+
+### R0-21 — Fingerprint catalogue is local-first but browser-bound and small
+
+In `lib/intelligence/items/fingerprint-catalogue.ts`:
+
+- The index is a process-memory map with optional browser localStorage hydration/persistence.
+- Only the newest 400 entries are persisted.
+- Nearest-neighbour retrieval is brute-force over the in-memory set and documented as suitable for hundreds of entries.
+- The persisted catalogue is not a durable, shared server-side index, and a server render begins with its own empty process memory unless separately populated.
+
+**Decision:** preserve local-first and dependency-light retrieval for offline/personal use, but design a versioned repository abstraction so catalogue indexing can run server-side and/or locally. Choose an index strategy based on measured catalogue size; do not introduce a vector database or paid embedding service without demonstrated need.
+
+## 9. Updated keep / rewrite summary
+
+| Capability | Decision |
+|---|---|
+| Multi-interest taste clusters | Keep concept; rewrite evidence, recency, identity and confidence |
+| Taste drift | Keep concept; rebuild with per-dimension coverage and reliable timestamps |
+| Novelty tolerance | Keep concept; rewrite around exploration outcomes, not opens/planning/length proxies |
+| Temporary fatigue | Keep concept; rebuild from actual impressions and consumption with decay |
+| Drop signatures | Keep explicit reason-coded aversion only; discard unqualified dropped-status inference |
+| Provider ID mappings/provenance | Keep concepts; rewrite resolver and canonical graph |
+| Fingerprint nearest-neighbour index | Keep local-first retrieval concept; abstract persistence/index and measure scale |
+| Current synthetic persona probes | Keep as regression tests; never use as quality proof |
+| Current metric helpers | Reuse selected primitives; add a real chronological protocol and outcome metrics |
+
+## 10. Scope and validation boundary
+
+This remains a source-level audit. No legacy application code, remastered application code, UI file, styling, artwork, route or component was modified. No build, typecheck, test suite or benchmark was run. No ranking-quality improvement is claimed.
+
+The audit is now substantially more complete, but the remaining R0 work is to trace all production call sites and provider identity consumers, inspect the complete candidate retrieval/evaluation scripts, and document a concrete baseline protocol before implementation.
