@@ -48,6 +48,28 @@ class ArtworkAnalysisTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             analyse(path)
 
+    def test_manifest_builds_sorted_entries_and_applies_override(self):
+        from build_artwork_manifest import build_manifest
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = root / "b.png"
+            second = root / "a.png"
+            Image.new("RGB", (120, 80), (40, 50, 60)).save(first)
+            Image.new("RGB", (80, 120), (80, 90, 100)).save(second)
+            manifest = build_manifest(root, {"b.png": "ensemble"})
+            self.assertEqual(manifest["assetCount"], 2)
+            self.assertEqual([item["assetPath"] for item in manifest["assets"]], ["a.png", "b.png"])
+            self.assertEqual(manifest["assets"][1]["visualProfile"]["composition"], "ensemble")
+            self.assertEqual(manifest["failureCount"], 0)
+
+    def test_manifest_rejects_unknown_override_path(self):
+        from build_artwork_manifest import build_manifest
+
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                build_manifest(Path(directory), {"missing.png": "portrait"})
+
 
 if __name__ == "__main__":
     unittest.main()
