@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import {
   selectArtworkLayout,
   type VisualProfile,
@@ -28,7 +27,7 @@ export function AdaptiveArtwork({
 }: AdaptiveArtworkProps) {
   const decision = selectArtworkLayout(profile);
   const regionClass = decision.textRegion === "external"
-    ? styles.external
+    ? ""
     : styles[`region-${decision.textRegion}`];
 
   return (
@@ -36,13 +35,12 @@ export function AdaptiveArtwork({
       className={[`adaptive-artwork`, styles.frame, className].filter(Boolean).join(" ")}
       data-layout={decision.layout}
       data-composition={profile.composition}
-      style={{ "--artwork-confidence": decision.confidence } as CSSProperties}
     >
       <div className={styles.imageField}>
         <img className={styles.image} src={src} alt={alt} />
         <span className={styles.image-wash} aria-hidden="true" />
         {decision.textRegion !== "external" && (
-          <figcaption className={[`adaptive-artwork-caption`, styles.caption, regionClass].join(" ")}>
+          <figcaption className={[`adaptive-artwork-caption`, styles.caption, regionClass].filter(Boolean).join(" ")}>
             {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
             <span className={styles.title}>{title}</span>
           </figcaption>
