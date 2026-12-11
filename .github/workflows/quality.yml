@@ -1,0 +1,37 @@
+name: Quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install artwork-analysis dependency
+        run: python -m pip install -r scripts/requirements.txt
+      - name: Test local artwork analysis
+        run: python -m unittest discover -s scripts -p 'test_*.py'
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
+      - name: Test artwork layout selector
+        run: npm run test:visual
+      - name: Type-check application
+        run: npm run typecheck
+      - name: Build application
+        run: npm run build
