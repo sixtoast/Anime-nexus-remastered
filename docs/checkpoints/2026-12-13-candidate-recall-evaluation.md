@@ -51,3 +51,8 @@ Run the dedicated library test workflow. The known application typecheck issue i
 - Dedicated library workflow: **104 tests passed, 0 failed**, across thirteen suites.
 - Quality workflow: artwork analysis and layout-selector tests passed. Type-check now reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx`; the additional backend retrieval type errors were corrected in this branch. Build was skipped after type-check failed.
 - No UI files changed.
+
+
+## Channel-stage audit extension
+
+The evaluator now distinguishes pre-quota channel recall, post-quota channel recall and final recall after global admission. It measures relevant items lost at the channel quota and global cap separately, and reports when a bounded channel scan may be incomplete. Channel overlap and exclusive contribution use pre-quota sets. See `docs/RETRIEVAL_CHANNEL_AUDIT.md`.
