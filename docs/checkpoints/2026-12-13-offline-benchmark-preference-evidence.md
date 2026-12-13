@@ -21,3 +21,8 @@ Allow benchmark query fixtures to exercise the preference-profile retrieval chan
 - Artwork analysis and layout-selector tests passed.
 - Application type-check remains blocked only by the pre-existing ArtworkResolution mismatch in untouched app/anime/[id]/page.tsx:83; build was skipped.
 - Vercel preview is blocked by the free daily deployment limit; no UI files changed and no deployment is required.
+
+## Merge result
+
+- PR #47 merged into `main` using squash commit `760e0dda13f95b12613a5f9afe642e44529bda15`.
+- The feature branch was reset to the merged `main` commit after merge, leaving no forward/behind drift.
