@@ -27,3 +27,10 @@ The AniList snapshot query now requests `startDate { year }` and fingerprints it
 ## Validation
 
 Pending CI. Tests use deterministic fixtures; no live AniList requests were run.
+
+## Validation result
+
+- PR #34: https://github.com/sixtoast/Anime-nexus-remustered/pull/34
+- Dedicated domain/library workflow: **140 tests passed, 0 failed**, across nineteen suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No live AniList requests were run and no UI files changed.
