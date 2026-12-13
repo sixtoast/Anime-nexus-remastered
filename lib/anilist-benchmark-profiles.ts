@@ -105,7 +105,8 @@ function buildFacts(item: AniListBenchmarkItem, snapshot: AniListBenchmarkSnapsh
   const genres = [...new Set(item.genres ?? [])];
   addFact(facts, item, snapshot, "genres", genres.join(" "));
   const safeTags = (item.tags ?? []).filter(tag =>
-    !tag.isAdult && !tag.isGeneralSpoiler && !tag.isMediaSpoiler && tag.name.trim().length > 0,
+    !tag.isAdult && !tag.isGeneralSpoiler && !tag.isMediaSpoiler &&
+    tag.rank >= 18 && tag.name.trim().length > 0,
   );
   addFact(facts, item, snapshot, "tags", [...new Set(safeTags.map(tag => tag.name))].join(" "));
   addFact(facts, item, snapshot, "format", item.format);
@@ -137,12 +138,19 @@ function buildFeatures(item: AniListBenchmarkItem, snapshot: AniListBenchmarkSna
   }
   for (const tag of item.tags ?? []) {
     if (tag.isAdult || tag.isGeneralSpoiler || tag.isMediaSpoiler) continue;
+    if (!Number.isFinite(tag.rank)) continue;
+    const relevance = Math.max(0, Math.min(100, tag.rank)) / 100;
     const mappings = TAG_FEATURES[normaliseLabel(tag.name)] ?? [];
     for (const mapping of mappings) {
+      const value: InterpretedFeatureValue = mapping.value?.kind === "scaled"
+        ? { ...mapping.value, value: mapping.value.value * relevance }
+        : mapping.value?.kind === "boolean"
+          ? { kind: "scaled", value: mapping.value.value ? relevance : 0, scale: "0-1" }
+          : { kind: "scaled", value: relevance, scale: "0-1" };
       features.push(createInterpretedFeatureEvidence({
         feature: mapping.feature,
         dimension: mapping.dimension,
-        value: mapping.value ?? { kind: "boolean", value: true },
+        value,
         confidence: mapping.confidence,
         coverage: mapping.coverage,
         source: "provider-tag",
