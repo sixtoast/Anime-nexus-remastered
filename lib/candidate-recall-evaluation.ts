@@ -115,7 +115,7 @@ function validateInput(input: CandidateRecallEvaluationInput): void {
           throw new TypeError("Channel candidate IDs must be unique within each stage");
         }
         const preQuota = new Set(channelSet.candidateIds);
-        if (channelSet.postQuotaCandidateIds.some(id => !preQuota.has(id))) {
+        if (channelSet.postQuotaCandidateIds.some((id: CanonicalAnimeId) => !preQuota.has(id))) {
           throw new TypeError("Post-quota candidates must be a subset of pre-quota candidates");
         }
       }
