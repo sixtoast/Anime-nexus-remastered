@@ -50,10 +50,13 @@ jobs:
       - name: Prepare authored benchmark suite
         id: prepare
         run: |
-          SNAPSHOT="data/benchmarks/catalogue-snapshots/anilist-$(date -u +%F).json"
+          SNAPSHOT="$(find data/benchmarks/catalogue-snapshots -maxdepth 1 -name 'anilist-*.json' -print -quit)"
+          if [ -z "$SNAPSHOT" ]; then echo "::error::Catalogue exporter produced no snapshot"; exit 1; fi
+          SNAPSHOT_DATE="$(basename "$SNAPSHOT" .json | sed 's/^anilist-//')"
+          RUN_FILE="data/benchmarks/queries/prepared/anime-nexus-query-suite-v1-$SNAPSHOT_DATE.json"
           npm run benchmark:run:prepare -- --suite data/benchmarks/query-suites/anime-nexus-v1.json --snapshot "$SNAPSHOT"
           echo "snapshot=$SNAPSHOT" >> "$GITHUB_OUTPUT"
-          echo "run_file=data/benchmarks/queries/prepared/anime-nexus-query-suite-v1-$(date -u +%F).json" >> "$GITHUB_OUTPUT"
+          echo "run_file=$RUN_FILE" >> "$GITHUB_OUTPUT"
 
       - name: Execute offline recommendation benchmark
         env:
