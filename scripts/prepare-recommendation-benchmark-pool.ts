@@ -48,7 +48,10 @@ async function main(): Promise<void> {
   }
   const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const inputPath = resolve(process.cwd(), process.argv[inputIndex + 1]);
-  const input = readInput(JSON.parse(await readFile(inputPath, "utf8")) as unknown);\n  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(input.query.queryId)) {\n    throw new TypeError("Query ID must be a safe 1-64 character path segment");\n  }
+  const input = readInput(JSON.parse(await readFile(inputPath, "utf8")) as unknown);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(input.query.queryId)) {
+    throw new TypeError("Query ID must be a safe 1-64 character path segment");
+  }
   const snapshotRoot = resolve(projectRoot, "data/benchmarks/catalogue-snapshots");
   const snapshotPath = resolve(projectRoot, input.catalogueSnapshotPath);
   if (!snapshotPath.startsWith(`${snapshotRoot}${sep}`)) {
