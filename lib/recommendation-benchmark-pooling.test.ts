@@ -32,7 +32,7 @@ describe("blind recommendation benchmark pooling", () => {
     const result = buildBlindRecommendationBenchmarkPool(input);
     assert.equal(result.pool.candidateEntityIds.length, 6);
     assert.equal(result.diagnostics.uniquePooledCandidateCount, 6);
-    assert.equal(result.diagnostics.randomControlCount, 2);
+    assert.equal(result.diagnostics.randomControlCount, 2);\n    assert.equal(result.diagnostics.randomSeed, input.randomSeed);
     assert.deepEqual(result.provenance.find(item => item.candidateEntityId === ids[1])?.sources,
       ["item-neighbour", "lexical"]);
     assert.equal(result.pool.blindReview, true);
