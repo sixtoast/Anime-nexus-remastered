@@ -11,7 +11,8 @@
     "benchmark:catalogue:anilist": "node --experimental-strip-types scripts/export-anilist-benchmark-snapshot.ts",
     "benchmark:pool:prepare": "node --experimental-strip-types scripts/prepare-recommendation-benchmark-pool.ts",
     "benchmark:annotations:compile": "node --experimental-strip-types scripts/compile-recommendation-benchmark-annotations.ts",
-    "benchmark:recall:evaluate": "node --experimental-strip-types scripts/evaluate-candidate-recall.ts"
+    "benchmark:recall:evaluate": "node --experimental-strip-types scripts/evaluate-candidate-recall.ts",
+    "benchmark:run:offline": "node --experimental-strip-types scripts/run-offline-recommendation-benchmark.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
