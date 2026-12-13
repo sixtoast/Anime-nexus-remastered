@@ -24,6 +24,8 @@ The local lexical index gives title the strongest weight, synopsis the next weig
 The builder uses a versioned, explicit mapping table rather than treating arbitrary provider tags as model features.
 
 - Genres map to broad positive feature observations at confidence 0.58–0.62 and coverage 0.35.
+- For mapped tags, AniList's relevance rank (0–100) becomes the scaled feature value; explicit pacing values are multiplied by that relevance factor. The mapping confidence remains separate.
+- Lexical tag facts use the conservative rank floor of 18; lower-ranked tags may remain as weak feature evidence but are not indexed as lexical tag facts.
 - Selected AniList trope tags map to narrower features at confidence 0.62–0.72 and coverage 0.38–0.42.
 - Only explicitly mapped labels produce features.
 - Spoiler-marked and adult tags are excluded from both features and lexical tag facts.
@@ -68,3 +70,5 @@ The builder validates the frozen snapshot first and validates every generated It
 | Friends to Lovers | relationship-progression | 0.72 | 0.40 |
 
 This table is a deterministic seed mapping, not a claim that provider tags measure the full intensity of a feature. The values are deliberately conservative and must be evaluated against human relevance judgements before being promoted to production defaults.
+
+AniList documents MediaTag.rank as the relevance ranking of a tag for the media, and separately exposes general-spoiler, media-spoiler and adult flags. The profile builder uses those fields only for relevance weighting and exclusion, not as a complete safety classification.
