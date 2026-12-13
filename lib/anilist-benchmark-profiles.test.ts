@@ -19,6 +19,9 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
       {id:13,name:"Adult Theme",category:"Theme",rank:60,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:true},
       {id:14,name:"Fast-Paced",category:"Technical",rank:55,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:15,name:"Rivalry",category:"Theme",rank:17,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:16,name:"Tragedy",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:17,name:"Iyashikei",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:18,name:"Rehabilitation",category:"Theme",rank:75,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
     ],
     relations:{edges:[{relationType:"SEQUEL",node:{id:3}}]},
     siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1,
@@ -51,6 +54,9 @@ describe("AniList benchmark profile builder",()=>{
     if (lowRankRivalry.value.kind === "scaled") assert.equal(lowRankRivalry.value.value,0.17);
     assert.ok(first.features.some(item=>item.feature==="character-focus"));
     assert.ok(first.features.some(item=>item.feature==="world-building"));
+    assert.ok(first.features.some(item=>item.feature==="melancholy"));
+    assert.ok(first.features.some(item=>item.feature==="warmth"));
+    assert.ok(first.features.some(item=>item.feature==="hope"));
     assert.ok(first.features.some(item=>item.feature==="pacing" && item.value.kind==="scaled" && Math.abs(item.value.value-0.44)<1e-9));
     assert.equal(first.features.some(item=>item.sourceRef.includes(":12:") || item.sourceRef.includes(":13:")),false);
     assert.equal(first.facts.some(item=>item.field==="popularity" || item.field==="averageScore"),false);
