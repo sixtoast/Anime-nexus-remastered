@@ -30,11 +30,18 @@ export interface RecallMetric {
 
 export interface ChannelRecallMetric extends RecallMetric {
   readonly channel: CandidateRetrievalChannel;
+  readonly preQuotaRetrievedRelevantCount: number;
+  readonly preQuotaRecall: number | null;
+  readonly postQuotaRetrievedRelevantCount: number;
+  readonly postQuotaRecall: number | null;
+  readonly quotaDroppedRelevantCount: number;
+  readonly globalCapDroppedRelevantCount: number;
   readonly exclusiveRelevantCount: number;
   readonly exclusiveRecall: number | null;
   readonly returnedCandidateCount: number;
   readonly quotaDroppedCount: number;
   readonly globalDroppedCount: number;
+  readonly sourceTruncatedQueryCount: number;
 }
 
 export interface CandidateRecallEvaluationReport {
@@ -121,6 +128,33 @@ function aggregateRecall(
   };
 }
 
+interface ChannelCandidateSets {
+  readonly preQuota: ReadonlySet<CanonicalAnimeId>;
+  readonly postQuota: ReadonlySet<CanonicalAnimeId>;
+  readonly sourceTruncated: boolean;
+}
+
+function channelCandidateSets(
+  retrieval: CandidateRetrievalResult,
+  channel: CandidateRetrievalChannel,
+): ChannelCandidateSets {
+  const retained = retrieval.channelCandidates?.find(item => item.channel === channel);
+  if (retained) {
+    return {
+      preQuota: new Set(retained.candidateIds),
+      postQuota: new Set(retained.postQuotaCandidateIds),
+      sourceTruncated: retained.sourceTruncated,
+    };
+  }
+  // Backward compatibility for archived retrieval results created before
+  // channel-level candidate sidecars were introduced.
+  const admitted = new Set(retrieval.candidates
+    .filter(candidate => candidate.contributions.some(item => item.channel === channel))
+    .map(candidate => candidate.canonicalId));
+  return { preQuota: admitted, postQuota: admitted, sourceTruncated: false };
+}
+
+
 /**
  * Evaluates candidate-set recall only. retrievalOrder is admission order, not a
  * relevance rank, so this function deliberately does not compute Recall@K/MRR.
@@ -136,6 +170,7 @@ export function evaluateCandidateRecall(
   const channelQuotaDropped = new Map<CandidateRetrievalChannel, number>();
   const channelGlobalDropped = new Map<CandidateRetrievalChannel, number>();
   const channelExclusiveRelevant = new Map<CandidateRetrievalChannel, number>();
+  const channelSourceTruncated = new Map<CandidateRetrievalChannel, number>();
   let allRelevantCount = 0;
 
   for (const channel of CHANNELS) {
@@ -143,6 +178,7 @@ export function evaluateCandidateRecall(
     channelQuotaDropped.set(channel, 0);
     channelGlobalDropped.set(channel, 0);
     channelExclusiveRelevant.set(channel, 0);
+    channelSourceTruncated.set(channel, 0);
   }
 
   for (const judgement of input.judgements) {
@@ -160,21 +196,33 @@ export function evaluateCandidateRecall(
     allRelevantCount += relevant.size;
     for (const candidate of judgement.retrieval.candidates) {
       retrievedUnion.add(candidate.canonicalId);
-      for (const contribution of candidate.contributions) {
+    }
+
+    const setsByChannel = new Map(CHANNELS.map(channel => [
+      channel,
+      channelCandidateSets(judgement.retrieval, channel),
+    ] as const));
+    for (const id of relevant) {
+      const contributingChannels = CHANNELS.filter(channel =>
+        setsByChannel.get(channel)!.preQuota.has(id),
+      );
+      if (contributingChannels.length === 1) {
+        const onlyChannel = contributingChannels[0];
+        channelExclusiveRelevant.set(
+          onlyChannel,
+          (channelExclusiveRelevant.get(onlyChannel) ?? 0) + 1,
+        );
       }
-      if (candidate.channelCount === 1 && relevant.has(candidate.canonicalId)) {
-        const onlyChannel = candidate.contributions[0]?.channel;
-        if (onlyChannel) {
-          channelExclusiveRelevant.set(
-            onlyChannel,
-            (channelExclusiveRelevant.get(onlyChannel) ?? 0) + 1,
-          );
-        }
+    }
+
+    for (const channel of CHANNELS) {
+      const sets = setsByChannel.get(channel)!;
+      channelReturned.set(channel, (channelReturned.get(channel) ?? 0) + sets.preQuota.size);
+      if (sets.sourceTruncated) {
+        channelSourceTruncated.set(channel, (channelSourceTruncated.get(channel) ?? 0) + 1);
       }
     }
     for (const diagnostic of judgement.retrieval.diagnostics.channels) {
-      channelReturned.set(diagnostic.channel,
-        (channelReturned.get(diagnostic.channel) ?? 0) + diagnostic.returnedCount);
       channelQuotaDropped.set(diagnostic.channel,
         (channelQuotaDropped.get(diagnostic.channel) ?? 0) + diagnostic.quotaDroppedCount);
       channelGlobalDropped.set(diagnostic.channel,
@@ -184,12 +232,27 @@ export function evaluateCandidateRecall(
 
   const byChannel: ChannelRecallMetric[] = CHANNELS.map((channel) => {
     let retrievedRelevantCount = 0;
+    let preQuotaRetrievedRelevantCount = 0;
+    let postQuotaRetrievedRelevantCount = 0;
+    let quotaDroppedRelevantCount = 0;
+    let globalCapDroppedRelevantCount = 0;
     for (const judgement of input.judgements) {
       const relevant = new Set(judgement.relevantCanonicalIds);
-      const candidates = new Set(judgement.retrieval.candidates
-        .filter((candidate) => candidate.contributions.some((item) => item.channel === channel))
-        .map((candidate) => candidate.canonicalId));
-      for (const id of relevant) if (candidates.has(id)) retrievedRelevantCount += 1;
+      const sets = channelCandidateSets(judgement.retrieval, channel);
+      const finalCandidates = new Set(judgement.retrieval.candidates
+        .filter(candidate => candidate.contributions.some(item => item.channel === channel))
+        .map(candidate => candidate.canonicalId));
+      for (const id of relevant) {
+        if (sets.preQuota.has(id)) preQuotaRetrievedRelevantCount += 1;
+        if (sets.postQuota.has(id)) postQuotaRetrievedRelevantCount += 1;
+        if (finalCandidates.has(id)) retrievedRelevantCount += 1;
+      }
+      quotaDroppedRelevantCount += Math.max(0,
+        [...sets.preQuota].filter(id => relevant.has(id) && !sets.postQuota.has(id)).length,
+      );
+      globalCapDroppedRelevantCount += Math.max(0,
+        [...sets.postQuota].filter(id => relevant.has(id) && !finalCandidates.has(id)).length,
+      );
     }
     const exclusiveRelevantCount = channelExclusiveRelevant.get(channel) ?? 0;
     return {
@@ -197,11 +260,18 @@ export function evaluateCandidateRecall(
       relevantCount: allRelevantCount,
       retrievedRelevantCount,
       recall: ratio(retrievedRelevantCount, allRelevantCount),
+      preQuotaRetrievedRelevantCount,
+      preQuotaRecall: ratio(preQuotaRetrievedRelevantCount, allRelevantCount),
+      postQuotaRetrievedRelevantCount,
+      postQuotaRecall: ratio(postQuotaRetrievedRelevantCount, allRelevantCount),
+      quotaDroppedRelevantCount,
+      globalCapDroppedRelevantCount,
       exclusiveRelevantCount,
       exclusiveRecall: ratio(exclusiveRelevantCount, allRelevantCount),
       returnedCandidateCount: channelReturned.get(channel) ?? 0,
       quotaDroppedCount: channelQuotaDropped.get(channel) ?? 0,
       globalDroppedCount: channelGlobalDropped.get(channel) ?? 0,
+      sourceTruncatedQueryCount: channelSourceTruncated.get(channel) ?? 0,
     };
   });
 
@@ -213,12 +283,8 @@ export function evaluateCandidateRecall(
       let intersection = 0;
       let union = 0;
       for (const judgement of input.judgements) {
-        const a = new Set(judgement.retrieval.candidates
-          .filter((candidate) => candidate.contributions.some((item) => item.channel === left))
-          .map((candidate) => candidate.canonicalId));
-        const b = new Set(judgement.retrieval.candidates
-          .filter((candidate) => candidate.contributions.some((item) => item.channel === right))
-          .map((candidate) => candidate.canonicalId));
+        const a = channelCandidateSets(judgement.retrieval, left).preQuota;
+        const b = channelCandidateSets(judgement.retrieval, right).preQuota;
         intersection += [...a].filter((id) => b.has(id)).length;
         union += new Set([...a, ...b]).size;
       }
@@ -247,8 +313,9 @@ export function evaluateCandidateRecall(
     channelPairwiseJaccard,
     notes: [
       "Candidate recall is set-based; retrieval admission order is not a relevance rank.",
-      "Channel exclusive recall counts relevant items retrieved by exactly one channel.",
-      "Quota/global dropped counts are operational diagnostics, not measured lost-relevance counts.",
+      "Channel pre-quota recall measures each channel before its own quota; post-quota recall measures before the global cap; recall measures the final admitted contribution.",
+      "Quota-dropped and global-cap-dropped relevant counts are computed from retained channel candidate IDs. sourceTruncatedQueryCount warns when a bounded scan may have omitted further candidates.",
+      "Channel exclusive recall and pairwise Jaccard use pre-quota channel sets, accumulated independently within each query.",
       "Catalogue coverage is the union of retrieved IDs across this benchmark divided by the supplied frozen catalogue size.",
       "Results are only as trustworthy as the supplied human relevance judgements and frozen catalogue snapshot.",
     ],
