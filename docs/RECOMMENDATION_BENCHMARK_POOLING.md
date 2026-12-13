@@ -28,3 +28,15 @@ The same catalogue, per-source candidate sets, random-control count and seed pro
 ## Validation
 
 The test suite covers deduplication, multi-channel source attribution, deterministic sampling/order, invalid IDs, empty pools and control oversampling. The builder is offline and does not call external APIs.
+
+
+## Local packet preparation
+
+Run `npm run benchmark:pool:prepare -- --input <local-input.json>`. The input references a frozen snapshot under `data/benchmarks/catalogue-snapshots/`, a single query and candidate IDs grouped by source.
+
+The command writes:
+- `reviewer-pool.json`: shuffled titles and non-ranking catalogue details;
+- `annotation-template.json`: the validated empty rating structure;
+- `private/provenance-sidecar.json`: source mapping, random seed and diagnostics.
+
+The private sidecar is stored in its own subdirectory and must never be shared with reviewers. Generated nested annotation JSON is ignored by Git.
