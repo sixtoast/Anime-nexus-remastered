@@ -1,0 +1,88 @@
+name: Offline recommendation benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages_per_slice:
+        description: "AniList catalogue depth per slice (1–20 pages; 10 = up to 1,500 sampled records plus exact anchors)"
+        required: true
+        default: "10"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-recommendation-benchmark
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate catalogue depth
+        env:
+          PAGES_PER_SLICE: ${{ inputs.pages_per_slice }}
+        run: |
+          if ! [[ "$PAGES_PER_SLICE" =~ ^([1-9]|1[0-9]|20)$ ]]; then
+            echo "::error::pages_per_slice must be an integer from 1 to 20"
+            exit 1
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Export frozen AniList catalogue
+        env:
+          PAGES_PER_SLICE: ${{ inputs.pages_per_slice }}
+        run: |
+          npm run benchmark:catalogue:anilist -- --pages-per-slice="$PAGES_PER_SLICE" --include-ids=171018,20464,108465,21202,21355,108632,119661
+
+      - name: Prepare authored benchmark suite
+        id: prepare
+        run: |
+          SNAPSHOT="$(find data/benchmarks/catalogue-snapshots -maxdepth 1 -name 'anilist-*.json' -print -quit)"
+          if [ -z "$SNAPSHOT" ]; then echo "::error::Catalogue exporter produced no snapshot"; exit 1; fi
+          SNAPSHOT_DATE="$(basename "$SNAPSHOT" .json | sed 's/^anilist-//')"
+          RUN_FILE="data/benchmarks/queries/prepared/anime-nexus-query-suite-v1-$SNAPSHOT_DATE.json"
+          npm run benchmark:run:prepare -- --suite data/benchmarks/query-suites/anime-nexus-v1.json --snapshot "$SNAPSHOT"
+          echo "snapshot=$SNAPSHOT" >> "$GITHUB_OUTPUT"
+          echo "run_file=$RUN_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Execute offline recommendation benchmark
+        env:
+          RUN_FILE: ${{ steps.prepare.outputs.run_file }}
+        run: npm run benchmark:run:offline -- --input "$RUN_FILE"
+
+      - name: Assemble shareable reviewer artefacts
+        if: success()
+        env:
+          RUN_DATE: ${{ github.run_id }}
+          SNAPSHOT: ${{ steps.prepare.outputs.snapshot }}
+          RUN_FILE: ${{ steps.prepare.outputs.run_file }}
+        run: |
+          mkdir -p benchmark-artifact/reviewer-pools
+          cp "$SNAPSHOT" benchmark-artifact/
+          cp "$RUN_FILE" benchmark-artifact/
+          cp "data/benchmarks/retrieval-results/anime-nexus-query-suite-v1/manifest.json" benchmark-artifact/
+          find data/benchmarks/annotations/anime-nexus-query-suite-v1 -name reviewer-pool.json -exec cp --parents {} benchmark-artifact/reviewer-pools/ \;
+          printf 'Workflow run: %s\n' "$RUN_DATE" > benchmark-artifact/README.txt
+          printf '%s\n' 'Contains the frozen public catalogue, prepared synthetic query suite, aggregate run manifest and blinded reviewer pools.' 'Private retrieval scores, channel diagnostics and provenance sidecars are deliberately excluded.' >> benchmark-artifact/README.txt
+
+      - name: Upload benchmark and blinded reviewer pools
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anime-nexus-offline-benchmark-${{ github.run_id }}
+          path: benchmark-artifact/
+          if-no-files-found: error
+          retention-days: 7
