@@ -94,6 +94,9 @@ describe("offline recommendation benchmark runner",()=>{
     assert.throws(()=>runOfflineRecommendationBenchmark({
       ...base,queries:[{query:{...query,asOfDate:"2020-01-01"},request:{...request,anchorIds:[anchor]}}],
     }),/As-of date mismatch/);
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,queries:[{query,request:{...request,requestedAt:"2026-12-13T11:59:00.000Z"}}],
+    }),/Request time must fall between snapshot capture/);
   });
 
   it("requires preference profile and aggregate snapshots together",()=>{
