@@ -34,9 +34,8 @@ export interface RecommendationRetrievalEligibilityResult {
     readonly needsEvidenceCandidateCount: number;
     readonly exclusionReasonCounts: Readonly<Record<string, number>>;
     readonly unknownEvidenceReasonCounts: Readonly<Record<string, number>>;
-  };
+    readonly metadataHydration: ReturnType<typeof hydrateCandidateEligibilityMetadata>["diagnostics"];
 }
-};
 
 /**
  * Shared backend stage: multi-channel retrieval followed by hard eligibility.
