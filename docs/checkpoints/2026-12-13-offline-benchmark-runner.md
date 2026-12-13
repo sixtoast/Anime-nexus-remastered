@@ -25,4 +25,10 @@ Deterministic local benchmark execution from a frozen AniList snapshot. Backend 
 
 ## Validation
 
-Pending CI. Tests cover deterministic output, baseline selection, anchor exclusion, task/date/anchor mismatch and preference input pairing.
+- PR #45: https://github.com/sixtoast/Anime-nexus-remustered/pull/45
+- Dedicated domain/library workflow: **177 tests passed, 0 failed**, across 27 suites.
+- Artwork analysis and layout-selector tests passed.
+- Application type-check remains blocked only by the pre-existing ArtworkResolution mismatch in untouched app/anime/[id]/page.tsx:83; build was skipped.
+- Vercel preview is blocked by the free daily deployment limit; no UI files changed and no deployment is required.
+- Tests use an in-memory frozen snapshot. No live AniList snapshot export or real reviewer-packet run was performed in this session.
+- Tests cover deterministic output, baseline selection, anchor exclusion, task/date/anchor mismatch and preference input pairing.
