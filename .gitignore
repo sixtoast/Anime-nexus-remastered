@@ -8,3 +8,6 @@ dist
 .vercel
 .DS_Store
 *.tsbuildinfo
+
+# Generated, immutable benchmark catalogue snapshots (local only)
+data/benchmarks/catalogue-snapshots/*.json
