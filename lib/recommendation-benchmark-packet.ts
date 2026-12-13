@@ -92,9 +92,17 @@ export function createRecommendationBenchmarkReviewPacket(
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(input.benchmarkId)) {
     throw new TypeError("Benchmark ID must be a safe 1-64 character identifier");
   }
+  const anchorIds = new Set(input.query.anchorEntityIds);
+  for (const [source, candidateIds] of Object.entries(input.candidatesBySource)) {
+    if (candidateIds?.some(id => anchorIds.has(id))) {
+      throw new TypeError(`Candidate source ${source} must not include a query anchor`);
+    }
+  }
   const poolBuild = buildBlindRecommendationBenchmarkPool({
     queryId: input.query.queryId,
-    catalogueEntityIds: input.snapshot.items.map(item => item.benchmarkEntityId),
+    catalogueEntityIds: input.snapshot.items
+      .map(item => item.benchmarkEntityId)
+      .filter(id => !anchorIds.has(id)),
     candidatesBySource: input.candidatesBySource,
     randomControlCount: input.randomControlCount,
     randomSeed: input.randomSeed,
