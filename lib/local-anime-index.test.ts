@@ -81,7 +81,7 @@ describe("provider-neutral local anime index", () => {
     assert.equal(posting.value, 0.75);
     assert.ok(Math.abs(posting.confidence - 0.85) < 1e-9);
     assert.equal(posting.coverage, 0.9);
-    assert.equal(posting.disagreement, 0.05);
+    assert.ok(Math.abs(posting.disagreement - 0.05) < 1e-9);
     assert.deepEqual(posting.sourceRefs, ["annotation:romance", "provider:tag:romance"]);
     assert.equal(index.diagnostics.postingCount, 1);
     assert.equal(index.diagnostics.multiSourceFeatureCount, 1);
