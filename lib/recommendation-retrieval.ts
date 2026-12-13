@@ -62,6 +62,7 @@ export interface CandidateRetrievalChannelDiagnostic {
   /** Observed candidates beyond the channel quota; a lower bound if sourceTruncated. */
   readonly quotaDroppedCount: number;
   readonly globalDroppedCount: number;
+  readonly anchorExcludedCount: number;
   /** True when the channel hit its bounded local scan limit; more candidates may exist. */
   readonly sourceTruncated: boolean;
 }
@@ -102,6 +103,7 @@ interface ChannelBatch {
   readonly rawCandidates: readonly RawCandidate[];
   readonly candidates: readonly RawCandidate[];
   readonly quotaDroppedCount: number;
+  readonly anchorExcludedCount: number;
   readonly sourceTruncated: boolean;
 }
 
@@ -149,12 +151,15 @@ function makeBatch(
   rawCandidates: readonly RawCandidate[],
   quota: number,
   sourceTruncated: boolean,
+  excludedAnchors: ReadonlySet<CanonicalAnimeId>,
 ): ChannelBatch {
+  const eligibleCandidates = rawCandidates.filter(candidate => !excludedAnchors.has(candidate.canonicalId));
   return {
     channel,
-    rawCandidates,
-    candidates: rawCandidates.slice(0, quota),
-    quotaDroppedCount: Math.max(0, rawCandidates.length - quota),
+    rawCandidates: eligibleCandidates,
+    candidates: eligibleCandidates.slice(0, quota),
+    quotaDroppedCount: Math.max(0, eligibleCandidates.length - quota),
+    anchorExcludedCount: rawCandidates.length - eligibleCandidates.length,
     sourceTruncated,
   };
 }
@@ -188,6 +193,7 @@ export function retrieveRecommendationCandidates(input: {
   const quota = (channel: CandidateRetrievalChannel) => policy.channelQuotas[channel];
   const includePersonalTaste = request.task !== "franchise_next";
   const anchors = request.anchorIds ?? [];
+  const excludedAnchors = new Set(anchors);
 
   if (includePersonalTaste && input.preferences && input.aggregates && quota("preference-profile") > 0) {
     const limit = PREFERENCE_CHANNEL_SCAN_LIMIT;
@@ -202,6 +208,7 @@ export function retrieveRecommendationCandidates(input: {
       result.hits.map(preferenceCandidate),
       quota("preference-profile"),
       result.diagnostics.truncated,
+      excludedAnchors,
     ));
   } else if (includePersonalTaste && request.featureTargets?.length &&
       quota("explicit-feature-target") > 0) {
@@ -212,6 +219,7 @@ export function retrieveRecommendationCandidates(input: {
       hits.map((hit) => scoredCandidate("explicit-feature-target", hit)),
       quota("explicit-feature-target"),
       hits.length === INDEX_CHANNEL_SCAN_LIMIT,
+      excludedAnchors,
     ));
   }
 
@@ -308,6 +316,7 @@ export function retrieveRecommendationCandidates(input: {
     ).length,
     quotaDroppedCount: batch.quotaDroppedCount,
     globalDroppedCount: globalDropped.get(batch.channel) ?? 0,
+    anchorExcludedCount: batch.anchorExcludedCount,
     sourceTruncated: batch.sourceTruncated,
   }));
 
