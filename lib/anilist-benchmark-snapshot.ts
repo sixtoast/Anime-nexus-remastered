@@ -8,10 +8,10 @@ export const ANILIST_BENCHMARK_DOCUMENTATION = [
   "https://docs.anilist.co/guide/rate-limiting",
 ] as const;
 export const ANILIST_BENCHMARK_QUERY = `
-query AnimeNexusBenchmarkCatalogue($page: Int!, $perPage: Int!, $sort: [MediaSort!]!) {
+query AnimeNexusBenchmarkCatalogue($page: Int!, $perPage: Int!, $sort: [MediaSort!]!, $ids: [Int]) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { currentPage hasNextPage }
-    media(type: ANIME, isAdult: false, sort: $sort) {
+    media(type: ANIME, isAdult: false, id_in: $ids, sort: $sort) {
       id idMal title { userPreferred english romaji native }
       format status season seasonYear startDate { year } episodes duration genres
       averageScore popularity favourites isAdult
