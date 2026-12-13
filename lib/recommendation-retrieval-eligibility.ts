@@ -35,6 +35,8 @@ export interface RecommendationRetrievalEligibilityResult {
     readonly exclusionReasonCounts: Readonly<Record<string, number>>;
     readonly unknownEvidenceReasonCounts: Readonly<Record<string, number>>;
     readonly metadataHydration: ReturnType<typeof hydrateCandidateEligibilityMetadata>["diagnostics"];
+  };
+}
 }
 
 /**
