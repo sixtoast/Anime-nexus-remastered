@@ -1,19 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { createCanonicalAnimeId } from "./domain/anime-identity.ts";
 import { evaluateRecommendationBenchmarkAgreement } from "./recommendation-benchmark-agreement.ts";
 
-const pools=[{queryId:"q1",candidateEntityIds:["a","b","c","d"],blindReview:true as const}];
+const [a,b,c,d]=["01JREVAL1001","01JREVAL1002","01JREVAL1003","01JREVAL1004"].map(createCanonicalAnimeId);
+const pools=[{queryId:"q1",candidateEntityIds:[a,b,c,d],blindReview:true as const}];
 const base={
   queryId:"q1",
   reviewedAt:"2026-12-13T12:00:00.000Z",
   reasonCodes:["premise-fit" as const],
 };
 const ratings=[
-  {...base,candidateEntityId:"a",reviewerId:"reviewer-a",score:3 as const,constraintFit:"pass" as const},
+  {...base,candidateEntityId:a,reviewerId:"reviewer-a",score:3 as const,constraintFit:"pass" as const},
   {...base,candidateEntityId:"a",reviewerId:"reviewer-b",score:2 as const,constraintFit:"pass" as const},
-  {...base,candidateEntityId:"b",reviewerId:"reviewer-a",score:0 as const,constraintFit:"fail" as const},
+  {...base,candidateEntityId:b,reviewerId:"reviewer-a",score:0 as const,constraintFit:"fail" as const},
   {...base,candidateEntityId:"b",reviewerId:"reviewer-b",score:0 as const,constraintFit:"fail" as const},
-  {...base,candidateEntityId:"c",reviewerId:"reviewer-a",score:2 as const,constraintFit:"unknown" as const},
+  {...base,candidateEntityId:c,reviewerId:"reviewer-a",score:2 as const,constraintFit:"unknown" as const},
 ];
 describe("recommendation benchmark reviewer agreement",()=>{
   it("reports coverage and independent ordinal/nominal agreement",()=>{
@@ -27,7 +29,7 @@ describe("recommendation benchmark reviewer agreement",()=>{
     assert.equal(report.unreviewedCandidateCount,1);
     assert.equal(report.score.exactAgreementRate,0.5);
     assert.equal(report.constraintFit.exactAgreementRate,1);
-    assert.equal(report.constraintFit.cohensKappa,null);
+    assert.equal(report.constraintFit.cohensKappa,1);
   });
   it("returns null metrics when no candidate has two ratings",()=>{
     const report=evaluateRecommendationBenchmarkAgreement({
