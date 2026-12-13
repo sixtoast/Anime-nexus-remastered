@@ -103,6 +103,23 @@ function validateInput(input: CandidateRecallEvaluationInput): void {
     if (judgement.relevantCanonicalIds.length > input.catalogueItemCount) {
       throw new RangeError(`Relevant labels exceed catalogue size for query ${judgement.queryId}`);
     }
+    if (judgement.retrieval.channelCandidates) {
+      const seenChannels = new Set<CandidateRetrievalChannel>();
+      for (const channelSet of judgement.retrieval.channelCandidates) {
+        if (!CHANNELS.includes(channelSet.channel) || seenChannels.has(channelSet.channel)) {
+          throw new TypeError("Channel candidate sets must use unique known channels");
+        }
+        seenChannels.add(channelSet.channel);
+        if (new Set(channelSet.candidateIds).size !== channelSet.candidateIds.length ||
+            new Set(channelSet.postQuotaCandidateIds).size !== channelSet.postQuotaCandidateIds.length) {
+          throw new TypeError("Channel candidate IDs must be unique within each stage");
+        }
+        const preQuota = new Set(channelSet.candidateIds);
+        if (channelSet.postQuotaCandidateIds.some(id => !preQuota.has(id))) {
+          throw new TypeError("Post-quota candidates must be a subset of pre-quota candidates");
+        }
+      }
+    }
   }
   const cutoffs = input.cutoffs ?? [];
   if (cutoffs.length > 0) {
@@ -151,7 +168,11 @@ function channelCandidateSets(
   const admitted = new Set(retrieval.candidates
     .filter(candidate => candidate.contributions.some(item => item.channel === channel))
     .map(candidate => candidate.canonicalId));
-  return { preQuota: admitted, postQuota: admitted, sourceTruncated: false };
+  return {
+    preQuota: admitted,
+    postQuota: admitted,
+    sourceTruncated: retrieval.diagnostics.channels.find(item => item.channel === channel)?.sourceTruncated ?? false,
+  };
 }
 
 
@@ -217,7 +238,11 @@ export function evaluateCandidateRecall(
 
     for (const channel of CHANNELS) {
       const sets = setsByChannel.get(channel)!;
-      channelReturned.set(channel, (channelReturned.get(channel) ?? 0) + sets.preQuota.size);
+      const diagnostic = judgement.retrieval.diagnostics.channels.find(item => item.channel === channel);
+      const returnedCount = judgement.retrieval.channelCandidates
+        ? sets.preQuota.size
+        : diagnostic?.returnedCount ?? sets.preQuota.size;
+      channelReturned.set(channel, (channelReturned.get(channel) ?? 0) + returnedCount);
       if (sets.sourceTruncated) {
         channelSourceTruncated.set(channel, (channelSourceTruncated.get(channel) ?? 0) + 1);
       }
