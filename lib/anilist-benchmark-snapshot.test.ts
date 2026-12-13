@@ -37,6 +37,16 @@ describe("AniList benchmark catalogue snapshots", () => {
       {id:"same",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
       {id:"same",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]}]}),/unique and non-empty/);
   });
+
+  it("detects edits to frozen provider facts after the snapshot ID is assigned", () => {
+    const value = snapshot();
+    const corrupted = {
+      ...value,
+      items: [{ ...value.items[0], averageScore: 99 }],
+    } as typeof value;
+    assert.throws(() => validateAniListBenchmarkSnapshot(corrupted), /Snapshot ID does not match/);
+  });
+
   it("rejects inconsistent snapshot identity", () => {
     const value=snapshot(); const corrupted={...value,items:[{...value.items[0],benchmarkEntityId:createBenchmarkEntityId(99)}]} as typeof value;
     assert.throws(()=>validateAniListBenchmarkSnapshot(corrupted),/does not match/);
