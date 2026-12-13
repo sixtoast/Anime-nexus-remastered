@@ -10,7 +10,7 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
     id, idMal:null,
     title:{userPreferred:`Title ${id}`,english:`Title ${id}`,romaji:`Title ${id}`,native:null},
     format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},
-    episodes:12,duration:24,genres:["Action","Fantasy","Sci-Fi"],
+    episodes:12,duration:24,genres:["Action","Sci-Fi"],
     averageScore:80,popularity:1000,favourites:50,isAdult:false,
     tags:[
       {id:10,name:"Found Family",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
