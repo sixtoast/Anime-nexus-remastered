@@ -45,6 +45,7 @@ export interface RecommendationBenchmarkPrivateSidecar {
     readonly sourceTruncated: boolean;
     readonly quotaDroppedCount: number;
     readonly globalDroppedCount: number;
+    readonly anchorExcludedCount: number;
   }[];
   readonly diagnostics: {
     readonly catalogueSize: number;
@@ -187,6 +188,7 @@ export function createRecommendationBenchmarkReviewPacketFromRetrieval(
         sourceTruncated: channel.sourceTruncated,
         quotaDroppedCount: diagnostic?.quotaDroppedCount ?? Math.max(0, channel.candidateIds.length - channel.postQuotaCandidateIds.length),
         globalDroppedCount: diagnostic?.globalDroppedCount ?? 0,
+        anchorExcludedCount: diagnostic?.anchorExcludedCount ?? 0,
       });
     }
   } else {
@@ -207,6 +209,7 @@ export function createRecommendationBenchmarkReviewPacketFromRetrieval(
         sourceTruncated: input.retrieval.diagnostics.channels.find(item => item.channel === channel)?.sourceTruncated ?? false,
         quotaDroppedCount: input.retrieval.diagnostics.channels.find(item => item.channel === channel)?.quotaDroppedCount ?? 0,
         globalDroppedCount: input.retrieval.diagnostics.channels.find(item => item.channel === channel)?.globalDroppedCount ?? 0,
+        anchorExcludedCount: input.retrieval.diagnostics.channels.find(item => item.channel === channel)?.anchorExcludedCount ?? 0,
       });
     }
   }
