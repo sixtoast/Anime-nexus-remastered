@@ -17,7 +17,7 @@ Each `CandidateRetrievalResult` includes a private `channelCandidates` sidecar:
 - `postQuotaCandidateIds`: IDs retained by that channel quota;
 - `sourceTruncated`: the channel reached its bounded scan limit, so additional candidates may exist.
 
-IDs are sorted in the sidecar. Retrieval rank and score are not exposed there. The final `candidates` list remains the production admission result.
+IDs are sorted in the sidecar. Retrieval rank and score are not exposed there. The final `candidates` list remains the production admission result. Query anchors are excluded from every channel before quota application; the number excluded is reported separately.
 
 Current bounded scans:
 - local feature, neighbour, lexical and relationship channels: 500;
@@ -35,13 +35,14 @@ Candidate recall reports:
 - relevant candidates lost to the global cap;
 - channel-exclusive relevant contribution measured before quotas;
 - pre-quota pairwise channel Jaccard overlap;
-- bounded-scan warnings.
+- bounded-scan warnings;
+- anchor-exclusion counts.
 
 Overall recall remains based on the final admitted candidate set. No Recall@K or MRR is inferred from retrieval admission order.
 
 ## Blinded benchmark integration
 
-`createRecommendationBenchmarkReviewPacketFromRetrieval` maps the pre-quota candidate sets into the existing blind pool builder, adds optional baseline-popular/editorial controls and reproducible random controls, and keeps retrieval audit details in the private sidecar. The reviewer-facing packet continues to omit source, rank, score, popularity and provenance.
+`createRecommendationBenchmarkReviewPacketFromRetrieval` maps the pre-quota candidate sets into the existing blind pool builder, adds optional baseline-popular/editorial controls and reproducible random controls, and keeps retrieval audit details in the private sidecar. The reviewer-facing packet continues to omit source, rank, score, popularity, catalogue links and provenance. Query anchors are excluded from candidate pools and random controls.
 
 All candidates are checked against the exact frozen catalogue snapshot by the existing pool builder. Human labels remain separate from retrieval evidence.
 
