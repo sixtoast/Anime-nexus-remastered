@@ -1,4 +1,4 @@
-import { readFile, mkdir, writeFile, realpath } from "node:fs/promises";
+import { access, readFile, mkdir, writeFile, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { AniListBenchmarkSnapshot } from "../lib/anilist-benchmark-snapshot.ts";
 import {
@@ -22,6 +22,14 @@ function assertWithin(root:string,candidate:string,label:string):void {
   const rel=relative(root,candidate);
   if (!rel || rel.startsWith("..") || isAbsolute(rel)) {
     throw new TypeError(`${label} must remain inside the approved directory`);
+  }
+}
+
+async function pathExists(path:string):Promise<boolean> {
+  try { await access(path); return true; }
+  catch (error) {
+    if (typeof error==="object" && error!==null && "code" in error && error.code==="ENOENT") return false;
+    throw error;
   }
 }
 
@@ -59,6 +67,9 @@ async function main():Promise<void> {
   const annotationsRunDir=resolve(annotationsBase,input.benchmarkId);
   assertWithin(retrievalBase,retrievalRunDir,"retrieval output");
   assertWithin(annotationsBase,annotationsRunDir,"annotation output");
+  if (await pathExists(retrievalRunDir) || await pathExists(annotationsRunDir)) {
+    throw new Error("Benchmark output already exists; refusing to overwrite an earlier run");
+  }
   await mkdir(retrievalRunDir,{mode:0o700});
   await mkdir(annotationsRunDir,{mode:0o700});
 
