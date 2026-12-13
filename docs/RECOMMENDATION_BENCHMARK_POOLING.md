@@ -1,0 +1,30 @@
+# Blinded recommendation benchmark candidate pooling — 2026-12-13
+
+## Purpose
+
+This utility builds the reviewer-facing candidate set and a separate source-provenance sidecar. Reviewers must not see which retrieval channel produced a candidate, its retrieval order, or its internal score.
+
+## Pool construction
+
+For each benchmark query, supply candidate IDs from every retrieval channel being compared, plus optional baseline-popular and editorial-control candidates. The builder:
+- validates all IDs against the same frozen catalogue;
+- rejects duplicate IDs within an individual source list;
+- unions candidates across sources;
+- records every source contribution in a separate sidecar;
+- adds a reproducible random sample from catalogue items not already pooled;
+- deterministically shuffles the reviewer-facing candidate order using a seed;
+- refuses to silently truncate candidates or oversample controls.
+
+The random sample is a control, not a claim that the sample is representative. The pool remains a judged subset; it is not exhaustive ground truth for all anime.
+
+## Files and privacy
+
+The returned `pool` contains only query ID, candidate IDs and `blindReview: true`. Keep the separate provenance/diagnostics sidecar (including the random seed) with restricted benchmark records; never send it to reviewers. The `provenance` sidecar must be stored separately with restricted access and must never be sent to reviewers. The repository ignores local annotation JSON under `data/benchmarks/annotations/`; do not commit reviewer notes or personal data.
+
+## Determinism
+
+The same catalogue, per-source candidate sets, random-control count and seed produce the same pool, ordering and provenance. Change the seed only when intentionally creating a distinct sampling run.
+
+## Validation
+
+The test suite covers deduplication, multi-channel source attribution, deterministic sampling/order, invalid IDs, empty pools and control oversampling. The builder is offline and does not call external APIs.
