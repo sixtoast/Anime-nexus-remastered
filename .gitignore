@@ -16,3 +16,6 @@ data/benchmarks/catalogue-snapshots/*.json
 data/benchmarks/annotations/*.json
 
 data/benchmarks/annotations/**/*.json
+
+# Private offline retrieval outputs (scores, channel diagnostics and provenance)
+data/benchmarks/retrieval-results/**/*.json
