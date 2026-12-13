@@ -72,7 +72,6 @@ type IndexedFeature = FeatureObservationSummary;
 export interface IndexedFeaturePosting {
   readonly canonicalId: CanonicalAnimeId;
   readonly value: number;
-  readonly value: number;
   readonly confidence: number;
   readonly coverage: number;
   readonly disagreement: number;
@@ -264,7 +263,7 @@ export class LocalAnimeIndex {
       this.acceptedFeatureObservationCount += indexedFeatures.acceptedObservationCount;
       this.multiSourceFeatureCount += indexedFeatures.multiSourceFeatureCount;
       this.deduplicatedObservationCount += indexedFeatures.deduplicatedObservationCount;
-      for (const feature of indexedFeatures.keys()) {
+      for (const feature of indexedFeatures.features.keys()) {
         const posting = this.featurePostings.get(feature) ?? new Set<CanonicalAnimeId>();
         posting.add(profile.canonicalId);
         this.featurePostings.set(feature, posting);
