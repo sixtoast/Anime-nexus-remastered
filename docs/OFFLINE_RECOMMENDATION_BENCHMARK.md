@@ -47,3 +47,45 @@ The snapshot must already exist in the approved snapshot directory. The runner d
 ## Boundaries
 
 No external calls, model inference, UI changes, production IDs or production profile writes. Benchmark IDs stay in the benchmark namespace. The runner prepares evidence for human review; it does not generate relevance labels or tune ranking weights automatically.
+
+## Example run-file shape
+
+Replace the snapshot path, benchmark IDs, dates and query details with values from the frozen snapshot. The query metadata anchors and request anchors must be identical.
+
+```json
+{
+  "schemaVersion": 1,
+  "benchmarkId": "anime-nexus-offline-v1",
+  "createdAt": "2026-12-13T12:30:00.000Z",
+  "snapshotPath": "data/benchmarks/catalogue-snapshots/anilist-snapshot.json",
+  "randomSeed": "anime-nexus-benchmark-v1",
+  "randomControlCount": 10,
+  "baselinePopularCount": 20,
+  "queries": [
+    {
+      "query": {
+        "queryId": "romance-action-v1",
+        "task": "similar_to_title",
+        "intentText": "Find a romantic series with a contrasting action-adventure feel.",
+        "asOfDate": "2026-12-13",
+        "anchorEntityIds": ["bench-anilist-REPLACE_WITH_REAL_ID"],
+        "sliceLabels": ["romance", "action-romance"]
+      },
+      "request": {
+        "task": "similar_to_title",
+        "anchorIds": ["bench-anilist-REPLACE_WITH_REAL_ID"],
+        "featureTargets": [
+          { "feature": "romance", "direction": "prefer", "importance": "strong" }
+        ],
+        "limit": 20,
+        "requestId": "romance-action-v1",
+        "requestedAt": "2026-12-13T12:00:00.000Z"
+      },
+      "lexicalTerms": ["romance", "action", "adventure"],
+      "editorialControlIds": []
+    }
+  ]
+}
+```
+
+The placeholder ID is illustrative only. Use the actual benchmarkEntityId from the snapshot. Optional preferences and aggregates may be included together on a query fixture when testing the preference-profile channel. The run-file's request time must be at or after snapshot capture and no later than createdAt.
