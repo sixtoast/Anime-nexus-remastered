@@ -31,7 +31,7 @@ The default export is bounded to 10 pages per slice, 50 records per page, and at
 - Adult records are queried out and then rejected unless `isAdult === false`; unknown is not treated as safe.
 - The export omits synopsis text, artwork URLs, trailers, user lists and personal data.
 - It retains provider IDs, title variants, basic catalogue facts, tags with spoiler/adult flags, relations, scores/popularity and source timestamps/URLs.
-- Each record keeps its provider identifier and AniList source URL. The snapshot stores its query hash, capture timestamp, selection slices and source documentation.
+- Each record keeps its provider identifier and AniList source URL. The snapshot stores its query hash, capture timestamp, selection slices and source documentation. Its stable snapshot ID fingerprints the full normalised item facts as well as the selection metadata, and validation detects content drift.
 - Benchmark entity IDs are deterministic hashes of AniList IDs in a benchmark-only namespace. They are not verified cross-provider mappings and do not imply AniList and MAL IDs are interchangeable.
 - Generated snapshot JSON stays local under `data/benchmarks/catalogue-snapshots/` and is excluded from Git. Do not publish raw snapshots without reviewing provider terms and attribution requirements.
 
