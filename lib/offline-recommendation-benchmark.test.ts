@@ -150,6 +150,63 @@ describe("offline recommendation benchmark runner",()=>{
     }),/must use benchmark IDs or provider IDs, not both/);
   });
 
+  it("builds the preference-profile channel from benchmark preference evidence",()=>{
+    const {snapshot,query,request}=fixture();
+    const result=runOfflineRecommendationBenchmark({
+      benchmarkId:"offline-preference-evidence-v1",
+      createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"preference-evidence-seed",
+      randomControlCount:0,
+      baselinePopularCount:0,
+      snapshot,
+      queries:[{
+        query,request,
+        preferenceEvidence:[{
+          itemProviderId:2,
+          feature:"romance",
+          event:"explicit-like",
+          direction:"positive",
+          evidenceClass:"explicit-positive",
+          strength:1,
+          confidence:0.9,
+          occurredAt:capturedAt,
+          sourceEventId:"synthetic-like-romance-2",
+        }],
+      }],
+    });
+    assert.ok(result.queries[0].retrieval.channelCandidates?.some(channel=>channel.channel==="preference-profile"));
+  });
+
+  it("rejects unknown or future-dated preference evidence",()=>{
+    const {snapshot,query,request}=fixture();
+    const base={
+      benchmarkId:"offline-preference-evidence-invalid-v1",
+      createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"preference-evidence-seed",
+      randomControlCount:0,
+      baselinePopularCount:0,
+      snapshot,
+    };
+    const evidence={
+      feature:"romance" as const,
+      event:"explicit-like" as const,
+      direction:"positive" as const,
+      evidenceClass:"explicit-positive" as const,
+      strength:1,
+      confidence:0.9,
+      occurredAt:capturedAt,
+      sourceEventId:"synthetic-like-invalid",
+    };
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,queries:[{query,request,preferenceEvidence:[{...evidence,itemProviderId:999}]}],
+    }),/absent from the frozen snapshot/);
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,queries:[{query,request,preferenceEvidence:[{
+        ...evidence,itemProviderId:2,occurredAt:"2026-12-13T12:01:00.000Z",
+      }]}],
+    }),/no later than the request/);
+  });
+
   it("requires preference profile and aggregate snapshots together",()=>{
     const {snapshot,query,request}=fixture();
     assert.throws(()=>runOfflineRecommendationBenchmark({
