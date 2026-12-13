@@ -16,7 +16,13 @@ export interface RecommendationBenchmarkCandidatePool {
   readonly queryId: string; readonly candidateEntityIds: readonly CanonicalAnimeId[];
   readonly blindReview: true;
 }
-export interface RecommendationBenchmarkPoolProvenance {\n  readonly queryId: string; readonly candidateEntityId: CanonicalAnimeId;\n  readonly sources: readonly BenchmarkPoolingSource[];\n}\n\nexport interface BenchmarkCandidateRating {
+export interface RecommendationBenchmarkPoolProvenance {
+  readonly queryId: string;
+  readonly candidateEntityId: CanonicalAnimeId;
+  readonly sources: readonly BenchmarkPoolingSource[];
+}
+
+export interface BenchmarkCandidateRating {
   readonly queryId: string; readonly candidateEntityId: CanonicalAnimeId; readonly reviewerId: string;
   readonly score: BenchmarkRelevanceScore; readonly constraintFit: BenchmarkConstraintFit;
   readonly reasonCodes: readonly BenchmarkRelevanceReasonCode[]; readonly reviewedAt: string; readonly rationale?: string;
