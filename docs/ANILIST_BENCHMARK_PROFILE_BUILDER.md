@@ -68,7 +68,12 @@ The builder validates the frozen snapshot first and validates every generated It
 | Slow Life / Fast-Paced | pacing | 0.62 | 0.38 |
 | Romantic Subtext | chemistry | 0.64 | 0.38 |
 | Friends to Lovers | relationship-progression | 0.72 | 0.40 |
+| Tragedy | melancholy | 0.68 | 0.40 |
+| Iyashikei | warmth | 0.68 | 0.42 |
+| Rehabilitation | hope | 0.62 | 0.38 |
 
 This table is a deterministic seed mapping, not a claim that provider tags measure the full intensity of a feature. The values are deliberately conservative and must be evaluated against human relevance judgements before being promoted to production defaults.
 
 AniList documents MediaTag.rank as the relevance ranking of a tag for the media, and separately exposes general-spoiler, media-spoiler and adult flags. The profile builder uses those fields only for relevance weighting and exclusion, not as a complete safety classification.
+
+Mood mappings use explicit AniList tags rather than inferring emotional tone from plot descriptions. The selected tags are still partial signals; no tag is treated as a complete mood classification.
