@@ -30,3 +30,10 @@ This is a strict hydration contract, not yet a live AniList/Jikan/Kitsu metadata
 ## Validation
 
 Pending CI.
+
+## Validation result
+
+- PR #32: https://github.com/sixtoast/Anime-nexus-remustered/pull/32
+- Dedicated domain/library workflow: **135 tests passed, 0 failed**, across eighteen suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No live provider data was used and no UI files changed.
