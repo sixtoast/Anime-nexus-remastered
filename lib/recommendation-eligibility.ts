@@ -169,6 +169,11 @@ export function filterRecommendationCandidates(input: {
 }): RecommendationEligibilityResult {
   if (!validTime(input.now)) throw new TypeError("Eligibility evaluation requires a valid current timestamp");
   validateConstraints(input.request.hardConstraints);
+  for (const item of input.userState.deferred) {
+    if (!validTime(item.deferredUntil)) throw new TypeError("Deferred titles require a valid deferredUntil timestamp");
+  }
+  const deferredIds = input.userState.deferred.map(item => item.canonicalId);
+  if (new Set(deferredIds).size !== deferredIds.length) throw new TypeError("Deferred title IDs must be unique");
   const seen = new Set<string>();
   const decisions: CandidateEligibilityDecision[] = [];
   const eligible: CandidateEligibilityRecord[] = [];
@@ -180,7 +185,13 @@ export function filterRecommendationCandidates(input: {
     const state = stateReasons(candidate.canonicalId, input.userState, input.now);
     const hard = evaluateHardConstraints(candidate.facts, input.request.hardConstraints, input.now);
     const reasons = [...state, ...hard];
-    const outcome = state.length || hard.some(reason => reason !== "catalogue-fact-unknown")
+    const unknownReasons = new Set<EligibilityReasonCode>([
+      "format-unknown", "episode-count-unknown", "runtime-unknown", "release-year-unknown",
+      "audio-language-unknown", "dub-status-unknown", "content-tags-unknown", "availability-not-verified",
+    ]);
+    const outcome = state.length || hard.some(reason => !unknownReasons.has(reason))
+      ? "excluded"
+      : hard.length ? "needs-evidence" : "eligible";
       ? "excluded"
       : hard.length ? "needs-evidence" : "eligible";
     const decision = { canonicalId: candidate.canonicalId, outcome, reasons } satisfies CandidateEligibilityDecision;
