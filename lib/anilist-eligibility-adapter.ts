@@ -12,10 +12,10 @@ function mapItem(item:AniListBenchmarkItem,snapshot:AniListBenchmarkSnapshot,asO
 const freshness=asOfTimestamp===snapshot.capturedAt?"current":Date.parse(asOfTimestamp)<Date.parse(snapshot.capturedAt)?"unknown":"stale";
 const format=item.format!==null&&FORMATS.has(item.format)?item.format as AnimeFormat:null;
 const episodes=item.episodes!==null&&Number.isInteger(item.episodes)&&item.episodes>0?item.episodes:null;
-const episodeDurationMinutes=item.episodeDurationMinutes!==null&&Number.isFinite(item.episodeDurationMinutes)&&item.episodeDurationMinutes>0?item.episodeDurationMinutes:null;
-const totalRuntimeMinutes=format==="MOVIE"?episodeDurationMinutes:null;
+const episodeDurationMinutes=format!=="MOVIE"&&item.episodeDurationMinutes!==null&&Number.isFinite(item.episodeDurationMinutes)&&item.episodeDurationMinutes>0?item.episodeDurationMinutes:null;
+const totalRuntimeMinutes=null;
 const releaseYear=item.releaseYear!==null&&Number.isInteger(item.releaseYear)&&item.releaseYear>=1900?item.releaseYear:null;
-const contentTags=item.tags===null?null:item.tags.map(tag=>tag.name.trim()).filter(Boolean);
+const contentTags=null;
 const facts={
 format,episodes,episodeDurationMinutes,totalRuntimeMinutes,releaseYear,
 audioLanguages:null,hasDub:null,contentTags,availability:null,
