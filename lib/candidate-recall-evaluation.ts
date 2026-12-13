@@ -96,9 +96,6 @@ function validateInput(input: CandidateRecallEvaluationInput): void {
     if (judgement.relevantCanonicalIds.length > input.catalogueItemCount) {
       throw new RangeError(`Relevant labels exceed catalogue size for query ${judgement.queryId}`);
     }
-    if (judgement.retrieval.diagnostics.task !== judgement.retrieval.diagnostics.task) {
-      throw new TypeError("Invalid retrieval task");
-    }
   }
   const cutoffs = input.cutoffs ?? [];
   if (cutoffs.length > 0) {
