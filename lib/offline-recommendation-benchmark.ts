@@ -1,0 +1,196 @@
+import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
+import type {
+  RecommendationRequest,
+  UserPreferenceProfile,
+} from "./domain/recommendation.ts";
+import { buildAniListBenchmarkItemProfiles } from "./anilist-benchmark-profiles.ts";
+import type { AniListBenchmarkSnapshot } from "./anilist-benchmark-snapshot.ts";
+import {
+  createRecommendationBenchmarkReviewPacketFromRetrieval,
+  type CreateRecommendationBenchmarkPacketResult,
+} from "./recommendation-benchmark-packet.ts";
+import type { RecommendationBenchmarkQuery } from "./recommendation-benchmark-annotations.ts";
+import { LocalAnimeIndex } from "./local-anime-index.ts";
+import type { AggregatedPreferenceProfile } from "./recommendation-preferences.ts";
+import {
+  DEFAULT_CANDIDATE_RETRIEVAL_POLICY,
+  retrieveRecommendationCandidates,
+  type CandidateRetrievalPolicy,
+  type CandidateRetrievalResult,
+} from "./recommendation-retrieval.ts";
+
+export interface OfflineRecommendationBenchmarkQuery {
+  readonly query: RecommendationBenchmarkQuery;
+  readonly request: RecommendationRequest;
+  readonly lexicalTerms?: readonly string[];
+  readonly preferences?: UserPreferenceProfile;
+  readonly aggregates?: AggregatedPreferenceProfile;
+  readonly editorialControlIds?: readonly CanonicalAnimeId[];
+}
+
+export interface OfflineRecommendationBenchmarkInput {
+  readonly benchmarkId: string;
+  readonly createdAt: string;
+  readonly randomSeed: string;
+  readonly randomControlCount: number;
+  readonly baselinePopularCount?: number;
+  readonly policy?: CandidateRetrievalPolicy;
+  readonly snapshot: AniListBenchmarkSnapshot;
+  readonly queries: readonly OfflineRecommendationBenchmarkQuery[];
+}
+
+export interface OfflineRecommendationBenchmarkQueryResult {
+  readonly queryId: string;
+  readonly retrieval: CandidateRetrievalResult;
+  readonly baselinePopularIds: readonly CanonicalAnimeId[];
+  readonly reviewerPacket: CreateRecommendationBenchmarkPacketResult["reviewerPacket"];
+  readonly annotationTemplate: CreateRecommendationBenchmarkPacketResult["annotationTemplate"];
+  readonly privateSidecar: CreateRecommendationBenchmarkPacketResult["privateSidecar"];
+}
+
+export interface OfflineRecommendationBenchmarkResult {
+  readonly schemaVersion: 1;
+  readonly benchmarkId: string;
+  readonly catalogueSnapshotId: string;
+  readonly createdAt: string;
+  readonly indexDiagnostics: LocalAnimeIndex["diagnostics"];
+  readonly queries: readonly OfflineRecommendationBenchmarkQueryResult[];
+}
+
+function assertCanonicalTimestamp(value: string, label: string): void {
+  if (!Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) {
+    throw new TypeError(`${label} must be a canonical ISO timestamp`);
+  }
+}
+
+function assertCount(value: number, label: string, maximum: number): void {
+  if (!Number.isInteger(value) || value < 0 || value > maximum) {
+    throw new RangeError(`${label} must be an integer from 0 to ${maximum}`);
+  }
+}
+
+function sameIds(left: readonly CanonicalAnimeId[], right: readonly CanonicalAnimeId[]): boolean {
+  if (left.length !== right.length) return false;
+  const a = [...left].sort((x,y)=>x.localeCompare(y));
+  const b = [...right].sort((x,y)=>x.localeCompare(y));
+  return a.every((id,index)=>id===b[index]);
+}
+
+function selectPopularityBaseline(
+  snapshot: AniListBenchmarkSnapshot,
+  excludedIds: ReadonlySet<CanonicalAnimeId>,
+  count: number,
+): readonly CanonicalAnimeId[] {
+  return snapshot.items
+    .filter(item => item.popularity !== null && !excludedIds.has(item.benchmarkEntityId))
+    .sort((a,b) =>
+      (b.popularity ?? 0) - (a.popularity ?? 0) ||
+      a.benchmarkEntityId.localeCompare(b.benchmarkEntityId),
+    )
+    .slice(0,count)
+    .map(item=>item.benchmarkEntityId);
+}
+
+/**
+ * Runs the candidate retrieval stack against a frozen AniList snapshot.
+ * All index profiles and output candidate IDs stay in the benchmark namespace.
+ * No network calls, live catalogue refreshes or model inference occur here.
+ */
+export function runOfflineRecommendationBenchmark(
+  input: OfflineRecommendationBenchmarkInput,
+): OfflineRecommendationBenchmarkResult {
+  assertCanonicalTimestamp(input.createdAt,"createdAt");
+  if (!input.benchmarkId.trim()) throw new TypeError("benchmarkId must be non-empty");
+  if (!input.randomSeed.trim()) throw new TypeError("randomSeed must be non-empty");
+  assertCount(input.randomControlCount,"randomControlCount",500);
+  const baselinePopularCount = input.baselinePopularCount ?? 20;
+  assertCount(baselinePopularCount,"baselinePopularCount",500);
+  if (!input.queries.length) throw new TypeError("At least one benchmark query is required");
+
+  if (Date.parse(input.createdAt) < Date.parse(input.snapshot.capturedAt)) {
+    throw new TypeError("Benchmark run time cannot precede the frozen snapshot capture");
+  }
+  const catalogueIds = new Set(input.snapshot.items.map(item=>item.benchmarkEntityId));
+  const profiles = buildAniListBenchmarkItemProfiles(input.snapshot);
+  const index = new LocalAnimeIndex(profiles);
+  const policy = input.policy ?? DEFAULT_CANDIDATE_RETRIEVAL_POLICY;
+  const seenQueryIds = new Set<string>();
+  const seenRequestIds = new Set<string>();
+  const results: OfflineRecommendationBenchmarkQueryResult[] = [];
+
+  for (const fixture of input.queries) {
+    const query = fixture.query;
+    const request = fixture.request;
+    if (!query.queryId.trim() || seenQueryIds.has(query.queryId)) {
+      throw new TypeError("Benchmark query IDs must be unique and non-empty");
+    }
+    seenQueryIds.add(query.queryId);
+    if (!request.requestId.trim() || seenRequestIds.has(request.requestId)) {
+      throw new TypeError("Retrieval request IDs must be unique and non-empty");
+    }
+    seenRequestIds.add(request.requestId);
+    if (Date.parse(request.requestedAt) < Date.parse(input.snapshot.capturedAt) ||
+        Date.parse(request.requestedAt) > Date.parse(input.createdAt)) {
+      throw new TypeError(`Request time must fall between snapshot capture and benchmark creation for ${query.queryId}`);
+    }
+    if (query.task !== request.task) throw new TypeError(`Task mismatch for query ${query.queryId}`);
+    if (query.asOfDate !== input.snapshot.asOfDate) {
+      throw new TypeError(`As-of date mismatch for query ${query.queryId}`);
+    }
+    if (!sameIds(query.anchorEntityIds,request.anchorIds ?? [])) {
+      throw new TypeError(`Query anchors must match retrieval request anchors for ${query.queryId}`);
+    }
+    if (query.anchorEntityIds.some(id=>!catalogueIds.has(id))) {
+      throw new TypeError(`Query anchor is absent from the frozen catalogue for ${query.queryId}`);
+    }
+    if (Boolean(fixture.preferences) !== Boolean(fixture.aggregates)) {
+      throw new TypeError(`Preference profile and aggregates must be supplied together for ${query.queryId}`);
+    }
+    if (fixture.lexicalTerms?.some(term=>!term.trim())) {
+      throw new TypeError(`Lexical terms cannot be blank for ${query.queryId}`);
+    }
+
+    const retrieval = retrieveRecommendationCandidates({
+      index,
+      request,
+      preferences: fixture.preferences,
+      aggregates: fixture.aggregates,
+      lexicalTerms: fixture.lexicalTerms,
+      policy,
+    });
+    const anchorSet = new Set(query.anchorEntityIds);
+    const baselinePopularIds = selectPopularityBaseline(
+      input.snapshot,
+      anchorSet,
+      baselinePopularCount,
+    );
+    const packet = createRecommendationBenchmarkReviewPacketFromRetrieval({
+      benchmarkId: input.benchmarkId,
+      createdAt: input.createdAt,
+      query,
+      snapshot: input.snapshot,
+      retrieval,
+      baselinePopularIds,
+      editorialControlIds: fixture.editorialControlIds,
+      randomControlCount: input.randomControlCount,
+      randomSeed: `${input.randomSeed}:${query.queryId}`,
+    });
+    results.push({
+      queryId: query.queryId,
+      retrieval,
+      baselinePopularIds,
+      reviewerPacket: packet.reviewerPacket,
+      annotationTemplate: packet.annotationTemplate,
+      privateSidecar: packet.privateSidecar,
+    });
+  }
+
+  return {
+    schemaVersion: 1,
+    benchmarkId: input.benchmarkId,
+    catalogueSnapshotId: input.snapshot.snapshotId,
+    createdAt: input.createdAt,
+    indexDiagnostics: index.diagnostics,
+    queries: results,
+  };
+}

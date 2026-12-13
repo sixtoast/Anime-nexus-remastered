@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
+import { runOfflineRecommendationBenchmark } from "./offline-recommendation-benchmark.ts";
+
+const capturedAt="2026-12-13T12:00:00.000Z";
+function media(id:number,genres:readonly string[],popularity:number,relations:AniListBenchmarkMedia["relations"]=null):AniListBenchmarkMedia {
+  return {
+    id,idMal:null,
+    title:{userPreferred:`Benchmark title ${id}`,english:`Benchmark title ${id}`,romaji:null,native:null},
+    format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},
+    episodes:12,duration:24,genres,averageScore:75,popularity,favourites:10,isAdult:false,
+    tags:[],relations,siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1,
+  };
+}
+function fixture() {
+  const snapshot=createAniListBenchmarkSnapshot({
+    capturedAt,pagesPerSliceLimit:10,
+    slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[
+      media(1,["Action"],900,{edges:[{relationType:"SEQUEL",node:{id:3}}]}),
+      media(2,["Romance"],500),
+      media(3,["Comedy"],200),
+      media(4,["Romance"],100),
+      media(5,["Fantasy"],50),
+      media(6,["Adventure"],10),
+    ]}],
+  });
+  const idFor=(id:string)=>snapshot.items.find(item=>item.providerIdentifier.id===id)!.benchmarkEntityId;
+  const anchor=idFor("1");
+  const query={
+    queryId:"romance-action-v1",
+    task:"similar_to_title" as const,
+    intentText:"Find a romantic series with a contrasting action-adventure feel.",
+    asOfDate:snapshot.asOfDate,
+    anchorEntityIds:[anchor],
+    sliceLabels:["romance","action-romance"],
+  };
+  const request={
+    task:"similar_to_title" as const,
+    anchorIds:[anchor],
+    featureTargets:[{feature:"romance" as const,direction:"prefer" as const,importance:"strong" as const}],
+    limit:10,
+    requestId:"offline-benchmark-romance-action-v1",
+    requestedAt:capturedAt,
+  };
+  return {snapshot,query,request,anchor,idFor};
+}
+describe("offline recommendation benchmark runner",()=>{
+  it("builds a local index, runs retrieval and prepares blind review packets deterministically",()=>{
+    const {snapshot,query,request,anchor,idFor}=fixture();
+    const input={
+      benchmarkId:"offline-retrieval-v1",
+      createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"offline-seed",
+      randomControlCount:1,
+      baselinePopularCount:2,
+      snapshot,
+      queries:[{
+        query,request,lexicalTerms:["romance"],editorialControlIds:[idFor("5")],
+      }],
+    };
+    const first=runOfflineRecommendationBenchmark(input);
+    const second=runOfflineRecommendationBenchmark(input);
+    const result=first.queries[0];
+    assert.equal(first.indexDiagnostics.profileCount,6);
+    assert.deepEqual(result.baselinePopularIds,[
+      idFor("2"),
+      idFor("3"),
+    ]);
+    assert.ok(result.retrieval.channelCandidates?.some(channel=>channel.channel==="explicit-feature-target"));
+    assert.ok(result.retrieval.channelCandidates?.some(channel=>channel.channel==="lexical"));
+    assert.equal(result.reviewerPacket.candidates.length,5);
+    assert.equal(result.reviewerPacket.candidates.some(item=>item.candidateEntityId===anchor),false);
+    assert.equal(result.annotationTemplate.candidatePools.length,1);
+    assert.ok(result.privateSidecar.retrievalAudit?.some(item=>item.channel==="lexical"));
+    assert.deepEqual(
+      result.reviewerPacket.candidates.map(item=>item.candidateEntityId),
+      second.queries[0].reviewerPacket.candidates.map(item=>item.candidateEntityId),
+    );
+  });
+
+  it("rejects task, anchor and snapshot-date mismatches",()=>{
+    const {snapshot,query,request,anchor}=fixture();
+    const base={
+      benchmarkId:"offline-invalid-v1",createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"seed",randomControlCount:0,baselinePopularCount:0,snapshot,
+    };
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,queries:[{query:{...query,task:"mood"},request}],
+    }),/Task mismatch/);
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,queries:[{query:{...query,anchorEntityIds:[]},request}],
+    }),/anchors must match/);
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,queries:[{query:{...query,asOfDate:"2020-01-01"},request:{...request,anchorIds:[anchor]}}],
+    }),/As-of date mismatch/);
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,queries:[{query,request:{...request,requestedAt:"2026-12-13T11:59:00.000Z"}}],
+    }),/Request time must fall between snapshot capture/);
+  });
+
+  it("requires preference profile and aggregate snapshots together",()=>{
+    const {snapshot,query,request}=fixture();
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      benchmarkId:"offline-invalid-v1",createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"seed",randomControlCount:0,baselinePopularCount:0,snapshot,
+      queries:[{query,request,preferences:{} as never}],
+    }),/Preference profile and aggregates must be supplied together/);
+  });
+});

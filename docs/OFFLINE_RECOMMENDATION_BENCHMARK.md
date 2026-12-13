@@ -1,0 +1,97 @@
+# Offline recommendation benchmark runner
+
+## Purpose
+
+Execute the candidate-retrieval stack against a frozen AniList benchmark snapshot, without network requests, paid model inference or production user data. The runner builds benchmark-only ItemProfiles, creates one local index, executes authored query fixtures and prepares blinded reviewer packets.
+
+## Inputs
+
+A run file is JSON with:
+- schemaVersion = 1;
+- benchmarkId and canonical ISO createdAt;
+- snapshotPath under data/benchmarks/catalogue-snapshots;
+- randomSeed, randomControlCount and optional baselinePopularCount;
+- optional CandidateRetrievalPolicy;
+- queries, each containing a RecommendationBenchmarkQuery, a matching RecommendationRequest, optional lexicalTerms, optional paired preferences/aggregates and optional editorialControlIds.
+
+The query task must match the retrieval request task. Query anchors must exactly match request anchors and exist in the frozen snapshot. Query as-of date must match the snapshot date. Retrieval request time must be at or after snapshot capture and no later than benchmark creation. Request IDs and query IDs must be unique.
+
+The runner supports optional UserPreferenceProfile and AggregatedPreferenceProfile inputs, but they must be supplied together. These are fixture data, not the live user's personal profile.
+
+## Popularity and retrieval separation
+
+The local index is built only from benchmark ItemProfiles. Popularity, favourites, average score and catalogue URLs are not part of those profiles. The top-popularity baseline is selected separately from snapshot popularity, excluding query anchors, and is added as a benchmark control source. It is never blended into channel scores.
+
+Random controls are seeded per query. Editorial controls are optional and must reference the same frozen snapshot.
+
+## Outputs
+
+For each query:
+- private retrieval result JSON, including channel scores, admission order and pre/post-quota audit sets;
+- reviewer-pool JSON, containing only blind candidate details;
+- annotation-template JSON, ready for two independent reviewers;
+- private provenance sidecar, including channel and baseline source attribution.
+
+A run manifest records the snapshot ID, index diagnostics and per-query counts. Output files use exclusive creation and restrictive local permissions. Existing run directories are not overwritten.
+
+Generated retrieval results and annotations are git-ignored. Share only reviewer-pool JSON with reviewers; keep retrieval results and private sidecars restricted.
+
+## Run command
+
+```bash
+npm run benchmark:run:offline -- --input data/benchmarks/queries/offline-run-v1.json
+```
+
+First create a frozen snapshot using the existing public AniList exporter:
+
+```bash
+npm run benchmark:catalogue:anilist -- --pages-per-slice=10
+```
+
+By default it writes `data/benchmarks/catalogue-snapshots/anilist-YYYY-MM-DD.json` and never overwrites an existing capture. The exporter uses the public AniList GraphQL endpoint and its built-in request pacing/retry handling. The offline runner itself makes no network calls and never refreshes the catalogue.
+
+## Boundaries
+
+No external calls, model inference, UI changes, production IDs or production profile writes. Benchmark IDs stay in the benchmark namespace. The runner prepares evidence for human review; it does not generate relevance labels or tune ranking weights automatically.
+
+## Example run-file shape
+
+Replace the snapshot path, benchmark IDs, dates and query details with values from the frozen snapshot. The query metadata anchors and request anchors must be identical.
+
+```json
+{
+  "schemaVersion": 1,
+  "benchmarkId": "anime-nexus-offline-v1",
+  "createdAt": "2026-12-13T12:30:00.000Z",
+  "snapshotPath": "data/benchmarks/catalogue-snapshots/anilist-2026-12-13.json",
+  "randomSeed": "anime-nexus-benchmark-v1",
+  "randomControlCount": 10,
+  "baselinePopularCount": 20,
+  "queries": [
+    {
+      "query": {
+        "queryId": "romance-action-v1",
+        "task": "similar_to_title",
+        "intentText": "Find a romantic series with a contrasting action-adventure feel.",
+        "asOfDate": "2026-12-13",
+        "anchorEntityIds": ["bench-anilist-REPLACE_WITH_REAL_ID"],
+        "sliceLabels": ["romance", "action-romance"]
+      },
+      "request": {
+        "task": "similar_to_title",
+        "anchorIds": ["bench-anilist-REPLACE_WITH_REAL_ID"],
+        "featureTargets": [
+          { "feature": "romance", "direction": "prefer", "importance": "strong" }
+        ],
+        "limit": 20,
+        "requestId": "romance-action-v1",
+        "requestedAt": "2026-12-13T12:00:00.000Z"
+      },
+      "lexicalTerms": ["romance", "action", "adventure"],
+      "editorialControlIds": []
+    }
+  ]
+}
+```
+
+The placeholder ID is illustrative only. Use the actual benchmarkEntityId from the snapshot. Optional preferences and aggregates may be included together on a query fixture when testing the preference-profile channel. The run-file's request time must be at or after snapshot capture and no later than createdAt.

@@ -1,0 +1,117 @@
+import { access, readFile, mkdir, writeFile, realpath } from "node:fs/promises";
+import { isAbsolute, relative, resolve } from "node:path";
+import type { AniListBenchmarkSnapshot } from "../lib/anilist-benchmark-snapshot.ts";
+import {
+  runOfflineRecommendationBenchmark,
+  type OfflineRecommendationBenchmarkInput,
+} from "../lib/offline-recommendation-benchmark.ts";
+
+interface OfflineBenchmarkRunFile extends Omit<OfflineRecommendationBenchmarkInput,"snapshot"> {
+  readonly schemaVersion: 1;
+  readonly snapshotPath: string;
+}
+
+function safeSegment(value:string,label:string):string {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(value) || value==="." || value==="..") {
+    throw new TypeError(`${label} must be a safe path segment`);
+  }
+  return value;
+}
+
+function assertWithin(root:string,candidate:string,label:string):void {
+  const rel=relative(root,candidate);
+  if (!rel || rel.startsWith("..") || isAbsolute(rel)) {
+    throw new TypeError(`${label} must remain inside the approved directory`);
+  }
+}
+
+async function pathExists(path:string):Promise<boolean> {
+  try { await access(path); return true; }
+  catch (error) {
+    if (typeof error==="object" && error!==null && "code" in error && error.code==="ENOENT") return false;
+    throw error;
+  }
+}
+
+async function writeJson(path:string,value:unknown):Promise<void> {
+  await writeFile(path,`${JSON.stringify(value,null,2)}\n`,{encoding:"utf8",flag:"wx",mode:0o600});
+}
+
+async function main():Promise<void> {
+  const args=process.argv.slice(2);
+  if (args.length!==2 || args[0]!=="--input") {
+    throw new TypeError("Usage: npm run benchmark:run:offline -- --input <run-file.json>");
+  }
+  const cwd=process.cwd();
+  const inputPath=resolve(cwd,args[1]);
+  const input=JSON.parse(await readFile(inputPath,"utf8")) as OfflineBenchmarkRunFile;
+  if (input.schemaVersion!==1 || typeof input.snapshotPath!=="string") {
+    throw new TypeError("Unsupported offline benchmark run file");
+  }
+  safeSegment(input.benchmarkId,"benchmarkId");
+  for (const fixture of input.queries) safeSegment(fixture.query.queryId,"queryId");
+
+  const snapshotRoot=resolve(cwd,"data/benchmarks/catalogue-snapshots");
+  const snapshotPath=resolve(cwd,input.snapshotPath);
+  const [snapshotRootReal,snapshotPathReal]=await Promise.all([realpath(snapshotRoot),realpath(snapshotPath)]);
+  assertWithin(snapshotRootReal,snapshotPathReal,"snapshotPath");
+  const snapshot=JSON.parse(await readFile(snapshotPathReal,"utf8")) as AniListBenchmarkSnapshot;
+  const {schemaVersion:_schemaVersion,snapshotPath:_snapshotPath,...runInput}=input;
+  const result=runOfflineRecommendationBenchmark({...runInput,snapshot});
+
+  const retrievalBase=resolve(cwd,"data/benchmarks/retrieval-results");
+  const annotationsBase=resolve(cwd,"data/benchmarks/annotations");
+  await mkdir(retrievalBase,{recursive:true,mode:0o700});
+  await mkdir(annotationsBase,{recursive:true,mode:0o700});
+  const retrievalRunDir=resolve(retrievalBase,input.benchmarkId);
+  const annotationsRunDir=resolve(annotationsBase,input.benchmarkId);
+  assertWithin(retrievalBase,retrievalRunDir,"retrieval output");
+  assertWithin(annotationsBase,annotationsRunDir,"annotation output");
+  if (await pathExists(retrievalRunDir) || await pathExists(annotationsRunDir)) {
+    throw new Error("Benchmark output already exists; refusing to overwrite an earlier run");
+  }
+  await mkdir(retrievalRunDir,{mode:0o700});
+  await mkdir(annotationsRunDir,{mode:0o700});
+
+  const summaries=[];
+  for (const queryResult of result.queries) {
+    const queryId=safeSegment(queryResult.queryId,"queryId");
+    const retrievalDir=resolve(retrievalRunDir,queryId);
+    const annotationDir=resolve(annotationsRunDir,queryId);
+    assertWithin(retrievalRunDir,retrievalDir,"retrieval query output");
+    assertWithin(annotationsRunDir,annotationDir,"annotation query output");
+    await mkdir(retrievalDir,{mode:0o700});
+    await mkdir(annotationDir,{mode:0o700});
+    const privateDir=resolve(annotationDir,"private");
+    await mkdir(privateDir,{mode:0o700});
+
+    await writeJson(resolve(retrievalDir,"retrieval-result.json"),queryResult.retrieval);
+    await writeJson(resolve(annotationDir,"reviewer-pool.json"),queryResult.reviewerPacket);
+    await writeJson(resolve(annotationDir,"annotation-template.json"),queryResult.annotationTemplate);
+    await writeJson(resolve(privateDir,"provenance-sidecar.json"),queryResult.privateSidecar);
+    summaries.push({
+      queryId,
+      finalCandidateCount:queryResult.retrieval.candidates.length,
+      reviewerPoolCount:queryResult.reviewerPacket.candidates.length,
+      baselinePopularCount:queryResult.baselinePopularIds.length,
+      channels:queryResult.retrieval.diagnostics.channels,
+    });
+  }
+
+  await writeJson(resolve(retrievalRunDir,"manifest.json"),{
+    schemaVersion:1,
+    benchmarkId:result.benchmarkId,
+    catalogueSnapshotId:result.catalogueSnapshotId,
+    createdAt:result.createdAt,
+    indexDiagnostics:result.indexDiagnostics,
+    queries:summaries,
+  });
+  console.log(`Offline benchmark ${result.benchmarkId} prepared for ${result.queries.length} queries.`);
+  console.log(`Private retrieval results: ${relative(cwd,retrievalRunDir)}`);
+  console.log(`Reviewer packets: ${relative(cwd,annotationsRunDir)}`);
+}
+
+main().catch(error=>{
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode=1;
+});
