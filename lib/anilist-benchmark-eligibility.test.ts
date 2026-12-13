@@ -72,7 +72,7 @@ describe("AniList benchmark eligibility adapter", () => {
     });
     assert.equal(hydrated.factsById.get(item.benchmarkEntityId)?.format, null);
     assert.equal(hydrated.diagnostics.staleFieldCount, 3);
-    assert.equal(hydrated.diagnostics.unknownFieldCount, 6);
+    assert.equal(hydrated.diagnostics.unknownFieldCount, 9);
   });
 
   it("rejects invalid freshness policies and times before the snapshot", () => {
