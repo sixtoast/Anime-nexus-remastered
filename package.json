@@ -12,7 +12,8 @@
     "benchmark:pool:prepare": "node --experimental-strip-types scripts/prepare-recommendation-benchmark-pool.ts",
     "benchmark:annotations:compile": "node --experimental-strip-types scripts/compile-recommendation-benchmark-annotations.ts",
     "benchmark:recall:evaluate": "node --experimental-strip-types scripts/evaluate-candidate-recall.ts",
-    "benchmark:run:offline": "node --experimental-strip-types scripts/run-offline-recommendation-benchmark.ts"
+    "benchmark:run:offline": "node --experimental-strip-types scripts/run-offline-recommendation-benchmark.ts",
+    "benchmark:run:prepare": "node --experimental-strip-types scripts/prepare-offline-benchmark-run.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
