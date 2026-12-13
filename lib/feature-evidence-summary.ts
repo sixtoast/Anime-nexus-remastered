@@ -27,6 +27,12 @@ export interface FeatureEvidenceSummaryResult {
 
 type FeatureObservation = ItemProfile["features"][number];
 
+function assertUnit(value: number, label: string): void {
+  if (!Number.isFinite(value) || value < 0 || value > 1) {
+    throw new RangeError(`${label} must be between 0 and 1`);
+  }
+}
+
 function comparableValue(value: FeatureObservation["value"]): number | null {
   if (value.kind === "scaled") return value.value;
   if (value.kind === "boolean") return value.value ? 1 : 0;
@@ -44,7 +50,13 @@ export function summariseFeatureEvidence(input: {
   readonly observations: readonly FeatureObservation[];
   readonly eligibleSources?: readonly FeatureEvidenceSource[];
   readonly excludedSources?: readonly FeatureEvidenceSource[];
+  readonly minimumConfidence?: number;
+  readonly minimumCoverage?: number;
 }): FeatureEvidenceSummaryResult {
+  const minimumConfidence = input.minimumConfidence ?? 0;
+  const minimumCoverage = input.minimumCoverage ?? 0;
+  assertUnit(minimumConfidence, "minimumConfidence");
+  assertUnit(minimumCoverage, "minimumCoverage");
   const eligible = input.eligibleSources ? new Set(input.eligibleSources) : null;
   const excluded = new Set(input.excludedSources ?? []);
   const grouped = new Map<ItemFeatureKey, Map<string, {
@@ -61,6 +73,8 @@ export function summariseFeatureEvidence(input: {
     const value = comparableValue(evidence.value);
     if (
       value === null ||
+      evidence.confidence < minimumConfidence ||
+      evidence.coverage < minimumCoverage ||
       (eligible !== null && !eligible.has(evidence.source)) ||
       excluded.has(evidence.source)
     ) continue;
