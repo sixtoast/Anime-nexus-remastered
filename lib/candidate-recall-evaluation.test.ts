@@ -13,12 +13,12 @@ function result(
   task: CandidateRetrievalResult["diagnostics"]["task"],
   candidates: CandidateRetrievalResult["candidates"],
   channels: CandidateRetrievalResult["diagnostics"]["channels"] = [],
-  channelCandidates: NonNullable<CandidateRetrievalResult["channelCandidates"]> = [],
+  channelCandidates?: NonNullable<CandidateRetrievalResult["channelCandidates"]>,
 ): CandidateRetrievalResult {
   return {
     schemaVersion: 1,
     candidates,
-    channelCandidates,
+    ...(channelCandidates ? { channelCandidates } : {}),
     diagnostics: {
       task, requestedLimit: 10, maximumCandidates: 300,
       candidateCount: candidates.length, uniqueCandidateCount: candidates.length,
