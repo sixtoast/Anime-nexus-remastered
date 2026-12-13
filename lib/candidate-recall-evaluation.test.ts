@@ -69,7 +69,14 @@ describe("candidate recall evaluation", () => {
       judgements: [{
         queryId: "similar-title", relevantCanonicalIds: [a, b],
         retrieval: result("similar_to_title", [
-          candidate(a, "item-neighbour", 2),
+          {
+            canonicalId: a, retrievalOrder: 0, channelCount: 2,
+            contributions: [
+              { channel: "item-neighbour", evidenceRefs: [] },
+              { channel: "lexical", evidenceRefs: [] },
+            ],
+            evidenceRefs: [],
+          },
           candidate(b, "lexical"),
           candidate(c, "item-neighbour"),
         ], [
