@@ -129,7 +129,10 @@ async function main(): Promise<void> {
     collected.push({ id: slice.id, sort: slice.sort, perPage: PER_PAGE, pagesRequested: pagesPerSliceLimit, pagesFetched, hasNextPage, records });
   }
   if (includeIds.length) {
+    const elapsed = Date.now() - lastRequestAt;
+    if (lastRequestAt && elapsed < REQUEST_DELAY_MS) await sleep(REQUEST_DELAY_MS - elapsed);
     const result = await fetchPage(1, "ID_DESC", includeIds);
+    lastRequestAt = Date.now();
     const returnedIds = new Set(result.media.map(item => item.id));
     const missingIds = includeIds.filter(id => !returnedIds.has(id));
     if (missingIds.length) {
