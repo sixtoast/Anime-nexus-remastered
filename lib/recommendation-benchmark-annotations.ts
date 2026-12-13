@@ -132,6 +132,13 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
 export function compileRecommendationBenchmarkRelevance(input: { readonly annotations: RecommendationBenchmarkAnnotationSet; readonly snapshot: AniListBenchmarkSnapshot; readonly compiledAt: string }): CompiledBenchmarkRelevance {
   validateRecommendationBenchmarkAnnotations(input.annotations, input.snapshot, true);
   if (!validTimestamp(input.compiledAt)) throw new TypeError("compiledAt must be a canonical ISO timestamp");
+  const latestDecisionAt = Math.max(
+    ...input.annotations.ratings.map(rating => Date.parse(rating.reviewedAt)),
+    ...input.annotations.adjudications.map(decision => Date.parse(decision.adjudicatedAt)),
+  );
+  if (Date.parse(input.compiledAt) < latestDecisionAt) {
+    throw new TypeError("compiledAt must not precede the latest reviewer decision");
+  }
   const ratingMap = new Map<string, BenchmarkCandidateRating[]>();
   for (const rating of input.annotations.ratings) { const key=pairKey(rating.queryId,rating.candidateEntityId); ratingMap.set(key,[...(ratingMap.get(key)??[]),rating]); }
   const adjudicationMap = new Map(input.annotations.adjudications.map(item => [pairKey(item.queryId,item.candidateEntityId),item]));

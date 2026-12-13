@@ -71,3 +71,17 @@ A benchmark release should also publish judgement coverage and query-slice count
 ## Limitations
 
 The first AniList snapshot exporter samples popularity, score and ID-sorted slices. This is not a representative sample of all anime. It does not validate long-tail performance, and pooled relevance is not exhaustive ground truth. Add documented format/year/season/genre and low-popularity strata before making broad catalogue claims.
+
+
+## Local compilation command
+
+After two independent reviewers have rated every candidate and any disagreements have been adjudicated, compile the completed annotation file against the exact frozen snapshot:
+
+```bash
+npm run benchmark:annotations:compile -- \
+  --snapshot data/benchmarks/catalogue-snapshots/<snapshot>.json \
+  --annotations data/benchmarks/annotations/<benchmark>/<query>/completed-annotations.json \
+  --compiled-at 2026-12-13T14:00:00.000Z
+```
+
+The command rejects private provenance sidecars, validates the complete review gate and chronology, and writes a non-overwriting `compiled-relevance.json` in the benchmark's local annotation directory. It makes no network requests.

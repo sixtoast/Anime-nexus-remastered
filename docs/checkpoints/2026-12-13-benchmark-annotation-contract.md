@@ -59,3 +59,16 @@ The completed annotation gate now requires exactly two independent initial ratin
 - Dedicated domain/library workflow: **160 tests passed, 0 failed**, across twenty-three suites.
 - Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
 - No UI files changed.
+
+
+## Local annotation compiler
+
+Added `scripts/compile-recommendation-benchmark-annotations.ts` and `benchmark:annotations:compile`. The CLI accepts only a frozen catalogue snapshot and reviewer annotation file from the local ignored data directories, rejects private provenance sidecars, enforces the complete two-reviewer/adjudication gate and chronological compilation, and writes non-overwriting compiled relevance labels locally.
+
+
+## Annotation compiler validation result
+
+- PR #40: https://github.com/sixtoast/Anime-nexus-remustered/pull/40
+- Dedicated domain/library workflow: **162 tests passed, 0 failed**, across twenty-four suites. This includes an end-to-end test that compiles a completed two-reviewer annotation file against a temporary frozen snapshot.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No UI files changed and no live provider requests were made.
