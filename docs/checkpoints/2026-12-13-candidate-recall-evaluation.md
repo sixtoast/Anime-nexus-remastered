@@ -51,3 +51,8 @@ Run the dedicated library test workflow. The known application typecheck issue i
 - Dedicated library workflow: **104 tests passed, 0 failed**, across thirteen suites.
 - Quality workflow: artwork analysis and layout-selector tests passed. Type-check now reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx`; the additional backend retrieval type errors were corrected in this branch. Build was skipped after type-check failed.
 - No UI files changed.
+
+
+## Local recall evaluation CLI
+
+Added `scripts/evaluate-candidate-recall.ts` and `benchmark:recall:evaluate`. It accepts a frozen snapshot, compiled human labels and retrieval results; checks benchmark/snapshot/task alignment and candidate membership; then writes a local recall report. It does not interpret retrieval admission order as rank or calculate Recall@K/MRR.
