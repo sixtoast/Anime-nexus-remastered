@@ -33,3 +33,8 @@ Backend-only preparation of local benchmark profiles. No UI changes, no network 
 - Application type-check remains blocked only by the pre-existing ArtworkResolution mismatch in untouched app/anime/[id]/page.tsx:83; build was skipped.
 - Vercel preview is blocked by the free daily deployment limit; no UI files changed and no deployment is required.
 - The profile builder validates both the snapshot and each generated ItemProfile.
+
+## Merge result
+
+- PR #44 merged into `main` using squash commit `618cefd2049303c45869b7cc711271a474dfafe5`.
+- The feature branch was reset to the merged `main` commit after merge, leaving no forward/behind drift.
