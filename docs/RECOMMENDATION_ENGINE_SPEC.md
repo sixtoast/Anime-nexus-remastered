@@ -325,3 +325,19 @@ Complete the R0 audit before implementing the new ranker:
 8. produce a keep/rewrite/drop matrix with test coverage.
 
 The first implementation should be the typed domain contracts plus tests, not a large scoring function.
+
+
+## Local candidate-recall evaluation
+
+After compiling human relevance labels and saving retrieval results for the same query set, run:
+
+```bash
+npm run benchmark:recall:evaluate -- \
+  --snapshot data/benchmarks/catalogue-snapshots/<snapshot>.json \
+  --compiled-labels data/benchmarks/annotations/<benchmark>/compiled-relevance.json \
+  --retrieval-runs data/benchmarks/annotations/<benchmark>/retrieval-runs.json
+```
+
+The evaluator checks benchmark and snapshot identity, query-task alignment, candidate membership and retrieval audit sidecars. It reports final candidate recall, pre-quota channel recall, post-quota channel recall, relevant losses at quota/global-cap stages, channel-exclusive contribution, overlap, anchor exclusions and bounded-scan warnings.
+
+It deliberately does not calculate Recall@K or MRR: retrieval admission order is not a relevance rank. Ranking metrics must wait for a separately evaluated ranking stage.

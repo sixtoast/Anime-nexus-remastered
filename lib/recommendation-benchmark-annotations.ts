@@ -41,7 +41,7 @@ export interface RecommendationBenchmarkAnnotationSet {
   readonly adjudications: readonly BenchmarkCandidateAdjudication[];
 }
 export interface CompiledBenchmarkQueryLabels {
-  readonly queryId: string; readonly relevantCanonicalIds: readonly CanonicalAnimeId[]; readonly sliceLabels: readonly string[];
+  readonly queryId: string; readonly task: RecommendationTask; readonly relevantCanonicalIds: readonly CanonicalAnimeId[]; readonly sliceLabels: readonly string[];
   readonly reviewedCandidateCount: number; readonly unresolvedConstraintCount: number;
   readonly ineligibleCandidateCount: number; readonly nonRelevantCandidateCount: number;
 }
@@ -153,7 +153,7 @@ export function compileRecommendationBenchmarkRelevance(input: { readonly annota
       if(score>=2)relevantCanonicalIds.push(candidateId); else nonRelevant+=1;
     }
     relevantCandidateCount+=relevantCanonicalIds.length; unresolvedConstraintCount+=unresolved; ineligibleCandidateCount+=ineligible; nonRelevantCandidateCount+=nonRelevant;
-    return {queryId:query.queryId,relevantCanonicalIds,sliceLabels:[...query.sliceLabels],reviewedCandidateCount:pool.candidateEntityIds.length,
+    return {queryId:query.queryId,task:query.task,relevantCanonicalIds,sliceLabels:[...query.sliceLabels],reviewedCandidateCount:pool.candidateEntityIds.length,
       unresolvedConstraintCount:unresolved,ineligibleCandidateCount:ineligible,nonRelevantCandidateCount:nonRelevant};
   });
   return {schemaVersion:1,benchmarkId:input.annotations.benchmarkId,catalogueSnapshotId:input.annotations.catalogueSnapshotId,compiledAt:input.compiledAt,queries,
