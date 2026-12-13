@@ -65,7 +65,7 @@ describe("blind recommendation benchmark pooling", () => {
     }), /exceeds/);
   });
 
-  it("rejects empty pools, missing seeds and duplicate catalogue IDs", () => {
+  it("rejects unknown source channels", () => {\n    const invalid = { ...input, candidatesBySource: { unknown: [ids[0]] } } as unknown as typeof input;\n    assert.throws(() => buildBlindRecommendationBenchmarkPool(invalid), /Unknown benchmark pooling source/);\n  });\n\n  it("rejects empty pools, missing seeds and duplicate catalogue IDs", () => {
     assert.throws(() => buildBlindRecommendationBenchmarkPool({
       ...input, candidatesBySource: {}, randomControlCount: 0,
     }), /cannot be empty/);
