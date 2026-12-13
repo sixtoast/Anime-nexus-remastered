@@ -42,6 +42,7 @@ export interface AniListBenchmarkItem {
   readonly benchmarkEntityId: CanonicalAnimeId; readonly providerIdentifier: ProviderIdentifier; readonly malId: number | null;
   readonly titles: { readonly preferred: string | null; readonly english: string | null; readonly romaji: string | null; readonly native: string | null };
   readonly format: string | null; readonly status: string | null; readonly season: string | null; readonly seasonYear: number | null;
+  readonly releaseYear: number | null;
   readonly episodes: number | null; readonly episodeDurationMinutes: number | null; readonly genres: readonly string[] | null;
   readonly averageScore: number | null; readonly popularity: number | null; readonly favourites: number | null;
   readonly tags: AniListBenchmarkMedia["tags"];
@@ -71,7 +72,7 @@ function mapMedia(media: AniListBenchmarkMedia, capturedAt: string): AniListBenc
     benchmarkEntityId: createBenchmarkEntityId(media.id),
     providerIdentifier: createProviderIdentifier("anilist", media.id), malId: media.idMal,
     titles: { preferred, english: media.title?.english ?? null, romaji: media.title?.romaji ?? null, native: media.title?.native ?? null },
-    format: media.format, status: media.status, season: media.season, seasonYear: media.seasonYear,
+    format: media.format, status: media.status, season: media.season, seasonYear: media.seasonYear, releaseYear: media.startDate?.year ?? null,
     episodes: media.episodes, episodeDurationMinutes: media.duration, genres: media.genres ? [...media.genres] : null,
     averageScore: media.averageScore, popularity: media.popularity, favourites: media.favourites,
     tags: media.tags ? media.tags.map(tag => ({ ...tag })) : null,
