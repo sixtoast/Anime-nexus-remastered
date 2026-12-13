@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { createAniListBenchmarkSnapshot, createBenchmarkEntityId, validateAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
 function media(overrides: Partial<AniListBenchmarkMedia> = {}): AniListBenchmarkMedia {
   return { id:1,idMal:2,title:{userPreferred:"Example",english:"Example",romaji:"Example",native:null},
-    format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,episodes:12,duration:24,genres:["Action"],
+    format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},episodes:12,duration:24,genres:["Action"],
     averageScore:80,popularity:1000,favourites:50,isAdult:false,
     tags:[{id:10,name:"Coming of Age",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false}],
     relations:{edges:[{relationType:"SEQUEL",node:{id:3}}]},siteUrl:"https://anilist.co/anime/1",updatedAt:1,...overrides };
