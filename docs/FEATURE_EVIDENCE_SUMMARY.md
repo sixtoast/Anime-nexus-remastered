@@ -20,7 +20,8 @@ The resulting confidence is the confidence-weighted projection already used by p
 
 ## Consumer policies
 
-- Preference matching excludes `synopsis-rule` and `derived-rule` interpretations.
+- Preference matching excludes `synopsis-rule` and `derived-rule` interpretations and keeps its existing threshold policy.
+- The local index applies its configured minimum confidence and coverage floors before aggregation.
 - The local retrieval index uses its explicit eligible-source allow-list, defaulting to provider tags, structured metadata and human annotations.
 - Both consumers use the same aggregation math and receive source references, observation count and disagreement.
 
