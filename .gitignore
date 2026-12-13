@@ -11,3 +11,6 @@ dist
 
 # Generated, immutable benchmark catalogue snapshots (local only)
 data/benchmarks/catalogue-snapshots/*.json
+
+# Human benchmark annotations and reviewer notes (local only)
+data/benchmarks/annotations/*.json
