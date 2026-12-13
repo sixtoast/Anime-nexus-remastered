@@ -76,7 +76,7 @@ async function main():Promise<void> {
       throw error;
     }
   }
-  await writeFile(outputPath,`${JSON.stringify(runFile,null,2)}\\n`,{
+  await writeFile(outputPath,`${JSON.stringify(runFile,null,2)}\n`,{
     encoding:"utf8",flag:"wx",mode:0o600,
   });
   console.log(`Prepared offline benchmark run: ${relative(cwd,outputPath)}`);
