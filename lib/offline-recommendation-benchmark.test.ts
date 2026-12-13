@@ -99,6 +99,57 @@ describe("offline recommendation benchmark runner",()=>{
     }),/Request time must fall between snapshot capture/);
   });
 
+  it("resolves AniList provider IDs to benchmark IDs before retrieval",()=>{
+    const {snapshot,query,request,anchor}=fixture();
+    const providerFixture={
+      query:{...query,anchorEntityIds:undefined,anchorProviderIds:[1]},
+      request:{...request,anchorIds:undefined,anchorProviderIds:["1"]},
+    };
+    const result=runOfflineRecommendationBenchmark({
+      benchmarkId:"offline-provider-anchor-v1",
+      createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"provider-anchor-seed",
+      randomControlCount:0,
+      baselinePopularCount:0,
+      snapshot,
+      queries:[providerFixture],
+    });
+    assert.equal(result.queries[0].reviewerPacket.anchors[0].candidateEntityId,anchor);
+  });
+
+  it("rejects unknown or conflicting provider anchor references",()=>{
+    const {snapshot,query,request}=fixture();
+    const base={
+      benchmarkId:"offline-provider-anchor-invalid-v1",
+      createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"provider-anchor-seed",
+      randomControlCount:0,
+      baselinePopularCount:0,
+      snapshot,
+    };
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,
+      queries:[{
+        query:{...query,anchorEntityIds:undefined,anchorProviderIds:[999]},
+        request:{...request,anchorIds:undefined,anchorProviderIds:[999]},
+      }],
+    }),/absent from the frozen snapshot/);
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,
+      queries:[{
+        query:{...query,anchorEntityIds:undefined,anchorProviderIds:[1]},
+        request:{...request,anchorIds:undefined,anchorProviderIds:[2]},
+      }],
+    }),/anchors must match/);
+    assert.throws(()=>runOfflineRecommendationBenchmark({
+      ...base,
+      queries:[{
+        query:{...query,anchorProviderIds:[1]},
+        request,
+      }],
+    }),/must use benchmark IDs or provider IDs, not both/);
+  });
+
   it("requires preference profile and aggregate snapshots together",()=>{
     const {snapshot,query,request}=fixture();
     assert.throws(()=>runOfflineRecommendationBenchmark({

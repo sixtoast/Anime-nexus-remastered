@@ -20,8 +20,14 @@ import {
 } from "./recommendation-retrieval.ts";
 
 export interface OfflineRecommendationBenchmarkQuery {
-  readonly query: RecommendationBenchmarkQuery;
-  readonly request: RecommendationRequest;
+  readonly query: Omit<RecommendationBenchmarkQuery,"anchorEntityIds"> & {
+    readonly anchorEntityIds?: readonly CanonicalAnimeId[];
+    readonly anchorProviderIds?: readonly (string | number)[];
+  };
+  readonly request: Omit<RecommendationRequest,"anchorIds"> & {
+    readonly anchorIds?: readonly CanonicalAnimeId[];
+    readonly anchorProviderIds?: readonly (string | number)[];
+  };
   readonly lexicalTerms?: readonly string[];
   readonly preferences?: UserPreferenceProfile;
   readonly aggregates?: AggregatedPreferenceProfile;
@@ -76,6 +82,26 @@ function sameIds(left: readonly CanonicalAnimeId[], right: readonly CanonicalAni
   return a.every((id,index)=>id===b[index]);
 }
 
+function resolveAnchorIds(
+  snapshot: AniListBenchmarkSnapshot,
+  canonicalIds: readonly CanonicalAnimeId[] | undefined,
+  providerIds: readonly (string | number)[] | undefined,
+  label: string,
+): readonly CanonicalAnimeId[] {
+  if (canonicalIds !== undefined && providerIds !== undefined) {
+    throw new TypeError(`${label} must use benchmark IDs or provider IDs, not both`);
+  }
+  if (providerIds === undefined) return canonicalIds ?? [];
+  const byProviderId = new Map(snapshot.items.map(item=>[item.providerIdentifier.id,item.benchmarkEntityId]));
+  return providerIds.map(providerId=>{
+    const key=String(providerId).trim();
+    if (!/^[1-9][0-9]*$/.test(key)) throw new TypeError(`${label} contains an invalid AniList provider ID`);
+    const canonicalId=byProviderId.get(key);
+    if (!canonicalId) throw new TypeError(`${label} provider ID ${key} is absent from the frozen snapshot`);
+    return canonicalId;
+  });
+}
+
 function selectPopularityBaseline(
   snapshot: AniListBenchmarkSnapshot,
   excludedIds: ReadonlySet<CanonicalAnimeId>,
@@ -119,8 +145,22 @@ export function runOfflineRecommendationBenchmark(
   const results: OfflineRecommendationBenchmarkQueryResult[] = [];
 
   for (const fixture of input.queries) {
-    const query = fixture.query;
-    const request = fixture.request;
+    const queryAnchorIds = resolveAnchorIds(
+      input.snapshot,
+      fixture.query.anchorEntityIds,
+      fixture.query.anchorProviderIds,
+      `Query anchors for ${fixture.query.queryId}`,
+    );
+    const requestAnchorIds = resolveAnchorIds(
+      input.snapshot,
+      fixture.request.anchorIds,
+      fixture.request.anchorProviderIds,
+      `Request anchors for ${fixture.query.queryId}`,
+    );
+    const { anchorEntityIds: _queryAnchorIds, anchorProviderIds: _queryProviderIds, ...queryFields } = fixture.query;
+    const { anchorIds: _requestAnchorIds, anchorProviderIds: _requestProviderIds, ...requestFields } = fixture.request;
+    const query: RecommendationBenchmarkQuery = { ...queryFields, anchorEntityIds: queryAnchorIds };
+    const request: RecommendationRequest = { ...requestFields, anchorIds: requestAnchorIds };
     if (!query.queryId.trim() || seenQueryIds.has(query.queryId)) {
       throw new TypeError("Benchmark query IDs must be unique and non-empty");
     }
