@@ -41,7 +41,7 @@ export type EligibilityReasonCode =
   | "explicitly-blocked" | "hidden" | "already-seen" | "already-in-progress" | "temporarily-deferred"
   | "format-mismatch" | "episode-limit-exceeded" | "runtime-limit-exceeded" | "release-year-outside-range"
   | "language-mismatch" | "dub-required-but-unavailable" | "excluded-content-tag" | "availability-not-verified"
-  | "availability-unavailable" | "catalogue-fact-unknown";
+  | "availability-unavailable" | "format-unknown" | "episode-count-unknown" | "runtime-unknown" | "release-year-unknown" | "audio-language-unknown" | "dub-status-unknown" | "content-tags-unknown";
 export interface CandidateEligibilityDecision {
   readonly canonicalId: CanonicalAnimeId;
   readonly outcome: "eligible" | "excluded" | "needs-evidence";
@@ -66,7 +66,7 @@ function validateConstraints(constraints: RecommendationHardConstraints | undefi
   if (constraints.releaseYearFrom !== undefined && (!Number.isInteger(constraints.releaseYearFrom) || constraints.releaseYearFrom < 1900)) throw new RangeError("releaseYearFrom is invalid");
   if (constraints.releaseYearTo !== undefined && (!Number.isInteger(constraints.releaseYearTo) || constraints.releaseYearTo < 1900)) throw new RangeError("releaseYearTo is invalid");
   if (constraints.releaseYearFrom !== undefined && constraints.releaseYearTo !== undefined && constraints.releaseYearFrom > constraints.releaseYearTo) throw new RangeError("Release-year range is inverted");
-  if (constraints.languages && (!constraints.languages.length || constraints.languages.some(value => !value.trim()))) throw new TypeError("Language constraints must be non-empty");
+  if (constraints.languages && (!constraints.languages.length || constraints.languages.some(value => !value.trim()) || new Set(constraints.languages.map(normalise)).size !== constraints.languages.length)) throw new TypeError("Language constraints must be non-empty and unique");
   if (constraints.excludedContentTags && (!constraints.excludedContentTags.length || constraints.excludedContentTags.some(value => !value.trim()))) throw new TypeError("Excluded content tags must be non-empty");
   if (constraints.availability && (!constraints.availability.region.trim() || constraints.availability.verifiedOnly !== true ||
       (constraints.availability.providerIds !== undefined && (!constraints.availability.providerIds.length || constraints.availability.providerIds.some(value => !value.trim()))))) {
@@ -105,11 +105,11 @@ function evaluateHardConstraints(
   if (!constraints) return [];
   const reasons: EligibilityReasonCode[] = [];
   if (constraints.formats) {
-    if (facts.format === null) addUnknown(reasons);
+    if (facts.format === null) addUnknown(reasons, "format-unknown");
     else if (!constraints.formats.includes(facts.format)) reasons.push("format-mismatch");
   }
   if (constraints.maxEpisodes !== undefined) {
-    if (facts.episodes === null || !Number.isFinite(facts.episodes)) addUnknown(reasons);
+    if (facts.episodes === null || !Number.isFinite(facts.episodes) || facts.episodes < 1) addUnknown(reasons, "episode-count-unknown");
     else if (facts.episodes > constraints.maxEpisodes) reasons.push("episode-limit-exceeded");
   }
   if (constraints.maxRuntimeMinutes !== undefined) {
@@ -117,24 +117,24 @@ function evaluateHardConstraints(
       (facts.episodes !== null && facts.episodeDurationMinutes !== null
         ? facts.episodes * facts.episodeDurationMinutes
         : null);
-    if (runtime === null || !Number.isFinite(runtime) || runtime <= 0) addUnknown(reasons);
+    if (runtime === null || !Number.isFinite(runtime) || runtime <= 0) addUnknown(reasons, "runtime-unknown");
     else if (runtime > constraints.maxRuntimeMinutes) reasons.push("runtime-limit-exceeded");
   }
   if (constraints.releaseYearFrom !== undefined || constraints.releaseYearTo !== undefined) {
-    if (facts.releaseYear === null || !Number.isInteger(facts.releaseYear)) addUnknown(reasons);
+    if (facts.releaseYear === null || !Number.isInteger(facts.releaseYear) || facts.releaseYear < 1900) addUnknown(reasons, "release-year-unknown");
     else if ((constraints.releaseYearFrom !== undefined && facts.releaseYear < constraints.releaseYearFrom) ||
       (constraints.releaseYearTo !== undefined && facts.releaseYear > constraints.releaseYearTo)) reasons.push("release-year-outside-range");
   }
   if (constraints.languages) {
-    if (facts.audioLanguages === null) addUnknown(reasons);
+    if (facts.audioLanguages === null) addUnknown(reasons, "audio-language-unknown");
     else if (!facts.audioLanguages.some(language => constraints.languages!.map(normalise).includes(normalise(language)))) reasons.push("language-mismatch");
   }
   if (constraints.dubRequired === true) {
-    if (facts.hasDub === null) addUnknown(reasons);
+    if (facts.hasDub === null) addUnknown(reasons, "dub-status-unknown");
     else if (!facts.hasDub) reasons.push("dub-required-but-unavailable");
   }
   if (constraints.excludedContentTags) {
-    if (facts.contentTags === null) addUnknown(reasons);
+    if (facts.contentTags === null) addUnknown(reasons, "content-tags-unknown");
     else {
       const excluded = new Set(constraints.excludedContentTags.map(normalise));
       if (facts.contentTags.some(tag => excluded.has(normalise(tag)))) reasons.push("excluded-content-tag");
