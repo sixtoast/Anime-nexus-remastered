@@ -192,8 +192,6 @@ export function filterRecommendationCandidates(input: {
     const outcome = state.length || hard.some(reason => !unknownReasons.has(reason))
       ? "excluded"
       : hard.length ? "needs-evidence" : "eligible";
-      ? "excluded"
-      : hard.length ? "needs-evidence" : "eligible";
     const decision = { canonicalId: candidate.canonicalId, outcome, reasons } satisfies CandidateEligibilityDecision;
     decisions.push(decision);
     if (outcome === "eligible") eligible.push(candidate);
