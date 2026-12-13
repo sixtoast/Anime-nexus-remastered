@@ -31,3 +31,8 @@ Backend retrieval, evaluation and benchmark packet integration only. No UI chang
 - Application type-check remains blocked only by the pre-existing ArtworkResolution mismatch in untouched app/anime/[id]/page.tsx:83; build was skipped.
 - Vercel preview is unavailable because the free daily deployment limit was reached; no UI files changed and no deployment is required.
 - New tests cover channel sidecars, quota/global-cap loss separation, bounded-scan diagnostics, anchor exclusion and reviewer-safe packet generation from retrieval results.
+
+## Merge result
+
+- PR #41 merged into `main` using squash commit `e8ebfcd8d4a1dd8bd251570224bf3156d46ea393`.
+- The feature branch was reset to the merged `main` commit after merge, leaving no forward/behind drift.
