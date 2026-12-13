@@ -53,6 +53,13 @@ export function buildBlindRecommendationBenchmarkPool(
   }
   if (!input.catalogueEntityIds.length) throw new TypeError("A frozen catalogue cannot be empty");
 
+  if (!input.candidatesBySource || typeof input.candidatesBySource !== "object") {
+    throw new TypeError("Candidate sources must be supplied as an object");
+  }
+  for (const source of Object.keys(input.candidatesBySource)) {
+    if (!SOURCE_SET.has(source)) throw new TypeError(`Unknown benchmark pooling source: ${source}`);
+  }
+
   const catalogue = new Set(input.catalogueEntityIds);
   const sourceByCandidate = new Map<CanonicalAnimeId, Set<BenchmarkPoolingSource>>();
   const sourceCandidateCounts: Partial<Record<BenchmarkPoolingSource, number>> = {};
