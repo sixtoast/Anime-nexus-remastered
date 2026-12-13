@@ -54,7 +54,7 @@ The AniList profile mapper has explicit low-confidence mappings for selected tag
 
 1. Export a frozen catalogue snapshot:
    ```bash
-   npm run benchmark:catalogue:anilist -- --pages-per-slice=10
+   npm run benchmark:catalogue:anilist -- --pages-per-slice=10 --include-ids=171018,20464,108465,21202,21355,108632,119661
    ```
 2. Compile the suite for that snapshot. Replace the date in the example with the actual exported file:
    ```bash
@@ -65,7 +65,7 @@ The AniList profile mapper has explicit low-confidence mappings for selected tag
    npm run benchmark:run:offline -- --input data/benchmarks/queries/prepared/anime-nexus-query-suite-v1-YYYY-MM-DD.json
    ```
 
-The preparation command injects the snapshot's as-of date and capture timestamp, resolves provider IDs into benchmark IDs, and dates synthetic preference events. Both commands refuse to overwrite prior outputs.
+The export command includes all seven suite anchor/franchise IDs explicitly, in addition to the bounded popularity, score and ID slices. The exporter verifies every requested ID is returned and deduplicates it into the frozen snapshot. The preparation command injects the snapshot's as-of date and capture timestamp, resolves provider IDs into benchmark IDs, and dates synthetic preference events. Both commands refuse to overwrite prior outputs.
 
 ## Human evaluation protocol
 
