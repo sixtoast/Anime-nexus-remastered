@@ -19,7 +19,7 @@ The random sample is a control, not a claim that the sample is representative. T
 
 ## Files and privacy
 
-The returned `pool` contains only query ID, candidate IDs and `blindReview: true`. The `provenance` sidecar must be stored separately with restricted access and must never be sent to reviewers. The repository ignores local annotation JSON under `data/benchmarks/annotations/`; do not commit reviewer notes or personal data.
+The returned `pool` contains only query ID, candidate IDs and `blindReview: true`. Keep the separate provenance/diagnostics sidecar (including the random seed) with restricted benchmark records; never send it to reviewers. The `provenance` sidecar must be stored separately with restricted access and must never be sent to reviewers. The repository ignores local annotation JSON under `data/benchmarks/annotations/`; do not commit reviewer notes or personal data.
 
 ## Determinism
 
