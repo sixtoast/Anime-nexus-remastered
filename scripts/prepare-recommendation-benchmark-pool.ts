@@ -46,7 +46,7 @@ async function main(): Promise<void> {
   if (inputIndex < 0 || !process.argv[inputIndex + 1]) {
     throw new TypeError("Usage: npm run benchmark:pool:prepare -- --input <local-input.json>");
   }
-  const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const projectRoot = resolve(process.cwd());
   const inputPath = resolve(process.cwd(), process.argv[inputIndex + 1]);
   const input = readInput(JSON.parse(await readFile(inputPath, "utf8")) as unknown);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(input.query.queryId)) {
@@ -65,7 +65,7 @@ async function main(): Promise<void> {
   });
   const outputRoot = resolve(projectRoot, "data/benchmarks/annotations", input.benchmarkId, input.query.queryId);
   const privateRoot = resolve(outputRoot, "private");
-  await mkdir(privateRoot, { recursive: true });
+  await mkdir(resolve(projectRoot, "data/benchmarks/annotations", input.benchmarkId), { recursive: true });\n  await mkdir(outputRoot);\n  await mkdir(privateRoot, { mode: 0o700 });
   const reviewerPath = resolve(outputRoot, "reviewer-pool.json");
   const templatePath = resolve(outputRoot, "annotation-template.json");
   const sidecarPath = resolve(privateRoot, "provenance-sidecar.json");
