@@ -60,6 +60,9 @@ const TAG_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
   }],
   "romantic subtext": [{ feature: "chemistry", dimension: "relationship", confidence: 0.64, coverage: 0.38 }],
   "friends to lovers": [{ feature: "relationship-progression", dimension: "relationship", confidence: 0.72, coverage: 0.40 }],
+  tragedy: [{ feature: "melancholy", dimension: "emotional", confidence: 0.68, coverage: 0.40 }],
+  iyashikei: [{ feature: "warmth", dimension: "emotional", confidence: 0.68, coverage: 0.42 }],
+  rehabilitation: [{ feature: "hope", dimension: "emotional", confidence: 0.62, coverage: 0.38 }],
 };
 
 const RELATIONSHIP_TYPES: Readonly<Record<string, AnimeRelationshipType>> = {
