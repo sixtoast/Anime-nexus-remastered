@@ -109,7 +109,7 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
     const key = pairKey(decision.queryId, decision.candidateEntityId), pool = poolMap.get(decision.queryId);
     if (!pool || !pool.candidateEntityIds.includes(decision.candidateEntityId) || adjudications.has(key)) throw new TypeError("Adjudication must uniquely reference a candidate in its query pool");
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(decision.adjudicatorId) || !validTimestamp(decision.adjudicatedAt)) throw new TypeError("Adjudication requires an opaque reviewer code and canonical timestamp");
-    if ((ratingsByPair.get(key) ?? []).some(rating => rating.reviewerId === decision.adjudicatorId)) throw new TypeError("Adjudicator must be independent of the two initial reviewers");
+    if ((ratingsByPair.get(key) ?? []).some(rating => rating.reviewerId === decision.adjudicatorId)) throw new TypeError("Adjudicator must be independent of the two initial reviewers");\n    const priorRatings = ratingsByPair.get(key) ?? [];\n    if (priorRatings.length && Date.parse(decision.adjudicatedAt) < Math.max(...priorRatings.map(rating => Date.parse(rating.reviewedAt)))) {\n      throw new TypeError("Adjudication must occur after both initial reviewer ratings");\n    }
     if (![0,1,2,3].includes(decision.score)) throw new RangeError("Adjudicated relevance score must be 0, 1, 2 or 3");
     if (!["pass","fail","unknown"].includes(decision.constraintFit)) throw new TypeError("Unknown adjudicated constraint-fit value");
     assertReasons(decision.reasonCodes);
@@ -118,9 +118,11 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
   }
   if (requireComplete) for (const pool of annotations.candidatePools) for (const candidateId of pool.candidateEntityIds) {
     const key = pairKey(pool.queryId, candidateId), ratings = ratingsByPair.get(key) ?? [];
-    if (new Set(ratings.map(rating => rating.reviewerId)).size < 2) throw new TypeError("Every pooled candidate needs two independent reviewer ratings");
+    if (ratings.length !== 2) throw new TypeError("Every pooled candidate needs exactly two independent initial reviewer ratings");
     const disagreement = ratings.some(rating => rating.score !== ratings[0].score || rating.constraintFit !== ratings[0].constraintFit);
-    if (disagreement && !adjudications.has(key)) throw new TypeError("Disagreement requires an explicit adjudication");
+    const decision = adjudications.get(key);
+    if (disagreement && !decision) throw new TypeError("Disagreement requires an explicit adjudication");
+    if (!disagreement && decision) throw new TypeError("Adjudication is only valid when the two initial reviewers disagree");
   }
 }
 export function compileRecommendationBenchmarkRelevance(input: { readonly annotations: RecommendationBenchmarkAnnotationSet; readonly snapshot: AniListBenchmarkSnapshot; readonly compiledAt: string }): CompiledBenchmarkRelevance {
