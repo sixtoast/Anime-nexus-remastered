@@ -23,6 +23,11 @@ Backend retrieval, evaluation and benchmark packet integration only. No UI chang
 - Query anchors are excluded from all candidate channels and counted separately.
 - No Recall@K/MRR is calculated from retrieval admission order.
 
-## Tests
+## Validation
 
-Pending CI. New tests cover channel sidecars, quota/global-cap loss separation, bounded-scan diagnostics and reviewer-safe packet generation from retrieval results.
+- PR #41: https://github.com/sixtoast/Anime-nexus-remustered/pull/41
+- Dedicated domain/library workflow: **169 tests passed, 0 failed**, across 24 suites.
+- Artwork analysis and layout-selector tests passed.
+- Application type-check remains blocked only by the pre-existing ArtworkResolution mismatch in untouched app/anime/[id]/page.tsx:83; build was skipped.
+- Vercel preview is unavailable because the free daily deployment limit was reached; no UI files changed and no deployment is required.
+- New tests cover channel sidecars, quota/global-cap loss separation, bounded-scan diagnostics, anchor exclusion and reviewer-safe packet generation from retrieval results.
