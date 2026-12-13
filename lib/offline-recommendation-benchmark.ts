@@ -1,5 +1,6 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import type {
+  PreferenceEvidence,
   RecommendationRequest,
   UserPreferenceProfile,
 } from "./domain/recommendation.ts";
@@ -11,13 +12,22 @@ import {
 } from "./recommendation-benchmark-packet.ts";
 import type { RecommendationBenchmarkQuery } from "./recommendation-benchmark-annotations.ts";
 import { LocalAnimeIndex } from "./local-anime-index.ts";
-import type { AggregatedPreferenceProfile } from "./recommendation-preferences.ts";
+import {
+  aggregatePreferenceEvidence,
+  type AggregatedPreferenceProfile,
+} from "./recommendation-preferences.ts";
+import { buildUserPreferenceProfile } from "./user-preference-profile.ts";
 import {
   DEFAULT_CANDIDATE_RETRIEVAL_POLICY,
   retrieveRecommendationCandidates,
   type CandidateRetrievalPolicy,
   type CandidateRetrievalResult,
 } from "./recommendation-retrieval.ts";
+
+export type OfflineBenchmarkPreferenceEvidence = Omit<PreferenceEvidence,"itemId"> & {
+  readonly itemId?: CanonicalAnimeId;
+  readonly itemProviderId?: string | number;
+};
 
 export interface OfflineRecommendationBenchmarkQuery {
   readonly query: Omit<RecommendationBenchmarkQuery,"anchorEntityIds"> & {
@@ -31,6 +41,7 @@ export interface OfflineRecommendationBenchmarkQuery {
   readonly lexicalTerms?: readonly string[];
   readonly preferences?: UserPreferenceProfile;
   readonly aggregates?: AggregatedPreferenceProfile;
+  readonly preferenceEvidence?: readonly OfflineBenchmarkPreferenceEvidence[];
   readonly editorialControlIds?: readonly CanonicalAnimeId[];
 }
 
@@ -99,6 +110,39 @@ function resolveAnchorIds(
     const canonicalId=byProviderId.get(key);
     if (!canonicalId) throw new TypeError(`${label} provider ID ${key} is absent from the frozen snapshot`);
     return canonicalId;
+  });
+}
+
+function resolvePreferenceEvidence(
+  snapshot: AniListBenchmarkSnapshot,
+  evidence: readonly OfflineBenchmarkPreferenceEvidence[],
+  asOf: string,
+): readonly PreferenceEvidence[] {
+  if (!evidence.length) throw new TypeError("preferenceEvidence must contain at least one event");
+  const catalogueIds = new Set(snapshot.items.map(item=>item.benchmarkEntityId));
+  const byProviderId = new Map(snapshot.items.map(item=>[item.providerIdentifier.id,item.benchmarkEntityId]));
+  const asOfMs = Date.parse(asOf);
+  return evidence.map((entry,index)=>{
+    if (entry.itemId !== undefined && entry.itemProviderId !== undefined) {
+      throw new TypeError(`Preference evidence ${index} must use a benchmark ID or provider ID, not both`);
+    }
+    let itemId = entry.itemId;
+    if (entry.itemProviderId !== undefined) {
+      const key=String(entry.itemProviderId).trim();
+      if (!/^[1-9][0-9]*$/.test(key)) {
+        throw new TypeError(`Preference evidence ${index} contains an invalid AniList provider ID`);
+      }
+      itemId=byProviderId.get(key);
+      if (!itemId) throw new TypeError(`Preference evidence provider ID ${key} is absent from the frozen snapshot`);
+    }
+    if (!itemId || !catalogueIds.has(itemId)) {
+      throw new TypeError(`Preference evidence ${index} item is absent from the frozen snapshot`);
+    }
+    if (!Number.isFinite(Date.parse(entry.occurredAt)) || Date.parse(entry.occurredAt) > asOfMs) {
+      throw new TypeError(`Preference evidence ${index} must have a valid timestamp no later than the request`);
+    }
+    const { itemProviderId: _providerId, itemId: _sourceItemId, ...fields } = entry;
+    return { ...fields, itemId };
   });
 }
 
@@ -183,8 +227,26 @@ export function runOfflineRecommendationBenchmark(
     if (query.anchorEntityIds.some(id=>!catalogueIds.has(id))) {
       throw new TypeError(`Query anchor is absent from the frozen catalogue for ${query.queryId}`);
     }
-    if (Boolean(fixture.preferences) !== Boolean(fixture.aggregates)) {
+    const hasPrebuiltPreferences = fixture.preferences !== undefined || fixture.aggregates !== undefined;
+    if (hasPrebuiltPreferences && (fixture.preferences === undefined || fixture.aggregates === undefined)) {
       throw new TypeError(`Preference profile and aggregates must be supplied together for ${query.queryId}`);
+    }
+    if (fixture.preferenceEvidence !== undefined && hasPrebuiltPreferences) {
+      throw new TypeError(`Use preferenceEvidence or prebuilt preferences/aggregates for ${query.queryId}, not both`);
+    }
+    let preferences = fixture.preferences;
+    let aggregates = fixture.aggregates;
+    if (fixture.preferenceEvidence !== undefined) {
+      const evidence = resolvePreferenceEvidence(input.snapshot,fixture.preferenceEvidence,request.requestedAt);
+      preferences = buildUserPreferenceProfile({
+        evidence,
+        itemProfiles: profiles,
+        asOf: request.requestedAt,
+      });
+      aggregates = aggregatePreferenceEvidence({
+        evidence,
+        asOf: request.requestedAt,
+      });
     }
     if (fixture.lexicalTerms?.some(term=>!term.trim())) {
       throw new TypeError(`Lexical terms cannot be blank for ${query.queryId}`);
@@ -193,8 +255,8 @@ export function runOfflineRecommendationBenchmark(
     const retrieval = retrieveRecommendationCandidates({
       index,
       request,
-      preferences: fixture.preferences,
-      aggregates: fixture.aggregates,
+      preferences,
+      aggregates,
       lexicalTerms: fixture.lexicalTerms,
       policy,
     });
