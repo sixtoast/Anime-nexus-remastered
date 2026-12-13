@@ -31,3 +31,11 @@ No Recall@K/MRR is inferred from retrieval admission order. No relevance labels 
 ## Validation
 
 Pending CI.
+
+
+## Validation result
+
+- PR #43: https://github.com/sixtoast/Anime-nexus-remustered/pull/43
+- Dedicated domain/library workflow: **170 tests passed, 0 failed**, across twenty-five suites. This includes an end-to-end recall CLI test using a frozen fixture snapshot, compiled relevance labels and channel audit sidecar.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No UI files changed and no live provider requests were made.
