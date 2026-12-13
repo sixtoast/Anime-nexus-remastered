@@ -16,4 +16,8 @@ Allow benchmark query fixtures to exercise the preference-profile retrieval chan
 
 ## Validation
 
-Pending CI.
+- PR #47: https://github.com/sixtoast/Anime-nexus-remustered/pull/47
+- Dedicated domain/library workflow: **181 tests passed, 0 failed**, across 27 suites.
+- Artwork analysis and layout-selector tests passed.
+- Application type-check remains blocked only by the pre-existing ArtworkResolution mismatch in untouched app/anime/[id]/page.tsx:83; build was skipped.
+- Vercel preview is blocked by the free daily deployment limit; no UI files changed and no deployment is required.
