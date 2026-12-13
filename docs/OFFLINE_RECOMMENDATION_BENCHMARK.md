@@ -45,10 +45,10 @@ npm run benchmark:run:offline -- --input data/benchmarks/queries/offline-run-v1.
 First create a frozen snapshot using the existing public AniList exporter:
 
 ```bash
-npm run benchmark:catalogue:anilist -- --pages-per-slice=10
+npm run benchmark:catalogue:anilist -- --pages-per-slice=10 --include-ids=171018,20464,108465,21202,21355,108632,119661
 ```
 
-By default it writes `data/benchmarks/catalogue-snapshots/anilist-YYYY-MM-DD.json` and never overwrites an existing capture. The exporter uses the public AniList GraphQL endpoint and its built-in request pacing/retry handling. The offline runner itself makes no network calls and never refreshes the catalogue.
+By default it writes `data/benchmarks/catalogue-snapshots/anilist-YYYY-MM-DD.json` and never overwrites an existing capture. For the authored Anime Nexus suite, pass its seven required AniList IDs using `--include-ids`; the exporter fetches and verifies those exact records in an additional deduplicated slice. The exporter uses the public AniList GraphQL endpoint and its built-in request pacing/retry handling. The offline runner itself makes no network calls and never refreshes the catalogue.
 
 ## Boundaries
 

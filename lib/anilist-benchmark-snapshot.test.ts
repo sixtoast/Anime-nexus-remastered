@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createAniListBenchmarkSnapshot, createBenchmarkEntityId, validateAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
+import { ANILIST_BENCHMARK_QUERY, createAniListBenchmarkSnapshot, createBenchmarkEntityId, validateAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
 function media(overrides: Partial<AniListBenchmarkMedia> = {}): AniListBenchmarkMedia {
   return { id:1,idMal:2,title:{userPreferred:"Example",english:"Example",romaji:"Example",native:null},
     format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},episodes:12,duration:24,genres:["Action"],
@@ -26,6 +26,17 @@ describe("AniList benchmark catalogue snapshots", () => {
       {id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
       {id:"score",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media({id:4,idMal:null})]}]});
     assert.equal(value.items.length,2); assert.equal(value.selection.slices[1].itemCount,2);
+  });
+  it("supports exact required-ID slices and deduplicates them into the frozen catalogue", () => {
+    assert.match(ANILIST_BENCHMARK_QUERY,/id_in:\s*\$ids/);
+    const value=createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
+      {id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
+      {id:"required-ids",sort:"ID_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media({id:8,idMal:null})]},
+    ]});
+    assert.equal(value.items.length,2);
+    assert.equal(value.selection.slices[1].id,"required-ids");
+    assert.equal(value.selection.slices[1].itemCount,2);
+    validateAniListBenchmarkSnapshot(value);
   });
   it("fails closed on adult or unknown adult records", () => {
     assert.throws(()=>snapshot([media({isAdult:true})]),/adult or has unknown/); assert.throws(()=>snapshot([media({isAdult:null})]),/adult or has unknown/);
