@@ -8,7 +8,7 @@ const FIELDS:readonly EligibilityFactField[]=["format","episodes","episodeDurati
 const EMPTY:CandidateEligibilityFacts={format:null,episodes:null,episodeDurationMinutes:null,totalRuntimeMinutes:null,releaseYear:null,audioLanguages:null,hasDub:null,contentTags:null,availability:null};
 const canonicalTime=(value:string)=>Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 function validateProvenance(value:EligibilityFactProvenance,now:string):void{
-if(!value.source.trim()||!value.sourceField.trim()||!value.sourceRef.trim())throw new TypeError("Eligibility provenance requires source, sourceField and sourceRef");
+if(!value.source.trim()||!value.sourceField.trim()||!value.sourceRef.trim())throw new TypeError("Eligibility provenance requires source, sourceField and sourceRef");\nif(!["current","stale","unknown"].includes(value.freshness))throw new TypeError("Eligibility provenance freshness value is invalid");
 if(!canonicalTime(value.observedAt)||!canonicalTime(value.retrievedAt))throw new TypeError("Eligibility provenance timestamps must be canonical ISO timestamps");
 if(Date.parse(value.observedAt)>Date.parse(now)||Date.parse(value.retrievedAt)>Date.parse(now))throw new TypeError("Eligibility provenance cannot be observed or retrieved in the future");
 }
@@ -29,7 +29,7 @@ if(!canonicalTime(record.capturedAt)||Date.parse(record.capturedAt)>Date.parse(i
 const hydrated={...EMPTY} as CandidateEligibilityFacts;
 for(const field of FIELDS){
 const value=record.facts[field];
-if(value===null){unknownFieldCount++;continue;}
+if(value===null||value===undefined){unknownFieldCount++;continue;}
 const provenance=record.provenance[field];
 if(!provenance){missingProvenanceFieldCount++;unknownFieldCount++;continue;}
 validateProvenance(provenance,input.now);
