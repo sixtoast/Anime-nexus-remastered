@@ -12,7 +12,7 @@ A run file is JSON with:
 - snapshotPath under data/benchmarks/catalogue-snapshots;
 - randomSeed, randomControlCount and optional baselinePopularCount;
 - optional CandidateRetrievalPolicy;
-- queries, each containing a RecommendationBenchmarkQuery, a matching RecommendationRequest, optional lexicalTerms, optional paired preferences/aggregates and optional editorialControlIds.
+- queries, each containing a RecommendationBenchmarkQuery, a matching RecommendationRequest, optional lexicalTerms, optional paired preferences/aggregates and optional editorialControlIds. Anchors may be supplied as benchmark IDs or as AniList anchorProviderIds; provider IDs are resolved against the frozen snapshot. Do not supply both forms on the same query or request.
 
 The query task must match the retrieval request task. Query anchors must exactly match request anchors and exist in the frozen snapshot. Query as-of date must match the snapshot date. Retrieval request time must be at or after snapshot capture and no later than benchmark creation. Request IDs and query IDs must be unique.
 
@@ -74,12 +74,12 @@ Replace the snapshot path, benchmark IDs, dates and query details with values fr
         "task": "similar_to_title",
         "intentText": "Find a romantic series with a contrasting action-adventure feel.",
         "asOfDate": "2026-12-13",
-        "anchorEntityIds": ["bench-anilist-REPLACE_WITH_REAL_ID"],
+        "anchorProviderIds": [12345],
         "sliceLabels": ["romance", "action-romance"]
       },
       "request": {
         "task": "similar_to_title",
-        "anchorIds": ["bench-anilist-REPLACE_WITH_REAL_ID"],
+        "anchorProviderIds": [12345],
         "featureTargets": [
           { "feature": "romance", "direction": "prefer", "importance": "strong" }
         ],
@@ -94,4 +94,4 @@ Replace the snapshot path, benchmark IDs, dates and query details with values fr
 }
 ```
 
-The placeholder ID is illustrative only. Use the actual benchmarkEntityId from the snapshot. Optional preferences and aggregates may be included together on a query fixture when testing the preference-profile channel. The run-file's request time must be at or after snapshot capture and no later than createdAt.
+The placeholder provider ID is illustrative only. Replace it with an actual AniList ID present in the frozen snapshot; the runner resolves it to the benchmarkEntityId before retrieval. Optional preferences and aggregates may be included together on a query fixture when testing the preference-profile channel. The run-file's request time must be at or after snapshot capture and no later than createdAt.
