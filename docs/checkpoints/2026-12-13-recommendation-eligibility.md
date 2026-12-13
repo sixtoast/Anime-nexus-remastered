@@ -17,7 +17,7 @@ Backend-only hard eligibility service. No UI, routes, components, styles, artwor
 - Already-seen and in-progress states are library/suppression state, not negative taste evidence.
 - Ordinary explicit dislikes are not hard exclusions; only an explicit block is.
 - Applies format, episode count, runtime, release-year, language, dub, excluded-content-tag and verified availability constraints.
-- Missing data for an active hard constraint produces `needs-evidence`, never a fabricated pass or a fabricated mismatch.
+- Missing data for an active hard constraint produces `needs-evidence` with a field-specific reason, never a fabricated pass or a fabricated mismatch.
 - Fresh availability evidence is required. A provider is declared unavailable only when every requested provider has fresh negative evidence; partial or stale coverage remains unknown.
 - Preserves candidate input order and rejects duplicate candidate IDs.
 
