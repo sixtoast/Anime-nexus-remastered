@@ -35,3 +35,9 @@ The follow-up correction keeps total runtime and content-tag coverage unknown un
 - Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
 - No live AniList requests were run and no UI files changed.
 \n## Conservative evidence correction\n\nAniList documents `Media.duration` as the general episode length, so it is no longer copied into `totalRuntimeMinutes` for movies. Its descriptive tag list is no longer treated as a complete hard-filter safety index; `contentTags` remains unknown. These prevent missing or semantically different catalogue facts from producing a false eligibility pass.\n
+## Follow-up validation result
+
+- PR #35: https://github.com/sixtoast/Anime-nexus-remustered/pull/35
+- Dedicated domain/library workflow: **141 tests passed, 0 failed**, across nineteen suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No UI files changed. No live AniList request or catalogue export was run.
