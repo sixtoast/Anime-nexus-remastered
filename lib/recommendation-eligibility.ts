@@ -55,8 +55,8 @@ export interface RecommendationEligibilityResult {
 }
 const normalise = (value: string) => value.trim().toLocaleLowerCase("en");
 const validTime = (value: string) => Number.isFinite(Date.parse(value));
-function addUnknown(reasons: EligibilityReasonCode[]): void {
-  if (!reasons.includes("catalogue-fact-unknown")) reasons.push("catalogue-fact-unknown");
+function addUnknown(reasons: EligibilityReasonCode[], reason: EligibilityReasonCode): void {
+  if (!reasons.includes(reason)) reasons.push(reason);
 }
 function validateConstraints(constraints: RecommendationHardConstraints | undefined): void {
   if (!constraints) return;
