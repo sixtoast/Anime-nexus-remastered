@@ -257,7 +257,7 @@ export function evaluateCandidateRecall(
       channelGlobalDropped.set(diagnostic.channel,
         (channelGlobalDropped.get(diagnostic.channel) ?? 0) + diagnostic.globalDroppedCount);
       channelAnchorExcluded.set(diagnostic.channel,
-        (channelAnchorExcluded.get(diagnostic.channel) ?? 0) + diagnostic.anchorExcludedCount);
+        (channelAnchorExcluded.get(diagnostic.channel) ?? 0) + (diagnostic.anchorExcludedCount ?? 0));
     }
   }
 
