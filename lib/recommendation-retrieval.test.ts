@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createCanonicalAnimeId } from "./domain/anime-identity.ts";
+import { createCanonicalAnimeId, type CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
   createInterpretedFeatureEvidence,
   type ItemProfile,
@@ -20,7 +20,7 @@ const ids = [
 ];
 
 function profile(
-  id: typeof ids[number],
+  id: CanonicalAnimeId,
   title: string,
   synopsis: string,
   features: Array<"romance" | "action-intensity" | "humour">,
@@ -187,6 +187,43 @@ describe("multi-channel recommendation candidate retrieval", () => {
     assert.equal(diagnostic.returnedCount, 2);
     assert.equal(diagnostic.quotaDroppedCount, 1);
     assert.equal(diagnostic.sourceTruncated, false);
+  });
+
+  it("marks bounded channel scans and preserves pre-quota IDs for audit", () => {
+    const largeProfiles = Array.from({ length: 501 }, (_, index) =>
+      profile(
+        createCanonicalAnimeId(`01JSCAN${String(index).padStart(6, "0")}`),
+        `Romance title ${index}`,
+        "A romance story about friends.",
+        ["romance"],
+      ),
+    );
+    const index = new LocalAnimeIndex(largeProfiles);
+    const result = retrieveRecommendationCandidates({
+      index,
+      request: request("mood", {
+        featureTargets: [{ feature: "romance", direction: "prefer", importance: "strong" }],
+      }),
+      policy: {
+        maximumCandidates: 50,
+        channelQuotas: {
+          "preference-profile": 0,
+          "explicit-feature-target": 100,
+          "item-neighbour": 0,
+          lexical: 0,
+          "relationship-graph": 0,
+        },
+      },
+    });
+    const channel = result.channelCandidates?.find(item => item.channel === "explicit-feature-target")!;
+    const diagnostic = result.diagnostics.channels.find(item => item.channel === "explicit-feature-target")!;
+    assert.equal(channel.candidateIds.length, 500);
+    assert.equal(channel.postQuotaCandidateIds.length, 100);
+    assert.equal(channel.sourceTruncated, true);
+    assert.equal(diagnostic.quotaDroppedCount, 400);
+    assert.equal(diagnostic.globalDroppedCount, 50);
+    assert.equal(diagnostic.sourceTruncated, true);
+    assert.equal(result.candidates.length, 50);
   });
 
   it("rejects mismatched preference inputs, invalid task anchors and quotas", () => {
