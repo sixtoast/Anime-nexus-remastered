@@ -1,0 +1,50 @@
+# Retrieval channel audit and benchmark integration
+
+## Purpose
+
+The retrieval pipeline has three distinct candidate-set stages:
+
+1. **Pre-quota:** IDs returned by an individual retrieval channel within its bounded local scan.
+2. **Post-quota:** IDs retained by that channel's configured quota, before the global cap.
+3. **Final admission:** candidates retained by the multi-channel union under the global candidate cap.
+
+These sets must remain distinct. A channel can discover a relevant item that is later removed by its own quota or by the global cap. Reporting only final admissions makes channel quality and quota effects indistinguishable.
+
+## Retrieval audit contract
+
+Each `CandidateRetrievalResult` includes a private `channelCandidates` sidecar:
+- `candidateIds`: pre-quota IDs observed from that channel;
+- `postQuotaCandidateIds`: IDs retained by that channel quota;
+- `sourceTruncated`: the channel reached its bounded scan limit, so additional candidates may exist.
+
+IDs are sorted in the sidecar. Retrieval rank and score are not exposed there. The final `candidates` list remains the production admission result.
+
+Current bounded scans:
+- local feature, neighbour, lexical and relationship channels: 500;
+- preference-profile channel: 5,000.
+
+`sourceTruncated` is conservative: reaching the cap does not prove that another result exists, but it warns that the scan may be incomplete. `quotaDroppedCount` counts observed results beyond the quota and is a lower bound when `sourceTruncated` is true.
+
+## Evaluation contract
+
+Candidate recall reports:
+- final recall after the global cap;
+- pre-quota channel recall;
+- post-quota channel recall;
+- relevant candidates lost to the channel quota;
+- relevant candidates lost to the global cap;
+- channel-exclusive relevant contribution measured before quotas;
+- pre-quota pairwise channel Jaccard overlap;
+- bounded-scan warnings.
+
+Overall recall remains based on the final admitted candidate set. No Recall@K or MRR is inferred from retrieval admission order.
+
+## Blinded benchmark integration
+
+`createRecommendationBenchmarkReviewPacketFromRetrieval` maps the pre-quota candidate sets into the existing blind pool builder, adds optional baseline-popular/editorial controls and reproducible random controls, and keeps retrieval audit details in the private sidecar. The reviewer-facing packet continues to omit source, rank, score, popularity and provenance.
+
+All candidates are checked against the exact frozen catalogue snapshot by the existing pool builder. Human labels remain separate from retrieval evidence.
+
+## Boundaries
+
+Backend-only. No UI, ranking weights, cross-channel score blending or live provider calls. The work improves measurement and auditability; it does not claim that any channel is more relevant until human judgements exist.
