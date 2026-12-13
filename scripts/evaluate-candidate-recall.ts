@@ -113,7 +113,7 @@ function validateRetrievalResult(
       }
       sidecarByChannel.set(channelSet.channel, { preQuota, postQuota, sourceTruncated: channelSet.sourceTruncated });
     }
-    if (sidecarByChannel.size !== diagnosticByChannel.size) {
+    for (const channel of finalByChannel.keys()) {\n      if (!sidecarByChannel.has(channel)) throw new TypeError(`Final channel contribution is missing its sidecar for ${queryId}`);\n    }\n    if (sidecarByChannel.size !== diagnosticByChannel.size) {
       throw new TypeError(`Channel sidecar and diagnostics must cover the same channels for ${queryId}`);
     }
   }
