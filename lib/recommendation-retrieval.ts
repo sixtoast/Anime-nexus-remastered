@@ -59,13 +59,27 @@ export interface CandidateRetrievalChannelDiagnostic {
   readonly channel: CandidateRetrievalChannel;
   readonly returnedCount: number;
   readonly admittedCount: number;
+  /** Observed candidates beyond the channel quota; a lower bound if sourceTruncated. */
   readonly quotaDroppedCount: number;
   readonly globalDroppedCount: number;
+  /** True when the channel hit its bounded local scan limit; more candidates may exist. */
+  readonly sourceTruncated: boolean;
+}
+
+export interface CandidateRetrievalChannelCandidateSet {
+  readonly channel: CandidateRetrievalChannel;
+  /** Candidate IDs returned before the channel quota and global cap. Sorted, with no rank leakage. */
+  readonly candidateIds: readonly CanonicalAnimeId[];
+  /** Candidate IDs retained by the channel quota, before the global cap. */
+  readonly postQuotaCandidateIds: readonly CanonicalAnimeId[];
+  readonly sourceTruncated: boolean;
 }
 
 export interface CandidateRetrievalResult {
   readonly schemaVersion: 1;
   readonly candidates: readonly RetrievedRecommendationCandidate[];
+  /** Internal audit sidecar. Do not expose to reviewers; use it for pooling and channel evaluation. */
+  readonly channelCandidates?: readonly CandidateRetrievalChannelCandidateSet[];
   readonly diagnostics: {
     readonly task: RecommendationRequest["task"];
     readonly requestedLimit: number;
@@ -85,8 +99,10 @@ interface RawCandidate {
 
 interface ChannelBatch {
   readonly channel: CandidateRetrievalChannel;
+  readonly rawCandidates: readonly RawCandidate[];
   readonly candidates: readonly RawCandidate[];
   readonly quotaDroppedCount: number;
+  readonly sourceTruncated: boolean;
 }
 
 function validatePolicy(policy: CandidateRetrievalPolicy): void {
@@ -130,15 +146,21 @@ function scoredCandidate(
 
 function makeBatch(
   channel: CandidateRetrievalChannel,
-  raw: readonly RawCandidate[],
+  rawCandidates: readonly RawCandidate[],
   quota: number,
+  sourceTruncated: boolean,
 ): ChannelBatch {
   return {
     channel,
-    candidates: raw.slice(0, quota),
-    quotaDroppedCount: Math.max(0, raw.length - quota),
+    rawCandidates,
+    candidates: rawCandidates.slice(0, quota),
+    quotaDroppedCount: Math.max(0, rawCandidates.length - quota),
+    sourceTruncated,
   };
 }
+
+const INDEX_CHANNEL_SCAN_LIMIT = 500;
+const PREFERENCE_CHANNEL_SCAN_LIMIT = 5000;
 
 /**
  * Multi-channel candidate union. Channel scores remain local to their retrieval
@@ -168,7 +190,7 @@ export function retrieveRecommendationCandidates(input: {
   const anchors = request.anchorIds ?? [];
 
   if (includePersonalTaste && input.preferences && input.aggregates && quota("preference-profile") > 0) {
-    const limit = quota("preference-profile") + 1;
+    const limit = PREFERENCE_CHANNEL_SCAN_LIMIT;
     const result = input.index.searchByPreferenceProfile({
       preferences: input.preferences,
       aggregates: input.aggregates,
@@ -179,36 +201,40 @@ export function retrieveRecommendationCandidates(input: {
       "preference-profile",
       result.hits.map(preferenceCandidate),
       quota("preference-profile"),
+      result.diagnostics.truncated,
     ));
   } else if (includePersonalTaste && request.featureTargets?.length &&
       quota("explicit-feature-target") > 0) {
-    const limit = quota("explicit-feature-target") + 1;
+    const limit = INDEX_CHANNEL_SCAN_LIMIT;
     const hits = input.index.searchByFeatureTargets(request.featureTargets, limit);
     batches.push(makeBatch(
       "explicit-feature-target",
       hits.map((hit) => scoredCandidate("explicit-feature-target", hit)),
       quota("explicit-feature-target"),
+      hits.length === INDEX_CHANNEL_SCAN_LIMIT,
     ));
   }
 
   if ((request.task === "similar_to_title" || request.task === "because_you_liked") &&
       anchors.length > 0 && quota("item-neighbour") > 0) {
-    const limit = quota("item-neighbour") + 1;
+    const limit = INDEX_CHANNEL_SCAN_LIMIT;
     const hits = input.index.searchSimilar(anchors, limit);
     batches.push(makeBatch(
       "item-neighbour",
       hits.map((hit) => scoredCandidate("item-neighbour", hit)),
       quota("item-neighbour"),
+      hits.length === INDEX_CHANNEL_SCAN_LIMIT,
     ));
   }
 
   if (input.lexicalTerms?.length && quota("lexical") > 0) {
-    const limit = quota("lexical") + 1;
+    const limit = INDEX_CHANNEL_SCAN_LIMIT;
     const hits = input.index.searchLexical(input.lexicalTerms, limit);
     batches.push(makeBatch(
       "lexical",
       hits.map((hit) => scoredCandidate("lexical", hit)),
       quota("lexical"),
+      hits.length === INDEX_CHANNEL_SCAN_LIMIT,
     ));
   }
 
@@ -217,12 +243,13 @@ export function retrieveRecommendationCandidates(input: {
       request.task === "franchise_next"
         ? ["sequel", "prequel", "parent", "side-story", "spin-off", "same-franchise", "adaptation"]
         : undefined;
-    const limit = quota("relationship-graph") + 1;
+    const limit = INDEX_CHANNEL_SCAN_LIMIT;
     const hits = input.index.searchRelated(anchors, relations, limit);
     batches.push(makeBatch(
       "relationship-graph",
       hits.map((hit) => scoredCandidate("relationship-graph", hit)),
       quota("relationship-graph"),
+      hits.length === INDEX_CHANNEL_SCAN_LIMIT,
     ));
   }
 
@@ -275,17 +302,24 @@ export function retrieveRecommendationCandidates(input: {
 
   const channels = batches.map((batch): CandidateRetrievalChannelDiagnostic => ({
     channel: batch.channel,
-    returnedCount: batch.candidates.length + batch.quotaDroppedCount,
+    returnedCount: batch.rawCandidates.length,
     admittedCount: candidates.filter((candidate) =>
       candidate.contributions.some((contribution) => contribution.channel === batch.channel),
     ).length,
     quotaDroppedCount: batch.quotaDroppedCount,
     globalDroppedCount: globalDropped.get(batch.channel) ?? 0,
+    sourceTruncated: batch.sourceTruncated,
   }));
 
   return {
     schemaVersion: 1,
     candidates,
+    channelCandidates: batches.map(batch => ({
+      channel: batch.channel,
+      candidateIds: batch.rawCandidates.map(item => item.canonicalId).sort((a,b) => a.localeCompare(b)),
+      postQuotaCandidateIds: batch.candidates.map(item => item.canonicalId).sort((a,b) => a.localeCompare(b)),
+      sourceTruncated: batch.sourceTruncated,
+    })),
     diagnostics: {
       task: request.task,
       requestedLimit: request.limit,
