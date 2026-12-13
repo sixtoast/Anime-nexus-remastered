@@ -41,6 +41,7 @@ export interface ChannelRecallMetric extends RecallMetric {
   readonly returnedCandidateCount: number;
   readonly quotaDroppedCount: number;
   readonly globalDroppedCount: number;
+  readonly anchorExcludedCount: number;
   readonly sourceTruncatedQueryCount: number;
 }
 
@@ -190,6 +191,7 @@ export function evaluateCandidateRecall(
   const channelReturned = new Map<CandidateRetrievalChannel, number>();
   const channelQuotaDropped = new Map<CandidateRetrievalChannel, number>();
   const channelGlobalDropped = new Map<CandidateRetrievalChannel, number>();
+  const channelAnchorExcluded = new Map<CandidateRetrievalChannel, number>();
   const channelExclusiveRelevant = new Map<CandidateRetrievalChannel, number>();
   const channelSourceTruncated = new Map<CandidateRetrievalChannel, number>();
   let allRelevantCount = 0;
@@ -198,6 +200,7 @@ export function evaluateCandidateRecall(
     channelReturned.set(channel, 0);
     channelQuotaDropped.set(channel, 0);
     channelGlobalDropped.set(channel, 0);
+    channelAnchorExcluded.set(channel, 0);
     channelExclusiveRelevant.set(channel, 0);
     channelSourceTruncated.set(channel, 0);
   }
@@ -253,6 +256,8 @@ export function evaluateCandidateRecall(
         (channelQuotaDropped.get(diagnostic.channel) ?? 0) + diagnostic.quotaDroppedCount);
       channelGlobalDropped.set(diagnostic.channel,
         (channelGlobalDropped.get(diagnostic.channel) ?? 0) + diagnostic.globalDroppedCount);
+      channelAnchorExcluded.set(diagnostic.channel,
+        (channelAnchorExcluded.get(diagnostic.channel) ?? 0) + diagnostic.anchorExcludedCount);
     }
   }
 
@@ -297,6 +302,7 @@ export function evaluateCandidateRecall(
       returnedCandidateCount: channelReturned.get(channel) ?? 0,
       quotaDroppedCount: channelQuotaDropped.get(channel) ?? 0,
       globalDroppedCount: channelGlobalDropped.get(channel) ?? 0,
+      anchorExcludedCount: channelAnchorExcluded.get(channel) ?? 0,
       sourceTruncatedQueryCount: channelSourceTruncated.get(channel) ?? 0,
     };
   });
@@ -342,6 +348,7 @@ export function evaluateCandidateRecall(
       "Channel pre-quota recall measures each channel before its own quota; post-quota recall measures before the global cap; recall measures the final admitted contribution.",
       "Quota-dropped and global-cap-dropped relevant counts are computed from retained channel candidate IDs. sourceTruncatedQueryCount warns when a bounded scan may have omitted further candidates.",
       "Channel exclusive recall and pairwise Jaccard use pre-quota channel sets, accumulated independently within each query.",
+      "Query anchor IDs are excluded from all candidate channels and counted separately in anchorExcludedCount.",
       "Catalogue coverage is the union of retrieved IDs across this benchmark divided by the supplied frozen catalogue size.",
       "Results are only as trustworthy as the supplied human relevance judgements and frozen catalogue snapshot.",
     ],
