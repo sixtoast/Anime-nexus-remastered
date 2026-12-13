@@ -42,7 +42,13 @@ Generated retrieval results and annotations are git-ignored. Share only reviewer
 npm run benchmark:run:offline -- --input data/benchmarks/queries/offline-run-v1.json
 ```
 
-The snapshot must already exist in the approved snapshot directory. The runner does not export or refresh the catalogue.
+First create a frozen snapshot using the existing public AniList exporter:
+
+```bash
+npm run benchmark:catalogue:anilist -- --pages-per-slice=10
+```
+
+By default it writes `data/benchmarks/catalogue-snapshots/anilist-YYYY-MM-DD.json` and never overwrites an existing capture. The exporter uses the public AniList GraphQL endpoint and its built-in request pacing/retry handling. The offline runner itself makes no network calls and never refreshes the catalogue.
 
 ## Boundaries
 
@@ -57,7 +63,7 @@ Replace the snapshot path, benchmark IDs, dates and query details with values fr
   "schemaVersion": 1,
   "benchmarkId": "anime-nexus-offline-v1",
   "createdAt": "2026-12-13T12:30:00.000Z",
-  "snapshotPath": "data/benchmarks/catalogue-snapshots/anilist-snapshot.json",
+  "snapshotPath": "data/benchmarks/catalogue-snapshots/anilist-2026-12-13.json",
   "randomSeed": "anime-nexus-benchmark-v1",
   "randomControlCount": 10,
   "baselinePopularCount": 20,
