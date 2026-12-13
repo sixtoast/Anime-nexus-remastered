@@ -18,7 +18,7 @@ The suite contains 14 authored queries, two per task:
 | `franchise_next` | Re:Zero season 1; Re:Zero season 2 | directed sequel relationships |
 | `mood` | bittersweet/hopeful; light comedy | emotional feature retrieval and lexical intent |
 
-Each query requests 20 candidates. The suite adds 8 popularity-baseline controls and 8 deterministic random controls per query. These controls are labelled by provenance only in the private sidecar, never in reviewer-facing packets.
+Each query requests 20 candidates. The suite samples up to 8 popularity-baseline controls and 8 deterministic random controls per query. Baseline candidates may overlap with retrieved candidates; duplicates are deduplicated while retaining all provenance. Control sources are recorded only in the private sidecar, never in reviewer-facing packets.
 
 ## Anchor catalogue references
 
