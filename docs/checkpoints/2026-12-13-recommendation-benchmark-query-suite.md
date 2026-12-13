@@ -29,4 +29,13 @@ All preference events in the suite are synthetic. No live user history is read. 
 
 ## Validation
 
-Pending CI.
+- PR #49: https://github.com/sixtoast/Anime-nexus-remustered/pull/49
+- Domain/library workflow: **185 tests passed, 0 failed**, across 28 suites.
+- Artwork analysis and artwork layout-selector checks passed.
+- Application type-check still fails only on the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- Vercel preview is blocked by the free daily deployment cap; no UI files changed.
+
+## Merge result
+
+- PR #49 merged into `main` using squash commit `66174a761fbaf01f8bcc8945dedc5eb7975acbaa`.
+- Feature branch `backend/benchmark-query-suite-v1` was reset to the merged main commit to avoid forward/behind drift.
