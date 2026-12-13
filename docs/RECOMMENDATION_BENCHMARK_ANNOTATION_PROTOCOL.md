@@ -47,8 +47,8 @@ Each rating includes one or more reason codes. Optional rationale is concise, ev
 
 ## Disagreement and adjudication
 
-- Two independent reviewers rate every pooled candidate.
-- If either score or hard-constraint decision differs, a third reviewer adjudicates.
+- Exactly two independent initial reviewers rate every pooled candidate; additional initial ratings are rejected.
+- If either score or hard-constraint decision differs, a third reviewer adjudicates after both initial ratings have been submitted. Adjudication is rejected when the two initial reviewers agree.
 - Adjudication includes a concise decision note and supporting reason codes.
 - Do not average ordinal ratings.
 - If there is no disagreement, the common score and constraint decision are final.
