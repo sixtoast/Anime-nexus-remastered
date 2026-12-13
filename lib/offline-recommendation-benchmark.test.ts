@@ -25,7 +25,8 @@ function fixture() {
       media(6,["Adventure"],10),
     ]}],
   });
-  const anchor=snapshot.items.find(item=>item.providerIdentifier.id==="1")!.benchmarkEntityId;
+  const idFor=(id:string)=>snapshot.items.find(item=>item.providerIdentifier.id===id)!.benchmarkEntityId;
+  const anchor=idFor("1");
   const query={
     queryId:"romance-action-v1",
     task:"similar_to_title" as const,
@@ -55,16 +56,16 @@ describe("offline recommendation benchmark runner",()=>{
       baselinePopularCount:2,
       snapshot,
       queries:[{
-        query,request,lexicalTerms:["romance"],editorialControlIds:[snapshot.items[4].benchmarkEntityId],
+        query,request,lexicalTerms:["romance"],editorialControlIds:[idFor("5")],
       }],
     };
     const first=runOfflineRecommendationBenchmark(input);
     const second=runOfflineRecommendationBenchmark(input);
     const result=first.queries[0];
-    assert.equal(first.indexDiagnostics.itemCount,6);
+    assert.equal(first.indexDiagnostics.profileCount,6);
     assert.deepEqual(result.baselinePopularIds,[
-      snapshot.items[1].benchmarkEntityId,
-      snapshot.items[2].benchmarkEntityId,
+      idFor("2"),
+      idFor("3"),
     ]);
     assert.ok(result.retrieval.channelCandidates?.some(channel=>channel.channel==="explicit-feature-target"));
     assert.ok(result.retrieval.channelCandidates?.some(channel=>channel.channel==="lexical"));
