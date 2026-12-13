@@ -14,7 +14,7 @@ function snapshot(records: readonly AniListBenchmarkMedia[] = [media()]) {
 }
 describe("AniList benchmark catalogue snapshots", () => {
   it("creates deterministic benchmark-only identities without exposing provider IDs", () => {
-    const first=createBenchmarkEntityId(123); assert.equal(first,createBenchmarkEntityId(123)); assert.notEqual(first,createBenchmarkEntityId(124)); assert.equal(first.includes("123"),false);
+    const first=createBenchmarkEntityId(123); assert.equal(first,createBenchmarkEntityId(123)); assert.notEqual(first,createBenchmarkEntityId(124)); assert.match(first,/^anime:bench-anilist-[a-f0-9]{32}$/);
   });
   it("records provider provenance, selection policy and source facts", () => {
     const value=snapshot(); assert.equal(value.source.provider,"anilist"); assert.equal(value.selection.adultPolicy,"exclude-true-and-unknown");
