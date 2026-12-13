@@ -79,7 +79,7 @@ describe("provider-neutral local anime index", () => {
     const posting = index.getFeaturePostings("romance")[0];
     assert.equal(posting.observationCount, 2);
     assert.equal(posting.value, 0.75);
-    assert.equal(posting.confidence, 0.85);
+    assert.ok(Math.abs(posting.confidence - 0.85) < 1e-9);
     assert.equal(posting.coverage, 0.9);
     assert.equal(posting.disagreement, 0.05);
     assert.deepEqual(posting.sourceRefs, ["annotation:romance", "provider:tag:romance"]);
