@@ -12,9 +12,9 @@ const base={
 };
 const ratings=[
   {...base,candidateEntityId:a,reviewerId:"reviewer-a",score:3 as const,constraintFit:"pass" as const},
-  {...base,candidateEntityId:"a",reviewerId:"reviewer-b",score:2 as const,constraintFit:"pass" as const},
+  {...base,candidateEntityId:a,reviewerId:"reviewer-b",score:2 as const,constraintFit:"pass" as const},
   {...base,candidateEntityId:b,reviewerId:"reviewer-a",score:0 as const,constraintFit:"fail" as const},
-  {...base,candidateEntityId:"b",reviewerId:"reviewer-b",score:0 as const,constraintFit:"fail" as const},
+  {...base,candidateEntityId:b,reviewerId:"reviewer-b",score:0 as const,constraintFit:"fail" as const},
   {...base,candidateEntityId:c,reviewerId:"reviewer-a",score:2 as const,constraintFit:"unknown" as const},
 ];
 describe("recommendation benchmark reviewer agreement",()=>{
@@ -44,8 +44,8 @@ describe("recommendation benchmark reviewer agreement",()=>{
       benchmarkId:"agreement-v1",catalogueSnapshotId:"snapshot-v1",
       candidatePools:pools,
       ratings:[
-        {...base,candidateEntityId:"a",reviewerId:"reviewer-a",score:3,constraintFit:"pass"},
-        {...base,candidateEntityId:"a",reviewerId:"reviewer-a",score:2,constraintFit:"pass"},
+        {...base,candidateEntityId:a,reviewerId:"reviewer-a",score:3,constraintFit:"pass"},
+        {...base,candidateEntityId:a,reviewerId:"reviewer-a",score:2,constraintFit:"pass"},
       ],
     }),/independent reviewers/);
   });
