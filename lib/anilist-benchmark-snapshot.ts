@@ -100,7 +100,7 @@ export function createAniListBenchmarkSnapshot(input: {
   });
   const items = [...itemsById.values()].sort((a,b) => Number(a.providerIdentifier.id)-Number(b.providerIdentifier.id));
   const asOfDate = input.capturedAt.slice(0,10); const querySha256 = sha256(ANILIST_BENCHMARK_QUERY);
-  const descriptor = JSON.stringify({ asOfDate, querySha256, slices, providerIds: items.map(item => item.providerIdentifier.id) });
+  const descriptor = JSON.stringify({ asOfDate, querySha256, slices, items });
   return { schemaVersion: 1, snapshotId: `anilist-${asOfDate}-${sha256(descriptor).slice(0,16)}`, capturedAt: input.capturedAt, asOfDate,
     source: { provider: "anilist", endpoint: ANILIST_BENCHMARK_ENDPOINT, querySha256, documentation: ANILIST_BENCHMARK_DOCUMENTATION },
     selection: { mediaType: "ANIME", adultPolicy: "exclude-true-and-unknown", pagesPerSliceLimit: input.pagesPerSliceLimit, slices }, items };
@@ -109,6 +109,13 @@ export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnaps
   if (snapshot.schemaVersion !== 1) throw new TypeError("Unsupported AniList benchmark snapshot schema");
   if (!snapshot.snapshotId.trim() || !validTimestamp(snapshot.capturedAt)) throw new TypeError("Snapshot ID and canonical capture timestamp are required");
   if (snapshot.asOfDate !== snapshot.capturedAt.slice(0,10)) throw new TypeError("Snapshot as-of date does not match capturedAt");
+  if (snapshot.source.provider !== "anilist" || snapshot.source.endpoint !== ANILIST_BENCHMARK_ENDPOINT ||
+      snapshot.source.querySha256 !== sha256(ANILIST_BENCHMARK_QUERY)) {
+    throw new TypeError("Snapshot source or query fingerprint is invalid");
+  }
+  if (snapshot.selection.mediaType !== "ANIME" || snapshot.selection.adultPolicy !== "exclude-true-and-unknown") {
+    throw new TypeError("Snapshot selection policy is invalid");
+  }
   const ids = new Set<string>();
   for (const item of snapshot.items) {
     const id = item.providerIdentifier.id;
@@ -117,4 +124,12 @@ export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnaps
     if (item.benchmarkEntityId !== createBenchmarkEntityId(Number(id))) throw new TypeError("Benchmark entity ID does not match the provider-only benchmark identity");
     if (item.capturedAt !== snapshot.capturedAt) throw new TypeError("Item capture time must match the frozen snapshot capture time");
   }
+  const descriptor = JSON.stringify({
+    asOfDate: snapshot.asOfDate,
+    querySha256: snapshot.source.querySha256,
+    slices: snapshot.selection.slices,
+    items: snapshot.items,
+  });
+  const expectedId = `anilist-${snapshot.asOfDate}-${sha256(descriptor).slice(0,16)}`;
+  if (snapshot.snapshotId !== expectedId) throw new TypeError("Snapshot ID does not match its frozen contents");
 }
