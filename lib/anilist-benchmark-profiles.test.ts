@@ -56,7 +56,7 @@ describe("AniList benchmark profile builder",()=>{
     assert.equal(index.searchByFeatureTargets([
       {feature:"found-family",direction:"prefer",importance:"strong"},
     ],10)[0].canonicalId,first.canonicalId);
-    assert.equal(index.searchRelated([first.canonicalId],10)[0].canonicalId,second.canonicalId);
+    assert.equal(index.searchRelated([first.canonicalId], undefined, 10)[0].canonicalId,second.canonicalId);
   });
 
   it("does not infer features from missing tags or genres",()=>{
