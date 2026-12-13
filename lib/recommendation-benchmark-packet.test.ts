@@ -72,8 +72,8 @@ describe("recommendation benchmark reviewer packet", () => {
         candidateCount: 1, uniqueCandidateCount: 1, duplicateChannelContributions: 0,
         globallyTruncated: true,
         channels: [
-          { channel: "lexical", returnedCount: 2, admittedCount: 1, quotaDroppedCount: 1, globalDroppedCount: 0, sourceTruncated: false },
-          { channel: "item-neighbour", returnedCount: 2, admittedCount: 0, quotaDroppedCount: 0, globalDroppedCount: 2, sourceTruncated: true },
+          { channel: "lexical", returnedCount: 2, admittedCount: 1, quotaDroppedCount: 1, globalDroppedCount: 0, anchorExcludedCount: 0, sourceTruncated: false },
+          { channel: "item-neighbour", returnedCount: 2, admittedCount: 0, quotaDroppedCount: 0, globalDroppedCount: 2, anchorExcludedCount: 0, sourceTruncated: true },
         ],
       },
     };
