@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
-import { createRecommendationBenchmarkReviewPacket } from "./recommendation-benchmark-packet.ts";
+import {
+  createRecommendationBenchmarkReviewPacket,
+  createRecommendationBenchmarkReviewPacketFromRetrieval,
+} from "./recommendation-benchmark-packet.ts";
+import type { CandidateRetrievalResult } from "./recommendation-retrieval.ts";
 
 function media(id: number): AniListBenchmarkMedia {
   return { id, idMal: null, title: { userPreferred: `Title ${id}`, english: `English ${id}` },
@@ -34,7 +38,7 @@ describe("recommendation benchmark reviewer packet", () => {
     assert.equal(result.reviewerPacket.candidates.length, 5);
     assert.equal(result.reviewerPacket.anchors[0].candidateEntityId, ids[0]);
     const candidate = result.reviewerPacket.candidates[0] as unknown as Record<string, unknown>;
-    for (const forbidden of ["score", "popularity", "favourites", "source", "provenance", "retrievalOrder", "channel"]) {
+    for (const forbidden of ["score", "popularity", "favourites", "source", "sourceUrl", "provenance", "retrievalOrder", "channel"]) {
       assert.equal(Object.hasOwn(candidate, forbidden), false);
     }
   });
@@ -51,6 +55,77 @@ describe("recommendation benchmark reviewer packet", () => {
     assert.equal(result.annotationTemplate.ratings.length, 0);
     assert.equal(result.annotationTemplate.candidatePools[0].blindReview, true);
   });
+  it("builds blind pools from pre-quota channel sets and keeps retrieval audit private", () => {
+    const retrieval: CandidateRetrievalResult = {
+      schemaVersion: 1,
+      candidates: [{
+        canonicalId: ids[1], retrievalOrder: 0, channelCount: 1,
+        contributions: [{ channel: "lexical", evidenceRefs: [] }],
+        evidenceRefs: [],
+      }],
+      channelCandidates: [
+        { channel: "lexical", candidateIds: [ids[1], ids[2]], postQuotaCandidateIds: [ids[1]], sourceTruncated: false },
+        { channel: "item-neighbour", candidateIds: [ids[2], ids[3]], postQuotaCandidateIds: [ids[2], ids[3]], sourceTruncated: true },
+      ],
+      diagnostics: {
+        task: "similar_to_title", requestedLimit: 10, maximumCandidates: 300,
+        candidateCount: 1, uniqueCandidateCount: 1, duplicateChannelContributions: 0,
+        globallyTruncated: true,
+        channels: [
+          { channel: "lexical", returnedCount: 2, admittedCount: 1, quotaDroppedCount: 1, globalDroppedCount: 0, anchorExcludedCount: 0, sourceTruncated: false },
+          { channel: "item-neighbour", returnedCount: 2, admittedCount: 0, quotaDroppedCount: 0, globalDroppedCount: 2, anchorExcludedCount: 0, sourceTruncated: true },
+        ],
+      },
+    };
+    const result = createRecommendationBenchmarkReviewPacketFromRetrieval({
+      ...input,
+      retrieval,
+      baselinePopularIds: [ids[4]],
+      editorialControlIds: [ids[5]],
+    });
+    assert.equal(result.reviewerPacket.candidates.length, 7);
+    assert.ok(result.privateSidecar.provenance.some(item =>
+      item.candidateEntityId === ids[2] &&
+      item.sources.includes("lexical") && item.sources.includes("item-neighbour"),
+    ));
+    const lexicalAudit = result.privateSidecar.retrievalAudit!.find(item => item.channel === "lexical")!;
+    const neighbourAudit = result.privateSidecar.retrievalAudit!.find(item => item.channel === "item-neighbour")!;
+    assert.equal(lexicalAudit.preQuotaCandidateCount, 2);
+    assert.equal(lexicalAudit.postQuotaCandidateCount, 1);
+    assert.equal(neighbourAudit.sourceTruncated, true);
+    assert.equal(neighbourAudit.globalDroppedCount, 2);
+    assert.equal(Object.hasOwn(result.reviewerPacket, "retrievalAudit"), false);
+  });
+
+  it("rejects retrieval results whose task differs from the benchmark query", () => {
+    const retrieval: CandidateRetrievalResult = {
+      schemaVersion: 1, candidates: [], channelCandidates: [],
+      diagnostics: {
+        task: "mood", requestedLimit: 10, maximumCandidates: 300,
+        candidateCount: 0, uniqueCandidateCount: 0, duplicateChannelContributions: 0,
+        globallyTruncated: false, channels: [],
+      },
+    };
+    assert.throws(() => createRecommendationBenchmarkReviewPacketFromRetrieval({
+      ...input, retrieval, randomControlCount: 0,
+    }), /task must match/);
+  });
+
+  it("excludes query anchors from candidate pools and random controls", () => {
+    const result = createRecommendationBenchmarkReviewPacket({
+      ...input,
+      candidatesBySource: { lexical: [ids[1]] },
+      randomControlCount: 2,
+    });
+    assert.equal(result.reviewerPacket.candidates.some(item => item.candidateEntityId === ids[0]), false);
+    assert.equal(result.reviewerPacket.anchors[0].candidateEntityId, ids[0]);
+    assert.throws(() => createRecommendationBenchmarkReviewPacket({
+      ...input,
+      candidatesBySource: { lexical: [ids[0]] },
+      randomControlCount: 0,
+    }), /must not include a query anchor/);
+  });
+
   it("rejects anchors outside the snapshot and unsafe benchmark IDs", () => {
     const outsider = "anime:benchmark-outsider-0001" as typeof ids[number];
     assert.throws(() => createRecommendationBenchmarkReviewPacket({

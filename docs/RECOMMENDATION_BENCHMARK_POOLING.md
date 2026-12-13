@@ -69,3 +69,13 @@ The private sidecar is stored in its own subdirectory and must never be shared w
 ```
 
 All candidate and anchor IDs must exist in the referenced snapshot. The example IDs are illustrative placeholders, not valid IDs to copy.
+
+
+## Direct retrieval integration
+
+Use `createRecommendationBenchmarkReviewPacketFromRetrieval` to pool the full observed pre-quota candidate IDs from each active retrieval channel. The packet adapter also accepts baseline-popular and editorial-control IDs. It keeps pre/post-quota counts, bounded-scan warnings and global-drop diagnostics in the private sidecar; the reviewer packet remains source-blind. Candidate IDs are still validated against the exact frozen snapshot.
+
+
+Reviewer packets intentionally omit catalogue source URLs as well as popularity fields. A direct link to a catalogue page could expose popularity or ratings and compromise blinding; reviewers receive only non-ranking metadata needed to identify and assess each title.
+
+Query anchors are never candidate-pool entries and are excluded from random controls. Reviewer packets also omit catalogue source URLs because opening a catalogue page could reveal popularity or rating signals. Anchor exclusions remain visible only in the private retrieval audit.
