@@ -19,7 +19,8 @@ Backend retrieval, evaluation and benchmark packet integration only. No UI chang
 - Channel recall before quotas uses the observed pre-quota sets.
 - Quota-dropped counts are lower bounds when a bounded source scan is marked truncated.
 - Legacy retrieval results without channel sidecars remain readable, but cannot report stage-specific losses.
-- Reviewer packets never include channel, score, rank, popularity or provenance.
+- Reviewer packets never include channel, score, rank, popularity, catalogue links or provenance.
+- Query anchors are excluded from all candidate channels and counted separately.
 - No Recall@K/MRR is calculated from retrieval admission order.
 
 ## Tests
