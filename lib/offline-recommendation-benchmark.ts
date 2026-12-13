@@ -107,11 +107,15 @@ export function runOfflineRecommendationBenchmark(
   assertCount(baselinePopularCount,"baselinePopularCount",500);
   if (!input.queries.length) throw new TypeError("At least one benchmark query is required");
 
+  if (Date.parse(input.createdAt) < Date.parse(input.snapshot.capturedAt)) {
+    throw new TypeError("Benchmark run time cannot precede the frozen snapshot capture");
+  }
   const catalogueIds = new Set(input.snapshot.items.map(item=>item.benchmarkEntityId));
   const profiles = buildAniListBenchmarkItemProfiles(input.snapshot);
   const index = new LocalAnimeIndex(profiles);
   const policy = input.policy ?? DEFAULT_CANDIDATE_RETRIEVAL_POLICY;
   const seenQueryIds = new Set<string>();
+  const seenRequestIds = new Set<string>();
   const results: OfflineRecommendationBenchmarkQueryResult[] = [];
 
   for (const fixture of input.queries) {
@@ -121,6 +125,14 @@ export function runOfflineRecommendationBenchmark(
       throw new TypeError("Benchmark query IDs must be unique and non-empty");
     }
     seenQueryIds.add(query.queryId);
+    if (!request.requestId.trim() || seenRequestIds.has(request.requestId)) {
+      throw new TypeError("Retrieval request IDs must be unique and non-empty");
+    }
+    seenRequestIds.add(request.requestId);
+    if (Date.parse(request.requestedAt) < Date.parse(input.snapshot.capturedAt) ||
+        Date.parse(request.requestedAt) > Date.parse(input.createdAt)) {
+      throw new TypeError(`Request time must fall between snapshot capture and benchmark creation for ${query.queryId}`);
+    }
     if (query.task !== request.task) throw new TypeError(`Task mismatch for query ${query.queryId}`);
     if (query.asOfDate !== input.snapshot.asOfDate) {
       throw new TypeError(`As-of date mismatch for query ${query.queryId}`);
