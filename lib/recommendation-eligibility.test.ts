@@ -12,12 +12,12 @@ const emptyState:RecommendationEligibilityUserState={blockedIds:[],hiddenIds:[],
 describe("recommendation eligibility filtering",()=>{
 it("applies format, episode, runtime, year, language, dub and content-tag hard constraints",()=>{
 const result=filterRecommendationCandidates({request:request({formats:["TV"],maxEpisodes:12,maxRuntimeMinutes:300,releaseYearFrom:2020,languages:["English"],dubRequired:true,excludedContentTags:["Horror"]}),candidates:[candidate(0),candidate(1,{episodes:24}),candidate(2,{audioLanguages:["Japanese"]}),candidate(3,{contentTags:["Horror"]})],userState:emptyState,now});
-assert.equal(result.eligible.length,1);assert.equal(result.excluded.length,2);assert.equal(result.needsEvidence.length,1);
-assert.ok(result.excluded[0].reasons.includes("episode-limit-exceeded"));assert.ok(result.excluded[1].reasons.includes("excluded-content-tag"));
+assert.equal(result.eligible.length,1);assert.equal(result.excluded.length,3);assert.equal(result.needsEvidence.length,0);
+assert.ok(result.excluded.some(item=>item.reasons.includes("episode-limit-exceeded")));assert.ok(result.excluded.some(item=>item.reasons.includes("language-mismatch")));assert.ok(result.excluded.some(item=>item.reasons.includes("excluded-content-tag")));
 });
 it("keeps missing constrained facts in needs-evidence, not as positive or negative matches",()=>{
 const result=filterRecommendationCandidates({request:request({formats:["TV"],maxEpisodes:12}),candidates:[candidate(0,{format:null,episodes:null})],userState:emptyState,now});
-assert.equal(result.needsEvidence.length,1);assert.deepEqual(result.needsEvidence[0].reasons,["catalogue-fact-unknown"]);
+assert.equal(result.needsEvidence.length,1);assert.deepEqual(result.needsEvidence[0].reasons,["format-unknown","episode-count-unknown"]);
 });
 it("does not exclude missing metadata when no corresponding hard constraint exists",()=>{
 const result=filterRecommendationCandidates({request:request(undefined),candidates:[candidate(0,{format:null,episodes:null,audioLanguages:null,contentTags:null,availability:null})],userState:emptyState,now});
