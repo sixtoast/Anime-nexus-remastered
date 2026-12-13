@@ -113,7 +113,10 @@ function validateRetrievalResult(
       }
       sidecarByChannel.set(channelSet.channel, { preQuota, postQuota, sourceTruncated: channelSet.sourceTruncated });
     }
-    for (const channel of finalByChannel.keys()) {\n      if (!sidecarByChannel.has(channel)) throw new TypeError(`Final channel contribution is missing its sidecar for ${queryId}`);\n    }\n    if (sidecarByChannel.size !== diagnosticByChannel.size) {
+    for (const channel of finalByChannel.keys()) {
+      if (!sidecarByChannel.has(channel)) throw new TypeError(`Final channel contribution is missing its sidecar for ${queryId}`);
+    }
+    if (sidecarByChannel.size !== diagnosticByChannel.size) {
       throw new TypeError(`Channel sidecar and diagnostics must cover the same channels for ${queryId}`);
     }
   }
@@ -183,7 +186,8 @@ async function main(): Promise<void> {
   const outputDirectory = resolve(annotationsRoot, labels.benchmarkId);
   await mkdir(outputDirectory, { recursive: true, mode: 0o700 });
   const outputPath = resolve(outputDirectory, "candidate-recall-report.json");
-  await writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`, {
+  await writeFile(outputPath, `${JSON.stringify(report, null, 2)}
+`, {
     encoding: "utf8", flag: "wx", mode: 0o600,
   });
   console.log(`Candidate recall report: ${outputPath}`);
