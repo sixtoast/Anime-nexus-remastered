@@ -78,8 +78,71 @@ describe("provider-neutral local anime index", () => {
     const index = new LocalAnimeIndex([multiSource]);
     const posting = index.getFeaturePostings("romance")[0];
     assert.equal(posting.observationCount, 2);
+    assert.equal(posting.value, 0.75);
+    assert.ok(Math.abs(posting.confidence - 0.85) < 1e-9);
+    assert.equal(posting.coverage, 0.9);
+    assert.ok(Math.abs(posting.disagreement - 0.05) < 1e-9);
     assert.deepEqual(posting.sourceRefs, ["annotation:romance", "provider:tag:romance"]);
     assert.equal(index.diagnostics.postingCount, 1);
+    assert.equal(index.diagnostics.multiSourceFeatureCount, 1);
+  });
+
+  it("deduplicates repeated observations from one source and keeps the newest fact", () => {
+    const repeatedSource: ItemProfile = {
+      ...profiles[0],
+      features: [
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.2, scale: "0-1" },
+          confidence: 0.8, coverage: 0.8, source: "provider-tag",
+          sourceRef: "provider:tag:romance", observedAt: timestamp, ruleVersion: "tag-v1",
+        }),
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.9, scale: "0-1" },
+          confidence: 0.9, coverage: 0.9, source: "provider-tag",
+          sourceRef: "provider:tag:romance", observedAt: "2026-12-13T12:00:00.000Z", ruleVersion: "tag-v2",
+        }),
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.9, scale: "0-1" },
+          confidence: 0.9, coverage: 0.9, source: "human-annotation",
+          sourceRef: "annotation:romance", observedAt: timestamp, ruleVersion: "manual-v1",
+        }),
+      ],
+    };
+    const index = new LocalAnimeIndex([repeatedSource]);
+    const posting = index.getFeaturePostings("romance")[0];
+    assert.equal(posting.observationCount, 2);
+    assert.equal(posting.value, 0.9);
+    assert.equal(posting.disagreement, 0);
+    assert.equal(index.diagnostics.deduplicatedObservationCount, 1);
+  });
+
+  it("exposes disagreement separately when independent sources disagree", () => {
+    const conflicting: ItemProfile = {
+      ...profiles[0],
+      features: [
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.9, scale: "0-1" },
+          confidence: 0.9, coverage: 0.9, source: "provider-tag",
+          sourceRef: "provider:tag:romance", observedAt: timestamp, ruleVersion: "tag-v1",
+        }),
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.1, scale: "0-1" },
+          confidence: 0.9, coverage: 0.9, source: "human-annotation",
+          sourceRef: "annotation:romance", observedAt: timestamp, ruleVersion: "manual-v1",
+        }),
+      ],
+    };
+    const index = new LocalAnimeIndex([conflicting]);
+    const posting = index.getFeaturePostings("romance")[0];
+    assert.equal(posting.value, 0.5);
+    assert.ok(posting.disagreement > 0.39);
+    assert.equal(posting.confidence, 0.9);
+    assert.equal(index.diagnostics.multiSourceFeatureCount, 1);
   });
 
   it("uses BM25 lexical retrieval over local title and synopsis facts", () => {

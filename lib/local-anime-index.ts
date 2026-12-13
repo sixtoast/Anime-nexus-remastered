@@ -1,5 +1,9 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
+  summariseFeatureEvidence,
+  type FeatureObservationSummary,
+} from "./feature-evidence-summary.ts";
+import {
   validateItemProfile,
   validateUserPreferenceProfile,
   type AnimeRelationshipType,
@@ -63,18 +67,14 @@ export const DEFAULT_LOCAL_INDEX_POLICY: LocalAnimeIndexPolicy = {
   eligibleFeatureSources: ["provider-tag", "structured-metadata", "human-annotation"],
 };
 
-interface IndexedFeature {
-  readonly value: number;
-  readonly confidence: number;
-  readonly coverage: number;
-  readonly observationCount: number;
-  readonly sourceRefs: readonly string[];
-}
+type IndexedFeature = FeatureObservationSummary;
 
 export interface IndexedFeaturePosting {
   readonly canonicalId: CanonicalAnimeId;
+  readonly value: number;
   readonly confidence: number;
   readonly coverage: number;
+  readonly disagreement: number;
   readonly observationCount: number;
   readonly sourceRefs: readonly string[];
 }
@@ -83,6 +83,9 @@ export interface LocalAnimeIndexDiagnostics {
   readonly profileCount: number;
   readonly indexedFeatureCount: number;
   readonly postingCount: number;
+  readonly acceptedFeatureObservationCount: number;
+  readonly multiSourceFeatureCount: number;
+  readonly deduplicatedObservationCount: number;
 }
 
 interface LexicalDocument {
@@ -235,6 +238,9 @@ export class LocalAnimeIndex {
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageDocumentLength: number;
   private readonly policy: LocalAnimeIndexPolicy;
+  private acceptedFeatureObservationCount = 0;
+  private multiSourceFeatureCount = 0;
+  private deduplicatedObservationCount = 0;
 
   constructor(
     itemProfiles: readonly ItemProfile[],
@@ -253,8 +259,11 @@ export class LocalAnimeIndex {
       }
       this.profiles.set(profile.canonicalId, profile);
       const indexedFeatures = this.indexFeatures(profile);
-      this.features.set(profile.canonicalId, indexedFeatures);
-      for (const feature of indexedFeatures.keys()) {
+      this.features.set(profile.canonicalId, indexedFeatures.features);
+      this.acceptedFeatureObservationCount += indexedFeatures.acceptedObservationCount;
+      this.multiSourceFeatureCount += indexedFeatures.multiSourceFeatureCount;
+      this.deduplicatedObservationCount += indexedFeatures.deduplicatedObservationCount;
+      for (const feature of indexedFeatures.features.keys()) {
         const posting = this.featurePostings.get(feature) ?? new Set<CanonicalAnimeId>();
         posting.add(profile.canonicalId);
         this.featurePostings.set(feature, posting);
@@ -280,6 +289,9 @@ export class LocalAnimeIndex {
       profileCount: this.profiles.size,
       indexedFeatureCount: this.featurePostings.size,
       postingCount: [...this.featurePostings.values()].reduce((sum, ids) => sum + ids.size, 0),
+      acceptedFeatureObservationCount: this.acceptedFeatureObservationCount,
+      multiSourceFeatureCount: this.multiSourceFeatureCount,
+      deduplicatedObservationCount: this.deduplicatedObservationCount,
     };
   }
 
@@ -291,8 +303,10 @@ export class LocalAnimeIndex {
         if (!indexed) return [];
         return [{
           canonicalId,
+          value: indexed.value,
           confidence: indexed.confidence,
           coverage: indexed.coverage,
+          disagreement: indexed.disagreement,
           observationCount: indexed.observationCount,
           sourceRefs: indexed.sourceRefs,
         }];
@@ -506,48 +520,23 @@ export class LocalAnimeIndex {
       .slice(0, limit);
   }
 
-  private indexFeatures(profile: ItemProfile): Map<ItemFeatureKey, IndexedFeature> {
-    const eligibleSources = this.policy.eligibleFeatureSources ??
-      DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!;
-    const grouped = new Map<ItemFeatureKey, Array<{
-      value: number;
-      confidence: number;
-      coverage: number;
-      sourceRef: string;
-    }>>();
-    for (const feature of profile.features) {
-      if (
-        !eligibleSources.includes(feature.source) ||
-        feature.confidence < this.policy.minimumFeatureConfidence ||
-        feature.coverage < this.policy.minimumFeatureCoverage
-      ) continue;
-      const value = featureValue(feature.value);
-      if (value === null) continue;
-      const observations = grouped.get(feature.feature) ?? [];
-      observations.push({
-        value,
-        confidence: feature.confidence,
-        coverage: feature.coverage,
-        sourceRef: feature.sourceRef,
-      });
-      grouped.set(feature.feature, observations);
-    }
-
-    const indexed = new Map<ItemFeatureKey, IndexedFeature>();
-    for (const [feature, observations] of grouped) {
-      const selected = [...observations].sort((a, b) =>
-        b.confidence * b.coverage - a.confidence * a.coverage ||
-        a.sourceRef.localeCompare(b.sourceRef),
-      )[0];
-      indexed.set(feature, {
-        value: selected.value,
-        confidence: selected.confidence,
-        coverage: selected.coverage,
-        observationCount: observations.length,
-        sourceRefs: [...new Set(observations.map((item) => item.sourceRef))].sort(),
-      });
-    }
-    return indexed;
+  private indexFeatures(profile: ItemProfile): {
+    features: Map<ItemFeatureKey, IndexedFeature>;
+    acceptedObservationCount: number;
+    multiSourceFeatureCount: number;
+    deduplicatedObservationCount: number;
+  } {
+    const summary = summariseFeatureEvidence({
+      observations: profile.features,
+      eligibleSources: this.policy.eligibleFeatureSources ??
+        DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!,
+      minimumConfidence: this.policy.minimumFeatureConfidence,
+      minimumCoverage: this.policy.minimumFeatureCoverage,
+    });
+    return {
+      features: new Map(summary.features),
+      ...summary.diagnostics,
+    };
   }
 
   private indexLexical(profile: ItemProfile): LexicalDocument {

@@ -10,14 +10,12 @@ import type {
   AggregatedPreferenceProfile,
   PreferenceWindowAggregate,
 } from "./recommendation-preferences.ts";
+import {
+  summariseFeatureEvidence,
+  type FeatureObservationSummary,
+} from "./feature-evidence-summary.ts";
 
-export interface FeatureObservationSummary {
-  readonly value: number;
-  readonly confidence: number;
-  readonly coverage: number;
-  readonly disagreement: number;
-  readonly observationCount: number;
-}
+export type { FeatureObservationSummary } from "./feature-evidence-summary.ts";
 
 export interface FeatureMatchSummary {
   readonly feature: ItemFeatureKey;
@@ -73,69 +71,18 @@ function assertUnit(value: number, label: string): void {
   }
 }
 
-function comparableValue(value: ItemProfile["features"][number]["value"]): number | null {
-  if (value.kind === "scaled") return value.value;
-  if (value.kind === "boolean") return value.value ? 1 : 0;
-  return null;
-}
-
 /**
- * Multiple sources are not assumed independent. We combine their values using
- * confidence × coverage weights, use maximum coverage (not summed coverage),
- * and expose disagreement rather than treating source count as corroboration.
+ * Shared weighted feature projection used by both matching and retrieval.
+ * Heuristic synopsis/derived interpretations abstain; repeated source refs
+ * are reduced to their newest observation and disagreement stays explicit.
  */
 export function summariseCandidateFeatures(
   profile: ItemProfile,
 ): ReadonlyMap<ItemFeatureKey, FeatureObservationSummary> {
-  const grouped = new Map<ItemFeatureKey, Array<{
-    value: number;
-    confidence: number;
-    coverage: number;
-  }>>();
-  for (const evidence of profile.features) {
-    const value = comparableValue(evidence.value);
-    if (
-      value === null ||
-      evidence.source === "synopsis-rule" ||
-      evidence.source === "derived-rule"
-    ) continue;
-    const observations = grouped.get(evidence.feature) ?? [];
-    observations.push({
-      value,
-      confidence: evidence.confidence,
-      coverage: evidence.coverage,
-    });
-    grouped.set(evidence.feature, observations);
-  }
-
-  const result = new Map<ItemFeatureKey, FeatureObservationSummary>();
-  for (const [feature, observations] of grouped) {
-    const totalWeight = observations.reduce(
-      (sum, item) => sum + item.confidence * item.coverage,
-      0,
-    );
-    if (totalWeight <= 0) continue;
-    const value = observations.reduce(
-      (sum, item) => sum + item.value * item.confidence * item.coverage,
-      0,
-    ) / totalWeight;
-    const confidence = observations.reduce(
-      (sum, item) => sum + item.confidence * item.confidence * item.coverage,
-      0,
-    ) / totalWeight;
-    const disagreement = observations.reduce(
-      (sum, item) => sum + Math.abs(item.value - value) * item.confidence * item.coverage,
-      0,
-    ) / totalWeight;
-    result.set(feature, {
-      value,
-      confidence,
-      coverage: Math.max(...observations.map((item) => item.coverage)),
-      disagreement,
-      observationCount: observations.length,
-    });
-  }
-  return result;
+  return summariseFeatureEvidence({
+    observations: profile.features,
+    excludedSources: ["synopsis-rule", "derived-rule"],
+  }).features;
 }
 
 function buildMatch(

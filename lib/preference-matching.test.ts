@@ -143,6 +143,31 @@ describe("candidate-to-preference matching", () => {
     assert.equal(result.abstained, true);
   });
 
+  it("deduplicates repeated source references before reporting candidate disagreement", () => {
+    const candidate: ItemProfile = {
+      ...itemProfile([]),
+      features: [
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.1, scale: "0-1" },
+          confidence: 0.9, coverage: 0.8, source: "human-annotation",
+          sourceRef: "same-source:romance", observedAt: timestamp, ruleVersion: "old-v1",
+        }),
+        createInterpretedFeatureEvidence({
+          feature: "romance", dimension: "emotional",
+          value: { kind: "scaled", value: 0.9, scale: "0-1" },
+          confidence: 0.9, coverage: 0.8, source: "human-annotation",
+          sourceRef: "same-source:romance", observedAt: "2026-12-13T12:00:00.000Z", ruleVersion: "new-v1",
+        }),
+      ],
+      profileUpdatedAt: "2026-12-13T12:00:00.000Z",
+    };
+    const summary = summariseCandidateFeatures(candidate).get("romance")!;
+    assert.equal(summary.value, 0.9);
+    assert.equal(summary.observationCount, 1);
+    assert.equal(summary.disagreement, 0);
+  });
+
   it("does not use uncalibrated synopsis heuristics as candidate match evidence", () => {
     const heuristic: ItemProfile = {
       ...itemProfile([{ feature: "romance", value: 0.9 }]),
