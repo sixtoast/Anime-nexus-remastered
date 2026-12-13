@@ -38,7 +38,7 @@ describe("recommendation benchmark reviewer packet", () => {
     assert.equal(result.reviewerPacket.candidates.length, 5);
     assert.equal(result.reviewerPacket.anchors[0].candidateEntityId, ids[0]);
     const candidate = result.reviewerPacket.candidates[0] as unknown as Record<string, unknown>;
-    for (const forbidden of ["score", "popularity", "favourites", "source", "provenance", "retrievalOrder", "channel"]) {
+    for (const forbidden of ["score", "popularity", "favourites", "source", "sourceUrl", "provenance", "retrievalOrder", "channel"]) {
       assert.equal(Object.hasOwn(candidate, forbidden), false);
     }
   });
