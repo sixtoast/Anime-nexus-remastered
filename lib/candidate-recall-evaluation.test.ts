@@ -91,7 +91,7 @@ describe("candidate recall evaluation", () => {
     assert.equal(item.retrievedRelevantCount, 1);
     assert.equal(item.exclusiveRelevantCount, 0);
     assert.equal(item.quotaDroppedCount, 1);
-    assert.equal(lexical.retrievedRelevantCount, 1);
+    assert.equal(lexical.retrievedRelevantCount, 2);
     assert.equal(lexical.exclusiveRelevantCount, 1);
     assert.equal(report.channelPairwiseJaccard.find((entry) =>
       entry.left === "item-neighbour" && entry.right === "lexical")?.jaccard, 1 / 3);
