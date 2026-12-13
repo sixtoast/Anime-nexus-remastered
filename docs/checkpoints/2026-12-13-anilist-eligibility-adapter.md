@@ -13,7 +13,7 @@ Backend-only adapter from the frozen AniList benchmark snapshot to the source-at
 
 - AniList `Media.format` → format.
 - `Media.episodes` → episode count.
-- `Media.duration` → episode duration only. Total runtime remains unknown because the documented field is episode duration, not a verified whole-series or film runtime.
+- `Media.duration` → episode duration only for non-MOVIE formats. For MOVIE, the current schema description does not guarantee whether the value is whole-film runtime, so both runtime fields remain unknown.
 - `Media.startDate.year` → release year. `seasonYear` is deliberately not substituted because it is not the exact start date.
 - `Media.tags` remains outside hard eligibility. The tag list is descriptive and not guaranteed exhaustive, so neither populated nor empty tags prove that an excluded content warning is absent.
 - Audio languages, dub status and streaming availability remain null/unknown. AniList's catalogue metadata does not prove them.
