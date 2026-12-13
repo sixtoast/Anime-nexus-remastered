@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   console.log(`Private provenance sidecar: ${sidecarPath}`);
   console.log(`Candidates pooled: ${result.reviewerPacket.candidates.length}`);
 }
-await main().catch(error => {
+main().catch(error => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 });
