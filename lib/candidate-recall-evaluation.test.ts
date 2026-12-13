@@ -82,8 +82,8 @@ describe("candidate recall evaluation", () => {
           candidate(b, "lexical"),
           candidate(c, "item-neighbour"),
         ], [
-          { channel: "item-neighbour", returnedCount: 2, admittedCount: 2, quotaDroppedCount: 1, globalDroppedCount: 0, sourceTruncated: false },
-          { channel: "lexical", returnedCount: 1, admittedCount: 1, quotaDroppedCount: 0, globalDroppedCount: 0, sourceTruncated: false },
+          { channel: "item-neighbour", returnedCount: 2, admittedCount: 2, quotaDroppedCount: 1, globalDroppedCount: 0, anchorExcludedCount: 0, sourceTruncated: false },
+          { channel: "lexical", returnedCount: 1, admittedCount: 1, quotaDroppedCount: 0, globalDroppedCount: 0, anchorExcludedCount: 0, sourceTruncated: false },
         ]),
       }],
     });
@@ -102,8 +102,8 @@ describe("candidate recall evaluation", () => {
 
   it("separates pre-quota, post-quota and post-global-cap relevance loss", () => {
     const retrieval = result("mood", [candidate(a, "lexical")], [
-      { channel: "lexical", returnedCount: 2, admittedCount: 1, quotaDroppedCount: 1, globalDroppedCount: 0, sourceTruncated: false },
-      { channel: "item-neighbour", returnedCount: 2, admittedCount: 0, quotaDroppedCount: 0, globalDroppedCount: 2, sourceTruncated: true },
+      { channel: "lexical", returnedCount: 2, admittedCount: 1, quotaDroppedCount: 1, globalDroppedCount: 0, anchorExcludedCount: 0, sourceTruncated: false },
+      { channel: "item-neighbour", returnedCount: 2, admittedCount: 0, quotaDroppedCount: 0, globalDroppedCount: 2, anchorExcludedCount: 0, sourceTruncated: true },
     ], [
       { channel: "lexical", candidateIds: [a, b], postQuotaCandidateIds: [a], sourceTruncated: false },
       { channel: "item-neighbour", candidateIds: [b, c], postQuotaCandidateIds: [b, c], sourceTruncated: true },
