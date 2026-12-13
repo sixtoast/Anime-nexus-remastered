@@ -4,6 +4,7 @@ import {
   type ItemFeatureKey,
   type RecommendationRequest,
   type UserPreferenceProfile,
+  type AnimeRelationshipType,
 } from "./domain/recommendation.ts";
 import type { AggregatedPreferenceProfile } from "./recommendation-preferences.ts";
 import {
@@ -11,7 +12,6 @@ import {
   type LocalIndexHit,
   type LocalPreferenceFeatureHit,
   type LocalPreferenceRetrievalChannel,
-  type AnimeRelationshipType,
 } from "./local-anime-index.ts";
 
 export type CandidateRetrievalChannel =
@@ -226,9 +226,9 @@ export function retrieveRecommendationCandidates(input: {
     ));
   }
 
-  const admitted = new Map<string, {
+  const admitted = new Map<CanonicalAnimeId, {
     retrievalOrder: number;
-    contributions: Map<string, CandidateRetrievalContribution>;
+    contributions: Map<CandidateRetrievalChannel, CandidateRetrievalContribution>;
     evidenceRefs: Set<string>;
   }>();
   const cursors = new Map<CandidateRetrievalChannel, number>(
@@ -253,7 +253,7 @@ export function retrieveRecommendationCandidates(input: {
         existing.contributions.set(batch.channel, candidate.contribution);
         for (const ref of candidate.contribution.evidenceRefs) existing.evidenceRefs.add(ref);
       } else if (admitted.size < policy.maximumCandidates) {
-        const contributions = new Map([[batch.channel, candidate.contribution]]);
+        const contributions = new Map<CandidateRetrievalChannel, CandidateRetrievalContribution>([[batch.channel, candidate.contribution]]);
         admitted.set(candidate.canonicalId, {
           retrievalOrder: admitted.size,
           contributions,
