@@ -74,3 +74,6 @@ All candidate and anchor IDs must exist in the referenced snapshot. The example 
 ## Direct retrieval integration
 
 Use `createRecommendationBenchmarkReviewPacketFromRetrieval` to pool the full observed pre-quota candidate IDs from each active retrieval channel. The packet adapter also accepts baseline-popular and editorial-control IDs. It keeps pre/post-quota counts, bounded-scan warnings and global-drop diagnostics in the private sidecar; the reviewer packet remains source-blind. Candidate IDs are still validated against the exact frozen snapshot.
+
+
+Reviewer packets intentionally omit catalogue source URLs as well as popularity fields. A direct link to a catalogue page could expose popularity or ratings and compromise blinding; reviewers receive only non-ranking metadata needed to identify and assess each title.
