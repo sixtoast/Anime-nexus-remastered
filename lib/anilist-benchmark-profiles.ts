@@ -29,7 +29,7 @@ const GENRE_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
   romance: [{ feature: "romance", dimension: "emotional", confidence: 0.62, coverage: 0.35 }],
   mystery: [{ feature: "mystery-density", dimension: "narrative", confidence: 0.62, coverage: 0.35 }],
   fantasy: [{ feature: "world-building", dimension: "narrative", confidence: 0.60, coverage: 0.35 }],
-  "sci-fi": [{ feature: "world-building", dimension: "narrative", confidence: 0.60, coverage: 0.35 }],
+  "sci fi": [{ feature: "world-building", dimension: "narrative", confidence: 0.60, coverage: 0.35 }],
   horror: [{ feature: "darkness", dimension: "emotional", confidence: 0.60, coverage: 0.35 }],
   thriller: [{ feature: "tension", dimension: "emotional", confidence: 0.60, coverage: 0.35 }],
   adventure: [{ feature: "wonder", dimension: "emotional", confidence: 0.58, coverage: 0.35 }],
@@ -53,7 +53,7 @@ const TAG_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
     value: { kind: "scaled", value: 0.25, scale: "0-1" },
     confidence: 0.62, coverage: 0.38,
   }],
-  "fast-paced": [{
+  "fast paced": [{
     feature: "pacing", dimension: "experience",
     value: { kind: "scaled", value: 0.8, scale: "0-1" },
     confidence: 0.62, coverage: 0.38,
@@ -75,7 +75,7 @@ const RELATIONSHIP_TYPES: Readonly<Record<string, AnimeRelationshipType>> = {
 const FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v1";
 
 function normaliseLabel(value: string): string {
-  return value.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/[\\s_-]+/g, " ");
+  return value.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/[\s_-]+/g, " ");
 }
 
 function addFact(
