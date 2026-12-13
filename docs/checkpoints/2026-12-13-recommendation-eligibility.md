@@ -32,3 +32,10 @@ Only `eligible` candidates should flow to ranking. The caller can separately exp
 ## Validation
 
 Pending CI. The service is pure and deterministic; no provider calls or UI changes.
+
+## Validation result
+
+- PR #30: https://github.com/sixtoast/Anime-nexus-remustered/pull/30
+- Dedicated domain/library workflow: **125 tests passed, 0 failed**, across sixteen suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No UI files changed.
