@@ -27,4 +27,9 @@ Backend-only preparation of local benchmark profiles. No UI changes, no network 
 
 ## Validation
 
-Pending CI. The profile builder validates both the snapshot and each generated ItemProfile.
+- PR #44: https://github.com/sixtoast/Anime-nexus-remustered/pull/44
+- Dedicated domain/library workflow: **174 tests passed, 0 failed**, across 26 suites.
+- Artwork analysis and layout-selector tests passed.
+- Application type-check remains blocked only by the pre-existing ArtworkResolution mismatch in untouched app/anime/[id]/page.tsx:83; build was skipped.
+- Vercel preview is blocked by the free daily deployment limit; no UI files changed and no deployment is required.
+- The profile builder validates both the snapshot and each generated ItemProfile.
