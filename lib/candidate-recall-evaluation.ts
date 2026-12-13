@@ -183,7 +183,6 @@ export function evaluateCandidateRecall(
   }
 
   const byChannel: ChannelRecallMetric[] = CHANNELS.map((channel) => {
-    const ids = channelCandidates.get(channel)!;
     let retrievedRelevantCount = 0;
     for (const judgement of input.judgements) {
       const relevant = new Set(judgement.relevantCanonicalIds);
