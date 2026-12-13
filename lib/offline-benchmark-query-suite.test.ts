@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import { createAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
 import { compileOfflineBenchmarkRunFile } from "./offline-benchmark-query-suite.ts";
@@ -66,6 +68,33 @@ function fixture() {
   return {snapshot,idFor,suite};
 }
 describe("offline benchmark query suite compiler",()=>{
+  it("ships a balanced 14-query suite covering every recommendation task twice",async()=>{
+    const path=resolve(process.cwd(),"data/benchmarks/query-suites/anime-nexus-v1.json");
+    const suite=JSON.parse(await readFile(path,"utf8")) as {
+      queries: readonly {query:{task:string;queryId:string;intentText:string;anchorProviderIds?:readonly (string|number)[]};request:{task:string;requestId:string;limit:number;anchorProviderIds?:readonly (string|number)[]}}[];
+    };
+    assert.equal(suite.queries.length,14);
+    const counts=new Map<string,number>();
+    for (const fixture of suite.queries) {
+      counts.set(fixture.query.task,(counts.get(fixture.query.task)??0)+1);
+      assert.equal(fixture.query.task,fixture.request.task);
+      assert.ok(fixture.query.intentText.length>=15);
+      assert.equal(fixture.request.limit,20);
+      assert.ok(fixture.query.queryId.length>0&&fixture.request.requestId.length>0);
+      assert.deepEqual(fixture.query.anchorProviderIds??[],fixture.request.anchorProviderIds??[]);
+    }
+    assert.deepEqual([...counts.entries()].sort(),[
+      ["because_you_liked",2],
+      ["for_you",2],
+      ["franchise_next",2],
+      ["hidden_gems",2],
+      ["mood",2],
+      ["similar_to_title",2],
+      ["tonight",2],
+    ]);
+  });
+
+
   it("injects snapshot timestamps and resolves all provider references",()=>{
     const {snapshot,idFor,suite}=fixture();
     const prepared=compileOfflineBenchmarkRunFile({
