@@ -13,10 +13,12 @@ function result(
   task: CandidateRetrievalResult["diagnostics"]["task"],
   candidates: CandidateRetrievalResult["candidates"],
   channels: CandidateRetrievalResult["diagnostics"]["channels"] = [],
+  channelCandidates: NonNullable<CandidateRetrievalResult["channelCandidates"]> = [],
 ): CandidateRetrievalResult {
   return {
     schemaVersion: 1,
     candidates,
+    channelCandidates,
     diagnostics: {
       task, requestedLimit: 10, maximumCandidates: 300,
       candidateCount: candidates.length, uniqueCandidateCount: candidates.length,
@@ -80,8 +82,8 @@ describe("candidate recall evaluation", () => {
           candidate(b, "lexical"),
           candidate(c, "item-neighbour"),
         ], [
-          { channel: "item-neighbour", returnedCount: 2, admittedCount: 2, quotaDroppedCount: 1, globalDroppedCount: 0 },
-          { channel: "lexical", returnedCount: 1, admittedCount: 1, quotaDroppedCount: 0, globalDroppedCount: 0 },
+          { channel: "item-neighbour", returnedCount: 2, admittedCount: 2, quotaDroppedCount: 1, globalDroppedCount: 0, sourceTruncated: false },
+          { channel: "lexical", returnedCount: 1, admittedCount: 1, quotaDroppedCount: 0, globalDroppedCount: 0, sourceTruncated: false },
         ]),
       }],
     });
@@ -97,6 +99,37 @@ describe("candidate recall evaluation", () => {
       entry.left === "item-neighbour" && entry.right === "lexical")?.jaccard, 1 / 3);
   });
 
+
+  it("separates pre-quota, post-quota and post-global-cap relevance loss", () => {
+    const retrieval = result("mood", [candidate(a, "lexical")], [
+      { channel: "lexical", returnedCount: 2, admittedCount: 1, quotaDroppedCount: 1, globalDroppedCount: 0, sourceTruncated: false },
+      { channel: "item-neighbour", returnedCount: 2, admittedCount: 0, quotaDroppedCount: 0, globalDroppedCount: 2, sourceTruncated: true },
+    ], [
+      { channel: "lexical", candidateIds: [a, b], postQuotaCandidateIds: [a], sourceTruncated: false },
+      { channel: "item-neighbour", candidateIds: [b, c], postQuotaCandidateIds: [b, c], sourceTruncated: true },
+    ]);
+    const report = evaluateCandidateRecall({
+      schemaVersion: 1, benchmarkId: "channel-stage-loss-v1",
+      catalogueSnapshotId: "catalogue-snapshot-test", catalogueItemCount: 4,
+      judgements: [{ queryId: "mood", relevantCanonicalIds: [a, b, c], retrieval }],
+    });
+    const lexical = report.byChannel.find(item => item.channel === "lexical")!;
+    const neighbour = report.byChannel.find(item => item.channel === "item-neighbour")!;
+    assert.equal(lexical.preQuotaRetrievedRelevantCount, 2);
+    assert.equal(lexical.postQuotaRetrievedRelevantCount, 1);
+    assert.equal(lexical.retrievedRelevantCount, 1);
+    assert.equal(lexical.quotaDroppedRelevantCount, 1);
+    assert.equal(lexical.globalCapDroppedRelevantCount, 0);
+    assert.equal(neighbour.preQuotaRetrievedRelevantCount, 2);
+    assert.equal(neighbour.postQuotaRetrievedRelevantCount, 2);
+    assert.equal(neighbour.retrievedRelevantCount, 0);
+    assert.equal(neighbour.globalCapDroppedRelevantCount, 2);
+    assert.equal(neighbour.sourceTruncatedQueryCount, 1);
+    assert.equal(lexical.exclusiveRelevantCount, 1);
+    assert.equal(neighbour.exclusiveRelevantCount, 1);
+    assert.equal(report.channelPairwiseJaccard.find(item =>
+      item.left === "item-neighbour" && item.right === "lexical")?.jaccard, 1 / 3);
+  });
 
   it("does not mistake the same ID in different queries for channel overlap", () => {
     const report = evaluateCandidateRecall({
