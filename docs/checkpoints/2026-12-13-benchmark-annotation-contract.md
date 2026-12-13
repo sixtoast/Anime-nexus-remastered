@@ -46,3 +46,8 @@ Pending CI. No human relevance labels were fabricated and no live catalogue data
 - Dedicated domain/library workflow: **117 tests passed, 0 failed**, across fifteen suites.
 - Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
 - No UI files changed.
+
+
+## Strict review-count correction
+
+The completed annotation gate now requires exactly two independent initial ratings per pooled candidate. A third, independent adjudicator is required only when the initial score or hard-constraint decision differs, and the adjudication timestamp must follow both initial reviews. Extra initial ratings and unnecessary/early adjudications are rejected.
