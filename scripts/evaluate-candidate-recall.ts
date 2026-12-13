@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import type { CanonicalAnimeId } from "../lib/domain/anime-identity.ts";
-import type { CandidateRetrievalResult, CandidateRetrievalChannel } from "../lib/recommendation-retrieval.ts";
+import type { CandidateRetrievalResult, CandidateRetrievalChannel, CandidateRetrievalContribution } from "../lib/recommendation-retrieval.ts";
 import type { CompiledBenchmarkRelevance } from "../lib/recommendation-benchmark-annotations.ts";
 import { evaluateCandidateRecall, type CandidateRecallJudgement } from "../lib/candidate-recall-evaluation.ts";
 import { validateAniListBenchmarkSnapshot, type AniListBenchmarkSnapshot } from "../lib/anilist-benchmark-snapshot.ts";
@@ -43,8 +43,8 @@ function validateRetrievalResult(
       throw new TypeError(`Invalid retrieval admission order for ${queryId}`);
     }
     orders.add(candidate.retrievalOrder);
-    const contributionChannels = candidate.contributions.map(item => item.channel);
-    if (!contributionChannels.length || contributionChannels.some(channel => !CHANNELS.has(channel)) ||
+    const contributionChannels = candidate.contributions.map((item: CandidateRetrievalContribution) => item.channel);
+    if (!contributionChannels.length || contributionChannels.some((channel: CandidateRetrievalChannel) => !CHANNELS.has(channel)) ||
         new Set(contributionChannels).size !== contributionChannels.length ||
         candidate.channelCount !== contributionChannels.length) {
       throw new TypeError(`Invalid channel contributions for candidate in ${queryId}`);
