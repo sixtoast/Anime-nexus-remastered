@@ -530,6 +530,8 @@ export class LocalAnimeIndex {
       observations: profile.features,
       eligibleSources: this.policy.eligibleFeatureSources ??
         DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!,
+      minimumConfidence: this.policy.minimumFeatureConfidence,
+      minimumCoverage: this.policy.minimumFeatureCoverage,
     });
     return {
       features: new Map(summary.features),
