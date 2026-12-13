@@ -10,13 +10,14 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
     id, idMal:null,
     title:{userPreferred:`Title ${id}`,english:`Title ${id}`,romaji:`Title ${id}`,native:null},
     format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},
-    episodes:12,duration:24,genres:["Action","Fantasy"],
+    episodes:12,duration:24,genres:["Action","Fantasy","Sci-Fi"],
     averageScore:80,popularity:1000,favourites:50,isAdult:false,
     tags:[
       {id:10,name:"Found Family",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:11,name:"Coming of Age",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:12,name:"Hidden Spoiler",category:"Theme",rank:70,isGeneralSpoiler:true,isMediaSpoiler:false,isAdult:false},
       {id:13,name:"Adult Theme",category:"Theme",rank:60,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:true},
+      {id:14,name:"Fast-Paced",category:"Technical",rank:55,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
     ],
     relations:{edges:[{relationType:"SEQUEL",node:{id:3}}]},
     siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1,
@@ -42,6 +43,8 @@ describe("AniList benchmark profile builder",()=>{
     assert.ok(first.features.some(item=>item.feature==="action-intensity" && item.source==="structured-metadata"));
     assert.ok(first.features.some(item=>item.feature==="found-family" && item.source==="provider-tag"));
     assert.ok(first.features.some(item=>item.feature==="character-focus"));
+    assert.ok(first.features.some(item=>item.feature==="world-building"));
+    assert.ok(first.features.some(item=>item.feature==="pacing" && item.value.kind==="scaled" && item.value.value===0.8));
     assert.equal(first.features.some(item=>item.sourceRef.includes(":12:") || item.sourceRef.includes(":13:")),false);
     assert.equal(first.facts.some(item=>item.field==="popularity" || item.field==="averageScore"),false);
     assert.equal(first.relationships.length,1);
