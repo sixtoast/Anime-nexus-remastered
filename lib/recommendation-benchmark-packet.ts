@@ -1,5 +1,8 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
-import type { CandidateRetrievalResult } from "./recommendation-retrieval.ts";
+import type {
+  CandidateRetrievalChannel,
+  CandidateRetrievalResult,
+} from "./recommendation-retrieval.ts";
 import {
   validateRecommendationBenchmarkAnnotations,
   type BenchmarkPoolingSource,
@@ -158,7 +161,17 @@ export function createRecommendationBenchmarkReviewPacketFromRetrieval(
   };
   const audit: NonNullable<RecommendationBenchmarkPrivateSidecar["retrievalAudit"]>[number][] = [];
   if (input.retrieval.channelCandidates) {
+    const seenChannels = new Set<CandidateRetrievalChannel>();
     for (const channel of input.retrieval.channelCandidates) {
+      if (seenChannels.has(channel.channel)) {
+        throw new TypeError("Retrieval channel candidate sets must be unique");
+      }
+      seenChannels.add(channel.channel);
+      if (new Set(channel.candidateIds).size !== channel.candidateIds.length ||
+          new Set(channel.postQuotaCandidateIds).size !== channel.postQuotaCandidateIds.length ||
+          channel.postQuotaCandidateIds.some(id => !channel.candidateIds.includes(id))) {
+        throw new TypeError("Retrieval channel candidate stages must be unique and nested");
+      }
       bySource[channel.channel] = channel.candidateIds;
       const diagnostic = input.retrieval.diagnostics.channels.find(item => item.channel === channel.channel);
       audit.push({
