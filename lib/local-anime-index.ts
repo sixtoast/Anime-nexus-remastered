@@ -1,5 +1,9 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
+  summariseFeatureEvidence,
+  type FeatureObservationSummary,
+} from "./feature-evidence-summary.ts";
+import {
   validateItemProfile,
   validateUserPreferenceProfile,
   type AnimeRelationshipType,
@@ -63,22 +67,15 @@ export const DEFAULT_LOCAL_INDEX_POLICY: LocalAnimeIndexPolicy = {
   eligibleFeatureSources: ["provider-tag", "structured-metadata", "human-annotation"],
 };
 
-interface IndexedFeature {
-  readonly value: number;
-  readonly confidence: number;
-  readonly coverage: number;
-  /** Agreement across independent source references, from 0 to 1. */
-  readonly agreement: number;
-  readonly observationCount: number;
-  readonly sourceRefs: readonly string[];
-}
+type IndexedFeature = FeatureObservationSummary;
 
 export interface IndexedFeaturePosting {
   readonly canonicalId: CanonicalAnimeId;
   readonly value: number;
+  readonly value: number;
   readonly confidence: number;
   readonly coverage: number;
-  readonly agreement: number;
+  readonly disagreement: number;
   readonly observationCount: number;
   readonly sourceRefs: readonly string[];
 }
@@ -87,6 +84,7 @@ export interface LocalAnimeIndexDiagnostics {
   readonly profileCount: number;
   readonly indexedFeatureCount: number;
   readonly postingCount: number;
+  readonly acceptedFeatureObservationCount: number;
   readonly multiSourceFeatureCount: number;
   readonly deduplicatedObservationCount: number;
 }
@@ -135,8 +133,8 @@ function weightedJaccard(
   for (const key of keys) {
     const a = left.get(key);
     const b = right.get(key);
-    const av = a ? a.value * a.confidence * a.coverage * a.agreement : 0;
-    const bv = b ? b.value * b.confidence * b.coverage * b.agreement : 0;
+    const av = a ? a.value * a.confidence * a.coverage : 0;
+    const bv = b ? b.value * b.confidence * b.coverage : 0;
     intersection += Math.min(av, bv);
     union += Math.max(av, bv);
   }
@@ -241,6 +239,7 @@ export class LocalAnimeIndex {
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageDocumentLength: number;
   private readonly policy: LocalAnimeIndexPolicy;
+  private acceptedFeatureObservationCount = 0;
   private multiSourceFeatureCount = 0;
   private deduplicatedObservationCount = 0;
 
@@ -262,6 +261,7 @@ export class LocalAnimeIndex {
       this.profiles.set(profile.canonicalId, profile);
       const indexedFeatures = this.indexFeatures(profile);
       this.features.set(profile.canonicalId, indexedFeatures.features);
+      this.acceptedFeatureObservationCount += indexedFeatures.acceptedObservationCount;
       this.multiSourceFeatureCount += indexedFeatures.multiSourceFeatureCount;
       this.deduplicatedObservationCount += indexedFeatures.deduplicatedObservationCount;
       for (const feature of indexedFeatures.keys()) {
@@ -290,6 +290,7 @@ export class LocalAnimeIndex {
       profileCount: this.profiles.size,
       indexedFeatureCount: this.featurePostings.size,
       postingCount: [...this.featurePostings.values()].reduce((sum, ids) => sum + ids.size, 0),
+      acceptedFeatureObservationCount: this.acceptedFeatureObservationCount,
       multiSourceFeatureCount: this.multiSourceFeatureCount,
       deduplicatedObservationCount: this.deduplicatedObservationCount,
     };
@@ -306,7 +307,7 @@ export class LocalAnimeIndex {
           value: indexed.value,
           confidence: indexed.confidence,
           coverage: indexed.coverage,
-          agreement: indexed.agreement,
+          disagreement: indexed.disagreement,
           observationCount: indexed.observationCount,
           sourceRefs: indexed.sourceRefs,
         }];
@@ -338,7 +339,7 @@ export class LocalAnimeIndex {
         const feature = features.get(target.feature);
         if (!feature) continue;
         const importance = target.importance === "strong" ? 1 : 0.7;
-        const score = feature.value * feature.confidence * feature.coverage * feature.agreement * importance;
+        const score = feature.value * feature.confidence * feature.coverage * importance;
         if (score > 0) {
           best = Math.max(best, score);
           refs.push(...feature.sourceRefs);
@@ -522,89 +523,19 @@ export class LocalAnimeIndex {
 
   private indexFeatures(profile: ItemProfile): {
     features: Map<ItemFeatureKey, IndexedFeature>;
+    acceptedObservationCount: number;
     multiSourceFeatureCount: number;
     deduplicatedObservationCount: number;
   } {
-    const eligibleSources = this.policy.eligibleFeatureSources ??
-      DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!;
-    type Observation = {
-      value: number;
-      confidence: number;
-      coverage: number;
-      sourceRef: string;
-      observedAt: string;
+    const summary = summariseFeatureEvidence({
+      observations: profile.features,
+      eligibleSources: this.policy.eligibleFeatureSources ??
+        DEFAULT_LOCAL_INDEX_POLICY.eligibleFeatureSources!,
+    });
+    return {
+      features: new Map(summary.features),
+      ...summary.diagnostics,
     };
-    // A source reference is one evidence source. Repeated snapshots from that
-    // source replace older observations instead of artificially increasing its vote.
-    const grouped = new Map<ItemFeatureKey, Map<string, Observation>>();
-    let deduplicatedObservationCount = 0;
-
-    for (const feature of profile.features) {
-      if (
-        !eligibleSources.includes(feature.source) ||
-        feature.confidence < this.policy.minimumFeatureConfidence ||
-        feature.coverage < this.policy.minimumFeatureCoverage
-      ) continue;
-      const value = featureValue(feature.value);
-      if (value === null) continue;
-      const observations = grouped.get(feature.feature) ?? new Map<string, Observation>();
-      const current = observations.get(feature.sourceRef);
-      if (current) {
-        deduplicatedObservationCount += 1;
-        if (Date.parse(feature.observedAt) > Date.parse(current.observedAt)) {
-          observations.set(feature.sourceRef, {
-            value,
-            confidence: feature.confidence,
-            coverage: feature.coverage,
-            sourceRef: feature.sourceRef,
-            observedAt: feature.observedAt,
-          });
-        }
-      } else {
-        observations.set(feature.sourceRef, {
-          value,
-          confidence: feature.confidence,
-          coverage: feature.coverage,
-          sourceRef: feature.sourceRef,
-          observedAt: feature.observedAt,
-        });
-      }
-      grouped.set(feature.feature, observations);
-    }
-
-    const features = new Map<ItemFeatureKey, IndexedFeature>();
-    let multiSourceFeatureCount = 0;
-    for (const [feature, sourceObservations] of grouped) {
-      const observations = [...sourceObservations.values()];
-      const weights = observations.map(item => item.confidence * item.coverage);
-      const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
-      if (totalWeight <= 0) continue;
-      const value = observations.reduce(
-        (sum, item, index) => sum + item.value * weights[index],
-        0,
-      ) / totalWeight;
-      const confidence = observations.reduce(
-        (sum, item, index) => sum + item.confidence * weights[index],
-        0,
-      ) / totalWeight;
-      const variance = observations.reduce(
-        (sum, item, index) => sum + weights[index] * (item.value - value) ** 2,
-        0,
-      ) / totalWeight;
-      // Values are bounded to 0..1, so their population standard deviation
-      // cannot exceed 0.5. This maps maximum disagreement to zero agreement.
-      const agreement = Math.max(0, Math.min(1, 1 - 2 * Math.sqrt(variance)));
-      if (observations.length > 1) multiSourceFeatureCount += 1;
-      features.set(feature, {
-        value,
-        confidence,
-        coverage: Math.max(...observations.map(item => item.coverage)),
-        agreement,
-        observationCount: observations.length,
-        sourceRefs: observations.map(item => item.sourceRef).sort(),
-      });
-    }
-    return { features, multiSourceFeatureCount, deduplicatedObservationCount };
   }
 
   private indexLexical(profile: ItemProfile): LexicalDocument {
