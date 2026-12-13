@@ -111,6 +111,21 @@ describe("recommendation benchmark reviewer packet", () => {
     }), /task must match/);
   });
 
+  it("excludes query anchors from candidate pools and random controls", () => {
+    const result = createRecommendationBenchmarkReviewPacket({
+      ...input,
+      candidatesBySource: { lexical: [ids[0], ids[1]] },
+      randomControlCount: 2,
+    });
+    assert.equal(result.reviewerPacket.candidates.some(item => item.candidateEntityId === ids[0]), false);
+    assert.equal(result.reviewerPacket.anchors[0].candidateEntityId, ids[0]);
+    assert.throws(() => createRecommendationBenchmarkReviewPacket({
+      ...input,
+      candidatesBySource: { lexical: [ids[0]] },
+      randomControlCount: 0,
+    }), /must not include a query anchor/);
+  });
+
   it("rejects anchors outside the snapshot and unsafe benchmark IDs", () => {
     const outsider = "anime:benchmark-outsider-0001" as typeof ids[number];
     assert.throws(() => createRecommendationBenchmarkReviewPacket({
