@@ -22,7 +22,6 @@ export interface BenchmarkReviewPacketCandidate {
   readonly episodes: number | null;
   readonly episodeDurationMinutes: number | null;
   readonly genres: readonly string[] | null;
-  readonly sourceUrl: string;
 }
 export interface RecommendationBenchmarkReviewerPacket {
   readonly schemaVersion: 1;
@@ -80,7 +79,6 @@ function candidateDetails(id: CanonicalAnimeId, snapshot: AniListBenchmarkSnapsh
     episodes: item.episodes,
     episodeDurationMinutes: item.episodeDurationMinutes,
     genres: item.genres,
-    sourceUrl: item.sourceUrl,
   };
 }
 
