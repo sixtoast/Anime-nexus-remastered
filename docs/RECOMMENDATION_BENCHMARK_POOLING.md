@@ -40,3 +40,32 @@ The command writes:
 - `private/provenance-sidecar.json`: source mapping, random seed and diagnostics.
 
 The private sidecar is stored in its own subdirectory and must never be shared with reviewers. Generated nested annotation JSON is ignored by Git.
+
+
+### Input example
+
+```json
+{
+  "schemaVersion": 1,
+  "benchmarkId": "anime-nexus-v1",
+  "createdAt": "2026-12-13T13:00:00.000Z",
+  "catalogueSnapshotPath": "data/benchmarks/catalogue-snapshots/anilist-snapshot.json",
+  "query": {
+    "queryId": "mood-comedy-01",
+    "task": "mood",
+    "intentText": "Find a funny fantasy anime with strong character chemistry.",
+    "asOfDate": "2026-12-13",
+    "anchorEntityIds": [],
+    "sliceLabels": ["mood", "comedy"]
+  },
+  "candidatesBySource": {
+    "lexical": ["anime:bench-anilist-..."],
+    "preference-profile": [],
+    "baseline-popular": []
+  },
+  "randomControlCount": 8,
+  "randomSeed": "anime-nexus-v1-mood-comedy-01"
+}
+```
+
+All candidate and anchor IDs must exist in the referenced snapshot. The example IDs are illustrative placeholders, not valid IDs to copy.
