@@ -109,12 +109,12 @@ describe("offline benchmark query suite compiler",()=>{
     const future={
       ...suite,
       queries:[{...suite.queries[0],preferenceEvidence:[{
-        ...suite.queries[0].preferenceEvidence[0],ageDays:0,occurredAt:"2026-12-13T12:01:00.000Z",
+        ...suite.queries[0].preferenceEvidence[0],ageDays:undefined,occurredAt:"2026-12-13T12:01:00.000Z",
       }]}],
     };
     assert.throws(()=>compileOfflineBenchmarkRunFile({
       suite:future,snapshot,snapshotPath:"snapshot.json",createdAt:"2026-12-13T12:30:00.000Z",
-    }),/cannot specify both ageDays and occurredAt/);
+    }),/cannot occur after the request time/);
   });
 
   it("rejects creation before snapshot capture and invalid preference ages",()=>{
