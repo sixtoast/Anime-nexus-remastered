@@ -191,8 +191,8 @@ describe("multi-channel recommendation candidate retrieval", () => {
 
   it("excludes query anchors from every retrieval channel and reports the exclusion", () => {
     const index = new LocalAnimeIndex([
-      profile(ids[0], "Naruto", "A ninja story.", ["action"]),
-      profile(ids[1], "Naruto Shippuden", "A continuation of the ninja story.", ["action"]),
+      profile(ids[0], "Naruto", "A ninja story.", ["action-intensity"]),
+      profile(ids[1], "Naruto Shippuden", "A continuation of the ninja story.", ["action-intensity"]),
     ]);
     const result = retrieveRecommendationCandidates({
       index,
