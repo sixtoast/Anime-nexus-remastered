@@ -30,3 +30,15 @@ This only guarantees inclusion of the listed anchor/franchise records. It does n
 ## Validation
 
 Pending CI.
+
+## Validation
+
+- PR #51: https://github.com/sixtoast/Anime-nexus-remustered/pull/51
+- Domain/library workflow: **186 tests passed, 0 failed**, across 28 suites.
+- Artwork analysis and artwork layout-selector checks passed.
+- Application type-check remains blocked only by the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- Vercel preview is blocked by the free daily deployment cap.
+
+## Merge result
+
+- PR #51 merged into `main` using squash commit `ac35fd8f4b99b8db855273bec58b6c3a5c2b0916`.
