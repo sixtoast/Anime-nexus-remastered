@@ -39,3 +39,10 @@ This contract does not create labels. It only validates and compiles labels afte
 ## Validation
 
 Pending CI. No human relevance labels were fabricated and no live catalogue data was used.
+
+## Validation result
+
+- PR #29: https://github.com/sixtoast/Anime-nexus-remustered/pull/29
+- Dedicated domain/library workflow: **117 tests passed, 0 failed**, across fifteen suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No UI files changed.
