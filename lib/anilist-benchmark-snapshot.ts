@@ -13,7 +13,7 @@ query AnimeNexusBenchmarkCatalogue($page: Int!, $perPage: Int!, $sort: [MediaSor
     pageInfo { currentPage hasNextPage }
     media(type: ANIME, isAdult: false, sort: $sort) {
       id idMal title { userPreferred english romaji native }
-      format status season seasonYear episodes duration genres
+      format status season seasonYear startDate { year } episodes duration genres
       averageScore popularity favourites isAdult
       tags { id name category rank isGeneralSpoiler isMediaSpoiler isAdult }
       relations { edges { relationType node { id } } }
@@ -26,7 +26,7 @@ export type AniListBenchmarkSort = "POPULARITY_DESC" | "SCORE_DESC" | "ID_DESC";
 export interface AniListBenchmarkMedia {
   readonly id: number; readonly idMal: number | null;
   readonly title: { readonly userPreferred?: string | null; readonly english?: string | null; readonly romaji?: string | null; readonly native?: string | null } | null;
-  readonly format: string | null; readonly status: string | null; readonly season: string | null; readonly seasonYear: number | null;
+  readonly format: string | null; readonly status: string | null; readonly season: string | null; readonly seasonYear: number | null; readonly startDate: { readonly year: number | null } | null;
   readonly episodes: number | null; readonly duration: number | null; readonly genres: readonly string[] | null;
   readonly averageScore: number | null; readonly popularity: number | null; readonly favourites: number | null; readonly isAdult: boolean | null;
   readonly tags: readonly { readonly id: number; readonly name: string; readonly category: string; readonly rank: number; readonly isGeneralSpoiler: boolean; readonly isMediaSpoiler: boolean; readonly isAdult: boolean }[] | null;
