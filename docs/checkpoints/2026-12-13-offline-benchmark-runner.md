@@ -32,3 +32,8 @@ Deterministic local benchmark execution from a frozen AniList snapshot. Backend 
 - Vercel preview is blocked by the free daily deployment limit; no UI files changed and no deployment is required.
 - Tests use an in-memory frozen snapshot. No live AniList snapshot export or real reviewer-packet run was performed in this session.
 - Tests cover deterministic output, baseline selection, anchor exclusion, task/date/anchor mismatch and preference input pairing.
+
+## Merge result
+
+- PR #45 merged into `main` using squash commit `e67337620be507900c8116595c60a105e68975af`.
+- The feature branch was reset to the merged `main` commit after merge, leaving no forward/behind drift.
