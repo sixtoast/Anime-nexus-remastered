@@ -18,6 +18,7 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
       {id:12,name:"Hidden Spoiler",category:"Theme",rank:70,isGeneralSpoiler:true,isMediaSpoiler:false,isAdult:false},
       {id:13,name:"Adult Theme",category:"Theme",rank:60,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:true},
       {id:14,name:"Fast-Paced",category:"Technical",rank:55,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:15,name:"Rivalry",category:"Theme",rank:17,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
     ],
     relations:{edges:[{relationType:"SEQUEL",node:{id:3}}]},
     siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1,
@@ -41,7 +42,13 @@ describe("AniList benchmark profile builder",()=>{
     const second=profiles[1];
     assert.equal(first.canonicalId,frozen.items[0].benchmarkEntityId);
     assert.ok(first.features.some(item=>item.feature==="action-intensity" && item.source==="structured-metadata"));
-    assert.ok(first.features.some(item=>item.feature==="found-family" && item.source==="provider-tag"));
+    const foundFamily = first.features.find(item=>item.feature==="found-family")!;
+    assert.equal(foundFamily.source,"provider-tag");
+    assert.equal(foundFamily.value.kind,"scaled");
+    if (foundFamily.value.kind === "scaled") assert.equal(foundFamily.value.value,0.9);
+    const lowRankRivalry = first.features.find(item=>item.feature==="rivalry")!;
+    assert.equal(lowRankRivalry.value.kind,"scaled");
+    if (lowRankRivalry.value.kind === "scaled") assert.equal(lowRankRivalry.value.value,0.17);
     assert.ok(first.features.some(item=>item.feature==="character-focus"));
     assert.ok(first.features.some(item=>item.feature==="world-building"));
     assert.ok(first.features.some(item=>item.feature==="pacing" && item.value.kind==="scaled" && item.value.value===0.8));
@@ -50,6 +57,7 @@ describe("AniList benchmark profile builder",()=>{
     const lexicalTags = String(first.facts.find(item=>item.field==="tags")?.value ?? "");
     assert.equal(lexicalTags.includes("Hidden Spoiler"),false);
     assert.equal(lexicalTags.includes("Adult Theme"),false);
+    assert.equal(lexicalTags.includes("Rivalry"),false);
     assert.equal(first.relationships.length,1);
     assert.equal(first.relationships[0].target,second.canonicalId);
     assert.equal(first.relationships[0].relation,"sequel");
