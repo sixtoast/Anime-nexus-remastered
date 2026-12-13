@@ -21,4 +21,9 @@ Backend benchmark tooling only. No UI changes and no live provider requests.
 
 ## Validation
 
-Pending CI.
+## Validation result
+
+- PR #36: https://github.com/sixtoast/Anime-nexus-remustered/pull/36
+- Dedicated domain/library workflow: **147 tests passed, 0 failed**, across twenty suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No UI files changed and no live provider requests were made.
