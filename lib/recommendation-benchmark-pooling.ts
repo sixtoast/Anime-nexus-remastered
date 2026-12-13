@@ -27,7 +27,7 @@ export interface BlindBenchmarkPoolBuildResult {
   /** Keep this sidecar separate from the reviewer-facing pool file. */
   readonly provenance: readonly RecommendationBenchmarkPoolProvenance[];
   readonly diagnostics: {
-    readonly catalogueSize: number;
+    readonly randomSeed: string;\n    readonly catalogueSize: number;
     readonly uniquePooledCandidateCount: number;
     readonly randomControlCount: number;
     readonly sourceCandidateCounts: Readonly<Partial<Record<BenchmarkPoolingSource, number>>>;
@@ -113,7 +113,7 @@ export function buildBlindRecommendationBenchmarkPool(
     pool: { queryId: input.queryId, candidateEntityIds, blindReview: true },
     provenance,
     diagnostics: {
-      catalogueSize: input.catalogueEntityIds.length,
+      randomSeed: input.randomSeed,\n      catalogueSize: input.catalogueEntityIds.length,
       uniquePooledCandidateCount: candidateEntityIds.length,
       randomControlCount: randomControls.length,
       sourceCandidateCounts,
