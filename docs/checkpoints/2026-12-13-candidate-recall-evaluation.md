@@ -23,7 +23,7 @@ It reports:
 - set-based overall candidate recall;
 - recall by retrieval task and declared slice;
 - per-channel relevant reach and exclusive relevant contribution;
-- pairwise channel candidate-set Jaccard overlap;
+- pairwise channel candidate-set Jaccard overlap, accumulated within each query so the same ID in different queries is not miscounted as overlap;
 - channel returned, quota-dropped and globally dropped counts;
 - unique catalogue reach and benchmark-wide catalogue coverage.
 
