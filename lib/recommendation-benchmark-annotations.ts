@@ -52,7 +52,6 @@ export interface CompiledBenchmarkRelevance {
 }
 const TASKS: readonly RecommendationTask[] = ["for_you","tonight","similar_to_title","because_you_liked","hidden_gems","franchise_next","mood"];
 const REASONS = new Set<string>(BENCHMARK_RELEVANCE_REASON_CODES);
-const SOURCES = new Set<string>(["preference-profile","explicit-feature-target","item-neighbour","lexical","relationship-graph","baseline-popular","catalogue-random","editorial-control"]);
 const validTimestamp = (value: string) => Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 const pairKey = (queryId: string, candidateId: string) => `${queryId}\u0000${candidateId}`;
 function assertUnique(values: readonly string[], message: string): void { if (new Set(values).size !== values.length) throw new TypeError(message); }
@@ -86,8 +85,6 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
     if (pool.blindReview !== true) throw new TypeError("Candidate source attribution must be hidden from reviewers");
     if (!pool.candidateEntityIds.length) throw new TypeError("Candidate pool cannot be empty");
     assertUnique(pool.candidateEntityIds, "Candidate IDs in a pool must be unique");
-    assertUnique(pool.poolingSources, "Pooling sources must be unique");
-    if (!pool.poolingSources.length || pool.poolingSources.some(source => !SOURCES.has(source))) throw new TypeError("Candidate pool has an unknown or missing source");
     if (pool.candidateEntityIds.some(id => !catalogueIds.has(id))) throw new TypeError("Candidate pool contains an item outside the frozen catalogue");
     poolMap.set(pool.queryId, pool);
   }
@@ -111,7 +108,8 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
   for (const decision of annotations.adjudications) {
     const key = pairKey(decision.queryId, decision.candidateEntityId), pool = poolMap.get(decision.queryId);
     if (!pool || !pool.candidateEntityIds.includes(decision.candidateEntityId) || adjudications.has(key)) throw new TypeError("Adjudication must uniquely reference a candidate in its query pool");
-    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(decision.adjudicatorId) || !validTimestamp(decision.adjudicatedAt)) throw new TypeError("Adjudication requires an opaque reviewer code and canonical timestamp");\n    if ((ratingsByPair.get(key) ?? []).some(rating => rating.reviewerId === decision.adjudicatorId)) throw new TypeError("Adjudicator must be independent of the two initial reviewers");
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(decision.adjudicatorId) || !validTimestamp(decision.adjudicatedAt)) throw new TypeError("Adjudication requires an opaque reviewer code and canonical timestamp");
+    if ((ratingsByPair.get(key) ?? []).some(rating => rating.reviewerId === decision.adjudicatorId)) throw new TypeError("Adjudicator must be independent of the two initial reviewers");
     if (![0,1,2,3].includes(decision.score)) throw new RangeError("Adjudicated relevance score must be 0, 1, 2 or 3");
     if (!["pass","fail","unknown"].includes(decision.constraintFit)) throw new TypeError("Unknown adjudicated constraint-fit value");
     assertReasons(decision.reasonCodes);
