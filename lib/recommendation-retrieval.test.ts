@@ -161,6 +161,34 @@ describe("multi-channel recommendation candidate retrieval", () => {
     assert.ok(result.candidates[0].retrievalOrder === 0);
   });
 
+  it("retains pre-quota channel candidate IDs and separates quota loss from global admission", () => {
+    const index = new LocalAnimeIndex(profilesFixture);
+    const result = retrieveRecommendationCandidates({
+      index,
+      request: request("mood", {
+        featureTargets: [{ feature: "romance", direction: "prefer", importance: "strong" }],
+      }),
+      policy: {
+        maximumCandidates: 1,
+        channelQuotas: {
+          "preference-profile": 0,
+          "explicit-feature-target": 1,
+          "item-neighbour": 0,
+          lexical: 0,
+          "relationship-graph": 0,
+        },
+      },
+    });
+    const channel = result.channelCandidates?.find(item => item.channel === "explicit-feature-target")!;
+    assert.equal(channel.candidateIds.length, 2);
+    assert.equal(channel.postQuotaCandidateIds.length, 1);
+    assert.equal(channel.sourceTruncated, false);
+    const diagnostic = result.diagnostics.channels.find(item => item.channel === "explicit-feature-target")!;
+    assert.equal(diagnostic.returnedCount, 2);
+    assert.equal(diagnostic.quotaDroppedCount, 1);
+    assert.equal(diagnostic.sourceTruncated, false);
+  });
+
   it("rejects mismatched preference inputs, invalid task anchors and quotas", () => {
     const index = new LocalAnimeIndex(profilesFixture);
     assert.throws(() => retrieveRecommendationCandidates({
