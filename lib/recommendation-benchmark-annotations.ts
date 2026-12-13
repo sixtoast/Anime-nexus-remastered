@@ -109,7 +109,11 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
     const key = pairKey(decision.queryId, decision.candidateEntityId), pool = poolMap.get(decision.queryId);
     if (!pool || !pool.candidateEntityIds.includes(decision.candidateEntityId) || adjudications.has(key)) throw new TypeError("Adjudication must uniquely reference a candidate in its query pool");
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(decision.adjudicatorId) || !validTimestamp(decision.adjudicatedAt)) throw new TypeError("Adjudication requires an opaque reviewer code and canonical timestamp");
-    if ((ratingsByPair.get(key) ?? []).some(rating => rating.reviewerId === decision.adjudicatorId)) throw new TypeError("Adjudicator must be independent of the two initial reviewers");\n    const priorRatings = ratingsByPair.get(key) ?? [];\n    if (priorRatings.length && Date.parse(decision.adjudicatedAt) < Math.max(...priorRatings.map(rating => Date.parse(rating.reviewedAt)))) {\n      throw new TypeError("Adjudication must occur after both initial reviewer ratings");\n    }
+    if ((ratingsByPair.get(key) ?? []).some(rating => rating.reviewerId === decision.adjudicatorId)) throw new TypeError("Adjudicator must be independent of the two initial reviewers");
+    const priorRatings = ratingsByPair.get(key) ?? [];
+    if (priorRatings.length && Date.parse(decision.adjudicatedAt) < Math.max(...priorRatings.map(rating => Date.parse(rating.reviewedAt)))) {
+      throw new TypeError("Adjudication must occur after both initial reviewer ratings");
+    }
     if (![0,1,2,3].includes(decision.score)) throw new RangeError("Adjudicated relevance score must be 0, 1, 2 or 3");
     if (!["pass","fail","unknown"].includes(decision.constraintFit)) throw new TypeError("Unknown adjudicated constraint-fit value");
     assertReasons(decision.reasonCodes);
