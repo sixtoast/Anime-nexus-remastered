@@ -71,9 +71,9 @@ async function main(): Promise<void> {
   const templatePath = resolve(outputRoot, "annotation-template.json");
   const sidecarPath = resolve(privateRoot, "provenance-sidecar.json");
   await Promise.all([
-    writeFile(reviewerPath, `${JSON.stringify(result.reviewerPacket, null, 2)}\n`, "utf8"),
-    writeFile(templatePath, `${JSON.stringify(result.annotationTemplate, null, 2)}\n`, "utf8"),
-    writeFile(sidecarPath, `${JSON.stringify(result.privateSidecar, null, 2)}\n`, "utf8"),
+    writeFile(reviewerPath, `${JSON.stringify(result.reviewerPacket, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 }),
+    writeFile(templatePath, `${JSON.stringify(result.annotationTemplate, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 }),
+    writeFile(sidecarPath, `${JSON.stringify(result.privateSidecar, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 }),
   ]);
   console.log(`Reviewer packet: ${reviewerPath}`);
   console.log(`Annotation template: ${templatePath}`);
