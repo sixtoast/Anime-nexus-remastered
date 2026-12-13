@@ -51,3 +51,11 @@ Pending CI. No human relevance labels were fabricated and no live catalogue data
 ## Strict review-count correction
 
 The completed annotation gate now requires exactly two independent initial ratings per pooled candidate. A third, independent adjudicator is required only when the initial score or hard-constraint decision differs, and the adjudication timestamp must follow both initial reviews. Extra initial ratings and unnecessary/early adjudications are rejected.
+
+
+## Validation result
+
+- PR #39: https://github.com/sixtoast/Anime-nexus-remustered/pull/39
+- Dedicated domain/library workflow: **160 tests passed, 0 failed**, across twenty-three suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No UI files changed.
