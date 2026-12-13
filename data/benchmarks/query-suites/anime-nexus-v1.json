@@ -1,0 +1,793 @@
+{
+  "schemaVersion": 1,
+  "benchmarkId": "anime-nexus-query-suite-v1",
+  "randomSeed": "anime-nexus-query-suite-v1",
+  "randomControlCount": 8,
+  "baselinePopularCount": 8,
+  "queries": [
+    {
+      "query": {
+        "queryId": "for-you-fantasy-progression",
+        "task": "for_you",
+        "intentText": "Recommend fantasy adventures with meaningful character growth, satisfying progression, lively party dynamics and humour, without making grimness the main attraction.",
+        "sliceLabels": [
+          "fantasy",
+          "adventure",
+          "progression",
+          "comedy"
+        ]
+      },
+      "request": {
+        "task": "for_you",
+        "featureTargets": [
+          {
+            "feature": "world-building",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "character-focus",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "wonder",
+            "direction": "prefer",
+            "importance": "normal"
+          },
+          {
+            "feature": "humour",
+            "direction": "prefer",
+            "importance": "normal"
+          },
+          {
+            "feature": "ensemble-focus",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "for-you-fantasy-progression"
+      },
+      "lexicalTerms": [
+        "fantasy",
+        "adventure",
+        "progression",
+        "comedy"
+      ],
+      "preferenceEvidence": [
+        {
+          "itemProviderId": 108465,
+          "feature": "world-building",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "ageDays": 7,
+          "sourceEventId": "persona-fantasy-worldbuilding"
+        },
+        {
+          "itemProviderId": 108465,
+          "feature": "wonder",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "ageDays": 7,
+          "sourceEventId": "persona-fantasy-wonder"
+        },
+        {
+          "itemProviderId": 21202,
+          "feature": "humour",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "ageDays": 7,
+          "sourceEventId": "persona-party-humour"
+        },
+        {
+          "itemProviderId": 21202,
+          "feature": "ensemble-focus",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "ageDays": 7,
+          "sourceEventId": "persona-party-ensemble"
+        },
+        {
+          "itemProviderId": 20464,
+          "feature": "character-focus",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "ageDays": 7,
+          "sourceEventId": "persona-sports-character"
+        }
+      ]
+    },
+    {
+      "query": {
+        "queryId": "for-you-action-romance",
+        "task": "for_you",
+        "intentText": "Recommend series that balance exciting action with genuine romantic chemistry, funny character interactions and a relationship that develops naturally.",
+        "sliceLabels": [
+          "action",
+          "romance",
+          "chemistry",
+          "comedy"
+        ]
+      },
+      "request": {
+        "task": "for_you",
+        "featureTargets": [
+          {
+            "feature": "action-intensity",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "romance",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "chemistry",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "humour",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "for-you-action-romance"
+      },
+      "lexicalTerms": [
+        "action",
+        "romance",
+        "chemistry",
+        "comedy"
+      ],
+      "preferenceEvidence": [
+        {
+          "itemProviderId": 171018,
+          "feature": "action-intensity",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "ageDays": 7,
+          "sourceEventId": "persona-action-energy"
+        },
+        {
+          "itemProviderId": 171018,
+          "feature": "romance",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "ageDays": 7,
+          "sourceEventId": "persona-romance"
+        },
+        {
+          "itemProviderId": 171018,
+          "feature": "humour",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "ageDays": 7,
+          "sourceEventId": "persona-comedy"
+        }
+      ]
+    },
+    {
+      "query": {
+        "queryId": "tonight-short-comedy",
+        "task": "tonight",
+        "intentText": "I have roughly four hours tonight and want something funny, warm and easy to follow, preferably a short completed series.",
+        "sliceLabels": [
+          "short-runtime",
+          "comedy",
+          "warmth"
+        ]
+      },
+      "request": {
+        "task": "tonight",
+        "hardConstraints": {
+          "formats": [
+            "TV",
+            "TV_SHORT",
+            "ONA"
+          ],
+          "maxEpisodes": 12,
+          "maxRuntimeMinutes": 240
+        },
+        "featureTargets": [
+          {
+            "feature": "humour",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "warmth",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "tonight-short-comedy"
+      },
+      "lexicalTerms": [
+        "comedy",
+        "warm",
+        "short",
+        "light"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "tonight-movie-adventure",
+        "task": "tonight",
+        "intentText": "Find a self-contained animated film for tonight with adventure, wonder and an emotional payoff, under two hours.",
+        "sliceLabels": [
+          "movie",
+          "adventure",
+          "emotional"
+        ]
+      },
+      "request": {
+        "task": "tonight",
+        "hardConstraints": {
+          "formats": [
+            "MOVIE"
+          ],
+          "maxRuntimeMinutes": 120
+        },
+        "featureTargets": [
+          {
+            "feature": "wonder",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "warmth",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "tonight-movie-adventure"
+      },
+      "lexicalTerms": [
+        "adventure",
+        "emotional",
+        "wonder",
+        "film"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "similar-to-dandadan",
+        "task": "similar_to_title",
+        "intentText": "Find shows with the same energetic blend of supernatural action, ridiculous comedy, ensemble chemistry and developing romantic tension.",
+        "anchorProviderIds": [
+          171018
+        ],
+        "sliceLabels": [
+          "action",
+          "supernatural",
+          "comedy",
+          "romance"
+        ]
+      },
+      "request": {
+        "task": "similar_to_title",
+        "anchorProviderIds": [
+          171018
+        ],
+        "featureTargets": [
+          {
+            "feature": "action-intensity",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "humour",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "romance",
+            "direction": "prefer",
+            "importance": "normal"
+          },
+          {
+            "feature": "chemistry",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "similar-to-dandadan"
+      },
+      "lexicalTerms": [
+        "action",
+        "supernatural",
+        "comedy",
+        "romance"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "similar-to-haikyuu",
+        "task": "similar_to_title",
+        "intentText": "Find another high-energy ensemble story built around rivalry, teamwork, character growth and satisfying competition.",
+        "anchorProviderIds": [
+          20464
+        ],
+        "sliceLabels": [
+          "sports",
+          "rivalry",
+          "ensemble",
+          "growth"
+        ]
+      },
+      "request": {
+        "task": "similar_to_title",
+        "anchorProviderIds": [
+          20464
+        ],
+        "featureTargets": [
+          {
+            "feature": "rivalry",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "ensemble-focus",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "character-focus",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "action-intensity",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "similar-to-haikyuu"
+      },
+      "lexicalTerms": [
+        "sports",
+        "rivalry",
+        "teamwork",
+        "competition"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "because-you-liked-mushoku",
+        "task": "because_you_liked",
+        "intentText": "I liked the long-form fantasy journey and character development; recommend another series with expansive world-building, meaningful growth and consequences.",
+        "anchorProviderIds": [
+          108465
+        ],
+        "sliceLabels": [
+          "fantasy",
+          "worldbuilding",
+          "character-growth",
+          "adventure"
+        ]
+      },
+      "request": {
+        "task": "because_you_liked",
+        "anchorProviderIds": [
+          108465
+        ],
+        "featureTargets": [
+          {
+            "feature": "world-building",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "character-focus",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "wonder",
+            "direction": "prefer",
+            "importance": "normal"
+          },
+          {
+            "feature": "stakes",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "because-you-liked-mushoku"
+      },
+      "lexicalTerms": [
+        "fantasy",
+        "worldbuilding",
+        "character",
+        "progression"
+      ],
+      "preferenceEvidence": [
+        {
+          "itemProviderId": 108465,
+          "feature": "world-building",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.95,
+          "ageDays": 7,
+          "sourceEventId": "liked-mushoku-worldbuilding"
+        },
+        {
+          "itemProviderId": 108465,
+          "feature": "character-focus",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.95,
+          "ageDays": 7,
+          "sourceEventId": "liked-mushoku-character"
+        }
+      ]
+    },
+    {
+      "query": {
+        "queryId": "because-you-liked-konosuba",
+        "task": "because_you_liked",
+        "intentText": "I enjoyed the chaotic adventurer-party comedy; find more fantasy adventures with funny group dynamics, memorable characters and a sense of progression.",
+        "anchorProviderIds": [
+          21202
+        ],
+        "sliceLabels": [
+          "fantasy",
+          "adventure",
+          "comedy",
+          "party-dynamics"
+        ]
+      },
+      "request": {
+        "task": "because_you_liked",
+        "anchorProviderIds": [
+          21202
+        ],
+        "featureTargets": [
+          {
+            "feature": "humour",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "ensemble-focus",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "wonder",
+            "direction": "prefer",
+            "importance": "normal"
+          },
+          {
+            "feature": "character-focus",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "because-you-liked-konosuba"
+      },
+      "lexicalTerms": [
+        "fantasy",
+        "adventurer",
+        "party",
+        "comedy",
+        "progression"
+      ],
+      "preferenceEvidence": [
+        {
+          "itemProviderId": 21202,
+          "feature": "humour",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.95,
+          "ageDays": 7,
+          "sourceEventId": "liked-konosuba-humour"
+        },
+        {
+          "itemProviderId": 21202,
+          "feature": "ensemble-focus",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.95,
+          "ageDays": 7,
+          "sourceEventId": "liked-konosuba-ensemble"
+        }
+      ]
+    },
+    {
+      "query": {
+        "queryId": "hidden-gems-fantasy",
+        "task": "hidden_gems",
+        "intentText": "Find a less obvious fantasy adventure with substantial world-building, character progression and a satisfying sense of discovery; avoid simply returning the biggest hits.",
+        "sliceLabels": [
+          "hidden-gems",
+          "fantasy",
+          "adventure",
+          "progression"
+        ]
+      },
+      "request": {
+        "task": "hidden_gems",
+        "featureTargets": [
+          {
+            "feature": "world-building",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "character-focus",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "wonder",
+            "direction": "prefer",
+            "importance": "normal"
+          },
+          {
+            "feature": "stakes",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "high",
+        "limit": 20,
+        "requestId": "hidden-gems-fantasy"
+      },
+      "lexicalTerms": [
+        "fantasy",
+        "adventure",
+        "worldbuilding",
+        "progression"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "hidden-gems-romance",
+        "task": "hidden_gems",
+        "intentText": "Find an under-the-radar romance with convincing chemistry, gradual relationship progression, emotional warmth and strong character writing.",
+        "sliceLabels": [
+          "hidden-gems",
+          "romance",
+          "chemistry",
+          "slow-burn"
+        ]
+      },
+      "request": {
+        "task": "hidden_gems",
+        "featureTargets": [
+          {
+            "feature": "romance",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "chemistry",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "relationship-progression",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "warmth",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "high",
+        "limit": 20,
+        "requestId": "hidden-gems-romance"
+      },
+      "lexicalTerms": [
+        "romance",
+        "chemistry",
+        "gradual",
+        "relationship",
+        "warmth"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "franchise-next-rezero-season-one",
+        "task": "franchise_next",
+        "intentText": "Continue the main Re:Zero anime storyline with its next canonical sequel entry, not a recap, spin-off or alternate version.",
+        "anchorProviderIds": [
+          21355
+        ],
+        "sliceLabels": [
+          "franchise",
+          "sequel",
+          "main-continuity"
+        ]
+      },
+      "request": {
+        "task": "franchise_next",
+        "anchorProviderIds": [
+          21355
+        ],
+        "novelty": "low",
+        "limit": 20,
+        "requestId": "franchise-next-rezero-season-one"
+      },
+      "lexicalTerms": [
+        "sequel",
+        "main series",
+        "canonical continuation"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "franchise-next-rezero-season-two",
+        "task": "franchise_next",
+        "intentText": "Continue from Re:Zero Season 2 with the next canonical part of the main storyline, preserving the same continuity.",
+        "anchorProviderIds": [
+          108632
+        ],
+        "sliceLabels": [
+          "franchise",
+          "sequel",
+          "split-cour"
+        ]
+      },
+      "request": {
+        "task": "franchise_next",
+        "anchorProviderIds": [
+          108632
+        ],
+        "novelty": "low",
+        "limit": 20,
+        "requestId": "franchise-next-rezero-season-two"
+      },
+      "lexicalTerms": [
+        "sequel",
+        "season two",
+        "part two",
+        "main continuity"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "mood-bittersweet-hopeful",
+        "task": "mood",
+        "intentText": "I'm in the mood for something bittersweet and emotionally resonant that still leaves room for warmth, hope and wonder.",
+        "sliceLabels": [
+          "mood",
+          "bittersweet",
+          "hopeful",
+          "emotional"
+        ]
+      },
+      "request": {
+        "task": "mood",
+        "featureTargets": [
+          {
+            "feature": "melancholy",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "hope",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "warmth",
+            "direction": "prefer",
+            "importance": "normal"
+          },
+          {
+            "feature": "wonder",
+            "direction": "prefer",
+            "importance": "normal"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "mood-bittersweet-hopeful"
+      },
+      "lexicalTerms": [
+        "bittersweet",
+        "hopeful",
+        "emotional",
+        "tragedy",
+        "iyashikei"
+      ]
+    },
+    {
+      "query": {
+        "queryId": "mood-light-comedy",
+        "task": "mood",
+        "intentText": "I want something light and genuinely funny with a warm cast, low emotional heaviness and a comforting atmosphere.",
+        "sliceLabels": [
+          "mood",
+          "light",
+          "comedy",
+          "comfort"
+        ]
+      },
+      "request": {
+        "task": "mood",
+        "featureTargets": [
+          {
+            "feature": "humour",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "warmth",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "darkness",
+            "direction": "avoid",
+            "importance": "strong"
+          }
+        ],
+        "novelty": "balanced",
+        "limit": 20,
+        "requestId": "mood-light-comedy"
+      },
+      "lexicalTerms": [
+        "light",
+        "comedy",
+        "heartwarming",
+        "comforting",
+        "iyashikei"
+      ]
+    }
+  ]
+}
