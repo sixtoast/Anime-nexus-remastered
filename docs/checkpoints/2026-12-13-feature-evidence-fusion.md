@@ -36,3 +36,8 @@ Retrieval and matching previously had separate aggregation implementations. Shar
 - Quality workflow: local artwork analysis and layout-selector tests passed. Application type-check then failed only on the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
 - Vercel status reported its build-rate limit, so no deployment was performed. This backend change does not require a UI deployment.
 - No live provider calls or catalogue refreshes were performed. No UI files changed.
+
+## Merge result
+
+- PR #37 merged into `main` using squash commit `1eda213776d10bbbd6e94497834778eef8443529`.
+- The feature branch was reset to the merged `main` commit after merge, leaving no forward/behind drift.
