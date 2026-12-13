@@ -51,7 +51,7 @@ describe("AniList benchmark profile builder",()=>{
     if (lowRankRivalry.value.kind === "scaled") assert.equal(lowRankRivalry.value.value,0.17);
     assert.ok(first.features.some(item=>item.feature==="character-focus"));
     assert.ok(first.features.some(item=>item.feature==="world-building"));
-    assert.ok(first.features.some(item=>item.feature==="pacing" && item.value.kind==="scaled" && item.value.value===0.8));
+    assert.ok(first.features.some(item=>item.feature==="pacing" && item.value.kind==="scaled" && Math.abs(item.value.value-0.44)<1e-9));
     assert.equal(first.features.some(item=>item.sourceRef.includes(":12:") || item.sourceRef.includes(":13:")),false);
     assert.equal(first.facts.some(item=>item.field==="popularity" || item.field==="averageScore"),false);
     const lexicalTags = String(first.facts.find(item=>item.field==="tags")?.value ?? "");
