@@ -49,7 +49,7 @@ function retryDelay(response: Response | null, attempt: number): number {
 }
 const sleep = (ms: number) => new Promise<void>(resolvePromise => setTimeout(resolvePromise, ms));
 
-async function fetchPage(page: number, sort: AniListBenchmarkSort): Promise<PagePayload> {
+async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonly number[]): Promise<PagePayload> {
   let lastError: unknown;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     let response: Response | null = null;
@@ -57,7 +57,7 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort): Promise<Page
       response = await fetch(ANILIST_BENCHMARK_ENDPOINT, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json", "user-agent": "Anime-Nexus-Remastered-Benchmark/1.0" },
-        body: JSON.stringify({ query: ANILIST_BENCHMARK_QUERY, variables: { page, perPage: PER_PAGE, sort: [sort] } }),
+        body: JSON.stringify({ query: ANILIST_BENCHMARK_QUERY, variables: { page, perPage: PER_PAGE, sort: [sort], ids: ids ?? null } }),
         signal: AbortSignal.timeout(15_000),
       });
       if (response.status === 429 || response.status >= 500) throw new Error(`AniList transient HTTP status ${response.status}`);
@@ -87,6 +87,19 @@ function parsePagesPerSlice(argv: readonly string[]): number {
   }
   return value;
 }
+function parseIncludeIds(argv: readonly string[]): number[] {
+  const arg = argv.find(value => value.startsWith("--include-ids="));
+  if (!arg) return [];
+  const raw = arg.slice("--include-ids=".length);
+  if (!raw.trim()) throw new TypeError("--include-ids requires a comma-separated list of AniList IDs");
+  const ids = raw.split(",").map(value => Number(value.trim()));
+  if (ids.some(id => !Number.isSafeInteger(id) || id < 1)) {
+    throw new TypeError("--include-ids must contain positive safe integer AniList IDs");
+  }
+  if (new Set(ids).size !== ids.length) throw new TypeError("--include-ids must not contain duplicates");
+  if (ids.length > PER_PAGE) throw new RangeError(`--include-ids accepts at most ${PER_PAGE} IDs`);
+  return ids;
+}
 function parseOutputPath(argv: readonly string[], date: string): string {
   const arg = argv.find(value => value.startsWith("--output="));
   const requested = arg?.slice("--output=".length);
@@ -94,7 +107,9 @@ function parseOutputPath(argv: readonly string[], date: string): string {
   return resolve(process.cwd(), requested ?? `data/benchmarks/catalogue-snapshots/anilist-${date}.json`);
 }
 async function main(): Promise<void> {
-  const pagesPerSliceLimit = parsePagesPerSlice(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const pagesPerSliceLimit = parsePagesPerSlice(argv);
+  const includeIds = parseIncludeIds(argv);
   const collected: AniListBenchmarkSliceInput[] = [];
   let lastRequestAt = 0;
   for (const slice of SLICES) {
@@ -113,9 +128,27 @@ async function main(): Promise<void> {
     }
     collected.push({ id: slice.id, sort: slice.sort, perPage: PER_PAGE, pagesRequested: pagesPerSliceLimit, pagesFetched, hasNextPage, records });
   }
+  if (includeIds.length) {
+    const result = await fetchPage(1, "ID_DESC", includeIds);
+    const returnedIds = new Set(result.media.map(item => item.id));
+    const missingIds = includeIds.filter(id => !returnedIds.has(id));
+    if (missingIds.length) {
+      throw new Error(`AniList did not return requested include IDs: ${missingIds.join(", ")}`);
+    }
+    collected.push({
+      id: "required-ids",
+      sort: "ID_DESC",
+      perPage: PER_PAGE,
+      pagesRequested: 1,
+      pagesFetched: 1,
+      hasNextPage: false,
+      records: result.media,
+    });
+    process.stdout.write(`[required-ids] fetched ${result.media.length} explicitly requested records\\n`);
+  }
   const capturedAt = new Date().toISOString();
   const snapshot = createAniListBenchmarkSnapshot({ capturedAt, pagesPerSliceLimit, slices: collected });
-  const outputPath = parseOutputPath(process.argv.slice(2), capturedAt.slice(0, 10));
+  const outputPath = parseOutputPath(argv, capturedAt.slice(0, 10));
   await mkdir(dirname(outputPath), { recursive: true });
   // Immutable snapshots: never silently overwrite an earlier capture.
   await writeFile(outputPath, `${JSON.stringify(snapshot, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
