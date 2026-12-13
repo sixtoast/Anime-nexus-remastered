@@ -1,0 +1,74 @@
+# AniList benchmark profile builder
+
+## Purpose
+
+Convert the frozen AniList benchmark snapshot into benchmark-only ItemProfiles so the existing local retrieval index can run reproducible offline experiments.
+
+## Identity boundary
+
+Every profile uses the snapshot's benchmark-only canonical ID. These IDs must not be copied into production profiles, watchlists, preference events or persistent user data. Relationship edges are resolved only against other items in the same frozen snapshot; unresolved/non-anime targets are skipped.
+
+## Facts
+
+The builder stores:
+- joined preferred/English/romaji/native title variants as the title lexical field;
+- genres and safe, non-spoiler tags as separate lexical fields;
+- format, status, season, release year, episode count and episode duration as structured facts.
+
+Popularity, favourites, average score and catalogue URLs are deliberately excluded from ItemProfile facts. Popularity baselines are selected separately from the frozen snapshot and never used as feature evidence.
+
+The local lexical index gives title the strongest weight, synopsis the next weight, genres a lower weight and tags the lowest weight. This keeps title matching dominant while allowing intent terms such as genre/trope names to retrieve candidates.
+
+## Feature mapping
+
+The builder uses a versioned, explicit mapping table rather than treating arbitrary provider tags as model features.
+
+- Genres map to broad positive feature observations at confidence 0.58–0.62 and coverage 0.35.
+- For mapped tags, AniList's relevance rank (0–100) becomes the scaled feature value; explicit pacing values are multiplied by that relevance factor. The mapping confidence remains separate.
+- Lexical tag facts use the conservative rank floor of 18; lower-ranked tags may remain as weak feature evidence but are not indexed as lexical tag facts.
+- Selected AniList trope tags map to narrower features at confidence 0.62–0.72 and coverage 0.38–0.42.
+- Only explicitly mapped labels produce features.
+- Spoiler-marked and adult tags are excluded from both features and lexical tag facts.
+- Missing labels produce no negative evidence. Absence is unknown, not proof that a feature is absent.
+- AniList tags are descriptive metadata, not a complete content-safety index. They are never written into a safety field.
+
+Mappings are intentionally low-confidence and should be refined only after offline human-labelled benchmark results.
+
+## Relationships
+
+Known AniList relationship types are mapped to the domain's directed relationship vocabulary. Targets must resolve to another benchmark item in the same snapshot. Relationship evidence carries provider provenance and the snapshot capture timestamp.
+
+## Validation
+
+The builder validates the frozen snapshot first and validates every generated ItemProfile before returning. It performs no network calls and has no dependency on paid inference.
+
+
+## Current versioned mapping table
+
+| Source label | Feature | Confidence | Coverage |
+|---|---|---:|---:|
+| Action | action-intensity | 0.62 | 0.35 |
+| Comedy | humour | 0.62 | 0.35 |
+| Romance | romance | 0.62 | 0.35 |
+| Mystery | mystery-density | 0.62 | 0.35 |
+| Fantasy / Sci-Fi | world-building | 0.60 | 0.35 |
+| Horror | darkness | 0.60 | 0.35 |
+| Thriller | tension | 0.60 | 0.35 |
+| Adventure | wonder | 0.58 | 0.35 |
+| Slice of Life | warmth | 0.58 | 0.35 |
+| Found Family | found-family | 0.72 | 0.42 |
+| Ensemble Cast | ensemble-focus | 0.70 | 0.42 |
+| Rivalry | rivalry | 0.68 | 0.40 |
+| Coming of Age / Character Study | character-focus | 0.68–0.72 | 0.42 |
+| Psychological | cognitive-load | 0.66 | 0.40 |
+| Survival | stakes | 0.68 | 0.40 |
+| Political | political-complexity | 0.68 | 0.40 |
+| Worldbuilding | world-building | 0.68 | 0.40 |
+| Gag Humor / Parody | humour | 0.66–0.68 | 0.40 |
+| Slow Life / Fast-Paced | pacing | 0.62 | 0.38 |
+| Romantic Subtext | chemistry | 0.64 | 0.38 |
+| Friends to Lovers | relationship-progression | 0.72 | 0.40 |
+
+This table is a deterministic seed mapping, not a claim that provider tags measure the full intensity of a feature. The values are deliberately conservative and must be evaluated against human relevance judgements before being promoted to production defaults.
+
+AniList documents MediaTag.rank as the relevance ranking of a tag for the media, and separately exposes general-spoiler, media-spoiler and adult flags. The profile builder uses those fields only for relevance weighting and exclusion, not as a complete safety classification.

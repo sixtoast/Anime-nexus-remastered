@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
+import { LocalAnimeIndex } from "./local-anime-index.ts";
+import { buildAniListBenchmarkItemProfiles } from "./anilist-benchmark-profiles.ts";
+
+const capturedAt = "2026-12-13T12:00:00.000Z";
+function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniListBenchmarkMedia {
+  return {
+    id, idMal:null,
+    title:{userPreferred:`Title ${id}`,english:`Title ${id}`,romaji:`Title ${id}`,native:null},
+    format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},
+    episodes:12,duration:24,genres:["Action","Sci-Fi"],
+    averageScore:80,popularity:1000,favourites:50,isAdult:false,
+    tags:[
+      {id:10,name:"Found Family",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:11,name:"Coming of Age",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:12,name:"Hidden Spoiler",category:"Theme",rank:70,isGeneralSpoiler:true,isMediaSpoiler:false,isAdult:false},
+      {id:13,name:"Adult Theme",category:"Theme",rank:60,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:true},
+      {id:14,name:"Fast-Paced",category:"Technical",rank:55,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:15,name:"Rivalry",category:"Theme",rank:17,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+    ],
+    relations:{edges:[{relationType:"SEQUEL",node:{id:3}}]},
+    siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1,
+    ...overrides,
+  };
+}
+function snapshot(records:readonly AniListBenchmarkMedia[]) {
+  return createAniListBenchmarkSnapshot({
+    capturedAt,pagesPerSliceLimit:10,
+    slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records}],
+  });
+}
+describe("AniList benchmark profile builder",()=>{
+  it("builds benchmark-only profiles with conservative feature evidence and relationships",()=>{
+    const frozen=snapshot([
+      media(1),
+      media(3,{genres:["Romance"],tags:[],relations:{edges:[]}}),
+    ]);
+    const profiles=buildAniListBenchmarkItemProfiles(frozen);
+    const first=profiles[0];
+    const second=profiles[1];
+    assert.equal(first.canonicalId,frozen.items[0].benchmarkEntityId);
+    assert.ok(first.features.some(item=>item.feature==="action-intensity" && item.source==="structured-metadata"));
+    const foundFamily = first.features.find(item=>item.feature==="found-family")!;
+    assert.equal(foundFamily.source,"provider-tag");
+    assert.equal(foundFamily.value.kind,"scaled");
+    if (foundFamily.value.kind === "scaled") assert.equal(foundFamily.value.value,0.9);
+    const lowRankRivalry = first.features.find(item=>item.feature==="rivalry")!;
+    assert.equal(lowRankRivalry.value.kind,"scaled");
+    if (lowRankRivalry.value.kind === "scaled") assert.equal(lowRankRivalry.value.value,0.17);
+    assert.ok(first.features.some(item=>item.feature==="character-focus"));
+    assert.ok(first.features.some(item=>item.feature==="world-building"));
+    assert.ok(first.features.some(item=>item.feature==="pacing" && item.value.kind==="scaled" && Math.abs(item.value.value-0.44)<1e-9));
+    assert.equal(first.features.some(item=>item.sourceRef.includes(":12:") || item.sourceRef.includes(":13:")),false);
+    assert.equal(first.facts.some(item=>item.field==="popularity" || item.field==="averageScore"),false);
+    const lexicalTags = String(first.facts.find(item=>item.field==="tags")?.value ?? "");
+    assert.equal(lexicalTags.includes("Hidden Spoiler"),false);
+    assert.equal(lexicalTags.includes("Adult Theme"),false);
+    assert.equal(lexicalTags.includes("Rivalry"),false);
+    assert.equal(first.relationships.length,1);
+    assert.equal(first.relationships[0].target,second.canonicalId);
+    assert.equal(first.relationships[0].relation,"sequel");
+
+    const index=new LocalAnimeIndex(profiles);
+    assert.equal(index.searchLexical(["found","family"],10)[0].canonicalId,first.canonicalId);
+    assert.equal(index.searchByFeatureTargets([
+      {feature:"found-family",direction:"prefer",importance:"strong"},
+    ],10)[0].canonicalId,first.canonicalId);
+    assert.equal(index.searchRelated([first.canonicalId], undefined, 10)[0].canonicalId,second.canonicalId);
+  });
+
+  it("does not infer features from missing tags or genres",()=>{
+    const frozen=snapshot([media(1,{genres:null,tags:null,relations:{edges:[]}})]);
+    const [profile]=buildAniListBenchmarkItemProfiles(frozen);
+    assert.equal(profile.features.length,0);
+    assert.equal(profile.facts.some(item=>item.field==="genres" || item.field==="tags"),false);
+  });
+
+  it("fails closed when the supplied snapshot is corrupted",()=>{
+    const frozen=snapshot([media(1)]);
+    const corrupted={...frozen,items:[{...frozen.items[0],popularity:99999}]} as typeof frozen;
+    assert.throws(()=>buildAniListBenchmarkItemProfiles(corrupted),/Snapshot ID does not match/);
+  });
+});

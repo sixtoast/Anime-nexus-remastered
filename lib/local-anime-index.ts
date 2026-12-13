@@ -542,7 +542,7 @@ export class LocalAnimeIndex {
   private indexLexical(profile: ItemProfile): LexicalDocument {
     const fields = new Map<string, string>();
     for (const fact of profile.facts) {
-      if ((fact.field === "title" || fact.field === "synopsis") && typeof fact.value === "string") {
+      if ((fact.field === "title" || fact.field === "synopsis" || fact.field === "genres" || fact.field === "tags") && typeof fact.value === "string") {
         fields.set(fact.field, fact.value);
       }
     }
@@ -563,7 +563,9 @@ export class LocalAnimeIndex {
     };
     const titleLength = addTerms("title", 3);
     const synopsisLength = addTerms("synopsis", 1);
-    const length = titleLength * 3 + synopsisLength;
+    const genreLength = addTerms("genres", 1.5);
+    const tagLength = addTerms("tags", 1);
+    const length = titleLength * 3 + synopsisLength + genreLength * 1.5 + tagLength;
     return { termFrequency: terms, length, fields, termEvidenceRefs };
   }
 

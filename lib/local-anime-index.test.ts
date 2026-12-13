@@ -145,6 +145,29 @@ describe("provider-neutral local anime index", () => {
     assert.equal(index.diagnostics.multiSourceFeatureCount, 1);
   });
 
+  it("indexes genre and tag facts as lower-weight lexical evidence", () => {
+    const tagged: ItemProfile = {
+      ...profiles[0],
+      facts: [
+        ...profiles[0].facts,
+        {
+          field: "genres", value: "Action Fantasy", source: "anilist",
+          sourceRef: "anilist:genres", observedAt: timestamp, retrievedAt: timestamp, freshness: "current",
+        },
+        {
+          field: "tags", value: "Found Family Ensemble Cast", source: "anilist",
+          sourceRef: "anilist:tags", observedAt: timestamp, retrievedAt: timestamp, freshness: "current",
+        },
+      ],
+    };
+    const index = new LocalAnimeIndex([tagged]);
+    const genreHit = index.searchLexical(["fantasy"], 10)[0];
+    const tagHit = index.searchLexical(["found", "family"], 10)[0];
+    assert.equal(genreHit.canonicalId, tagged.canonicalId);
+    assert.equal(tagHit.canonicalId, tagged.canonicalId);
+    assert.ok(tagHit.evidenceRefs.includes("anilist:tags"));
+  });
+
   it("uses BM25 lexical retrieval over local title and synopsis facts", () => {
     const index = new LocalAnimeIndex(profiles);
     const hits = index.searchLexical(["romance", "friendship"], 10);
