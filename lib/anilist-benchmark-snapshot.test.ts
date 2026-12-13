@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createAniListBenchmarkSnapshot, createBenchmarkEntityId, validateAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
+function media(overrides: Partial<AniListBenchmarkMedia> = {}): AniListBenchmarkMedia {
+  return { id:1,idMal:2,title:{userPreferred:"Example",english:"Example",romaji:"Example",native:null},
+    format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,episodes:12,duration:24,genres:["Action"],
+    averageScore:80,popularity:1000,favourites:50,isAdult:false,
+    tags:[{id:10,name:"Coming of Age",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false}],
+    relations:{edges:[{relationType:"SEQUEL",node:{id:3}}]},siteUrl:"https://anilist.co/anime/1",updatedAt:1,...overrides };
+}
+function snapshot(records: readonly AniListBenchmarkMedia[] = [media()]) {
+  return createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:2,
+    slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:2,pagesFetched:1,hasNextPage:true,records}]});
+}
+describe("AniList benchmark catalogue snapshots", () => {
+  it("creates deterministic benchmark-only identities without exposing provider IDs", () => {
+    const first=createBenchmarkEntityId(123); assert.equal(first,createBenchmarkEntityId(123)); assert.notEqual(first,createBenchmarkEntityId(124)); assert.match(first,/^anime:bench-anilist-[a-f0-9]{32}$/);
+  });
+  it("records provider provenance, selection policy and source facts", () => {
+    const value=snapshot(); assert.equal(value.source.provider,"anilist"); assert.equal(value.selection.adultPolicy,"exclude-true-and-unknown");
+    assert.equal(value.items[0].providerIdentifier.id,"1"); assert.equal(value.items[0].malId,2); assert.equal(value.items[0].tags?.[0].rank,80);
+    assert.equal(value.items[0].relations?.[0].relatedProviderIdentifier.id,"3"); assert.equal(value.items[0].titles.preferred,"Example"); validateAniListBenchmarkSnapshot(value);
+  });
+  it("deduplicates provider records across slices", () => {
+    const value=createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
+      {id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
+      {id:"score",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media({id:4,idMal:null})]}]});
+    assert.equal(value.items.length,2); assert.equal(value.selection.slices[1].itemCount,2);
+  });
+  it("fails closed on adult or unknown adult records", () => {
+    assert.throws(()=>snapshot([media({isAdult:true})]),/adult or has unknown/); assert.throws(()=>snapshot([media({isAdult:null})]),/adult or has unknown/);
+  });
+  it("rejects invalid pagination limits and duplicate slices", () => {
+    assert.throws(()=>createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:101,slices:[
+      {id:"p",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]}]}),/between 1 and 100/);
+    assert.throws(()=>createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
+      {id:"same",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
+      {id:"same",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]}]}),/unique and non-empty/);
+  });
+
+  it("detects edits to frozen provider facts after the snapshot ID is assigned", () => {
+    const value = snapshot();
+    const corrupted = {
+      ...value,
+      items: [{ ...value.items[0], averageScore: 99 }],
+    } as typeof value;
+    assert.throws(() => validateAniListBenchmarkSnapshot(corrupted), /Snapshot ID does not match/);
+  });
+
+  it("rejects inconsistent snapshot identity", () => {
+    const value=snapshot(); const corrupted={...value,items:[{...value.items[0],benchmarkEntityId:createBenchmarkEntityId(99)}]} as typeof value;
+    assert.throws(()=>validateAniListBenchmarkSnapshot(corrupted),/does not match/);
+  });
+});
