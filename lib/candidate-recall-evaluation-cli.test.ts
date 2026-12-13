@@ -47,7 +47,8 @@ describe("candidate recall evaluation CLI", () => {
         schemaVersion: 1, benchmarkId, catalogueSnapshotId: snapshot.snapshotId,
         queries: [{ queryId, retrieval: {
           schemaVersion: 1,
-          candidates: [{ canonicalId: candidateId, retrievalOrder: 0, contributions: [{ channel: "lexical", evidenceRefs: ["fixture:lexical"] }], channelCount: 1, evidenceRefs: ["fixture:lexical"] }],\n          channelCandidates: [{ channel: "lexical", candidateIds: [candidateId], postQuotaCandidateIds: [candidateId], sourceTruncated: false }],
+          candidates: [{ canonicalId: candidateId, retrievalOrder: 0, contributions: [{ channel: "lexical", evidenceRefs: ["fixture:lexical"] }], channelCount: 1, evidenceRefs: ["fixture:lexical"] }],
+          channelCandidates: [{ channel: "lexical", candidateIds: [candidateId], postQuotaCandidateIds: [candidateId], sourceTruncated: false }],
           diagnostics: { task: "mood", requestedLimit: 10, maximumCandidates: 300, candidateCount: 1, uniqueCandidateCount: 1, duplicateChannelContributions: 0, globallyTruncated: false,
             channels: [{ channel: "lexical", returnedCount: 1, admittedCount: 1, quotaDroppedCount: 0, globalDroppedCount: 0, anchorExcludedCount: 0, sourceTruncated: false }] },
         } }],
@@ -65,7 +66,8 @@ describe("candidate recall evaluation CLI", () => {
       const report = JSON.parse(await readFile(outputPath, "utf8"));
       assert.equal(report.overall.recall, 1);
       assert.equal(report.byTask.mood.recall, 1);
-      assert.equal(report.byChannel.find((item: { channel: string }) => item.channel === "lexical").retrievedRelevantCount, 1);\n      assert.equal(report.byChannel.find((item: { channel: string }) => item.channel === "lexical").preQuotaRetrievedRelevantCount, 1);
+      assert.equal(report.byChannel.find((item: { channel: string }) => item.channel === "lexical").retrievedRelevantCount, 1);
+      assert.equal(report.byChannel.find((item: { channel: string }) => item.channel === "lexical").preQuotaRetrievedRelevantCount, 1);
     } finally {
       await rm(snapshotDirectory, { recursive: true, force: true });
       await rm(benchmarkDirectory, { recursive: true, force: true });
