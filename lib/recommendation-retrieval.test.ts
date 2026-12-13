@@ -189,6 +189,32 @@ describe("multi-channel recommendation candidate retrieval", () => {
     assert.equal(diagnostic.sourceTruncated, false);
   });
 
+  it("excludes query anchors from every retrieval channel and reports the exclusion", () => {
+    const index = new LocalAnimeIndex([
+      profile(ids[0], "Naruto", "A ninja story.", ["action"]),
+      profile(ids[1], "Naruto Shippuden", "A continuation of the ninja story.", ["action"]),
+    ]);
+    const result = retrieveRecommendationCandidates({
+      index,
+      request: request("similar_to_title", { anchorIds: [ids[0]] }),
+      lexicalTerms: ["naruto"],
+      policy: {
+        maximumCandidates: 20,
+        channelQuotas: {
+          "preference-profile": 0,
+          "explicit-feature-target": 0,
+          "item-neighbour": 0,
+          lexical: 10,
+          "relationship-graph": 0,
+        },
+      },
+    });
+    assert.equal(result.candidates.some(item => item.canonicalId === ids[0]), false);
+    const lexical = result.channelCandidates?.find(item => item.channel === "lexical")!;
+    assert.equal(lexical.candidateIds.includes(ids[0]), false);
+    assert.equal(result.diagnostics.channels.find(item => item.channel === "lexical")?.anchorExcludedCount, 1);
+  });
+
   it("marks bounded channel scans and preserves pre-quota IDs for audit", () => {
     const largeProfiles = Array.from({ length: 501 }, (_, index) =>
       profile(
