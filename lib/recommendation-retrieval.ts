@@ -232,6 +232,7 @@ export function retrieveRecommendationCandidates(input: {
       hits.map((hit) => scoredCandidate("item-neighbour", hit)),
       quota("item-neighbour"),
       hits.length === INDEX_CHANNEL_SCAN_LIMIT,
+      excludedAnchors,
     ));
   }
 
@@ -243,6 +244,7 @@ export function retrieveRecommendationCandidates(input: {
       hits.map((hit) => scoredCandidate("lexical", hit)),
       quota("lexical"),
       hits.length === INDEX_CHANNEL_SCAN_LIMIT,
+      excludedAnchors,
     ));
   }
 
@@ -258,6 +260,7 @@ export function retrieveRecommendationCandidates(input: {
       hits.map((hit) => scoredCandidate("relationship-graph", hit)),
       quota("relationship-graph"),
       hits.length === INDEX_CHANNEL_SCAN_LIMIT,
+      excludedAnchors,
     ));
   }
 
