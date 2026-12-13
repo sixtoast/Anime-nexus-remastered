@@ -21,7 +21,7 @@ Backend orchestration only. No UI, route, component, style, artwork or visual-la
 
 ## Metadata boundary
 
-The current provider-neutral `ItemProfile` does not yet carry all eligibility metadata, particularly audio languages, dub status, and verified region/provider availability. The pipeline therefore accepts a separate catalogue-repository map of `CandidateEligibilityFacts`. Missing records map to unknown facts, which become `needs-evidence` only when an active hard constraint requires them.
+The current provider-neutral `ItemProfile` does not yet carry all eligibility metadata, particularly audio languages, dub status, and verified region/provider availability. The pipeline therefore accepts a separate catalogue-repository map of source-attributed eligibility records. Each non-null field must include provider/source, source field, source reference, observation/retrieval timestamps and freshness. Missing provenance and stale/unknown facts are downgraded to unknown. Missing records map to unknown facts, which become `needs-evidence` only when an active hard constraint requires them.
 
 This is an explicit hydration port, not a fake default. The next integration step is to populate it from source-attributed catalogue records and availability adapters.
 
