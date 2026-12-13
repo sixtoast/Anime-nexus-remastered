@@ -20,3 +20,8 @@ Make offline benchmark query fixtures easier to author without weakening benchma
 - Artwork analysis and layout-selector tests passed.
 - Application type-check remains blocked only by the pre-existing ArtworkResolution mismatch in untouched app/anime/[id]/page.tsx:83; build was skipped.
 - Vercel preview is blocked by the free daily deployment limit; no UI files changed and no deployment is required.
+
+## Merge result
+
+- PR #46 merged into `main` using squash commit `3445b52a45932e453d4bb63f3dd30986108624ae`.
+- The feature branch was reset to the merged `main` commit after merge, leaving no forward/behind drift.
