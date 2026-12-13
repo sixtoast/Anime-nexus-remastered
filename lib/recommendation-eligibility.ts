@@ -53,6 +53,10 @@ export interface RecommendationEligibilityResult {
   readonly needsEvidence: readonly CandidateEligibilityDecision[];
   readonly decisions: readonly CandidateEligibilityDecision[];
 }
+const UNKNOWN_EVIDENCE_REASONS = new Set<EligibilityReasonCode>([
+  "format-unknown", "episode-count-unknown", "runtime-unknown", "release-year-unknown",
+  "audio-language-unknown", "dub-status-unknown", "content-tags-unknown", "availability-not-verified",
+]);
 const normalise = (value: string) => value.trim().toLocaleLowerCase("en");
 const validTime = (value: string) => Number.isFinite(Date.parse(value));
 function addUnknown(reasons: EligibilityReasonCode[], reason: EligibilityReasonCode): void {
@@ -185,11 +189,7 @@ export function filterRecommendationCandidates(input: {
     const state = stateReasons(candidate.canonicalId, input.userState, input.now);
     const hard = evaluateHardConstraints(candidate.facts, input.request.hardConstraints, input.now);
     const reasons = [...state, ...hard];
-    const unknownReasons = new Set<EligibilityReasonCode>([
-      "format-unknown", "episode-count-unknown", "runtime-unknown", "release-year-unknown",
-      "audio-language-unknown", "dub-status-unknown", "content-tags-unknown", "availability-not-verified",
-    ]);
-    const outcome = state.length || hard.some(reason => !unknownReasons.has(reason))
+    const outcome = state.length || hard.some(reason => !UNKNOWN_EVIDENCE_REASONS.has(reason))
       ? "excluded"
       : hard.length ? "needs-evidence" : "eligible";
     const decision = { canonicalId: candidate.canonicalId, outcome, reasons } satisfies CandidateEligibilityDecision;
