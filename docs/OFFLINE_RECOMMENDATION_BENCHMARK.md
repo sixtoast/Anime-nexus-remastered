@@ -16,7 +16,7 @@ A run file is JSON with:
 
 The query task must match the retrieval request task. Query anchors must exactly match request anchors and exist in the frozen snapshot. Query as-of date must match the snapshot date. Retrieval request time must be at or after snapshot capture and no later than benchmark creation. Request IDs and query IDs must be unique.
 
-The runner supports optional UserPreferenceProfile and AggregatedPreferenceProfile inputs, but they must be supplied together. These are fixture data, not the live user's personal profile.
+The runner supports three preference modes: no preference context; synthetic preferenceEvidence events (preferred for reproducibility), from which it builds UserPreferenceProfile and AggregatedPreferenceProfile; or a prebuilt profile/aggregate pair. The two evidence/profile modes cannot be mixed. Preference events may use benchmark item IDs or AniList itemProviderIds, which are resolved against the frozen snapshot. Events after request.requestedAt or items absent from the snapshot are rejected. These are benchmark fixtures, never the live user's personal profile.
 
 ## Popularity and retrieval separation
 
@@ -88,6 +88,19 @@ Replace the snapshot path, benchmark IDs, dates and query details with values fr
         "requestedAt": "2026-12-13T12:00:00.000Z"
       },
       "lexicalTerms": ["romance", "action", "adventure"],
+      "preferenceEvidence": [
+        {
+          "itemProviderId": 21202,
+          "feature": "humour",
+          "event": "explicit-like",
+          "direction": "positive",
+          "evidenceClass": "explicit-positive",
+          "strength": 1,
+          "confidence": 0.9,
+          "occurredAt": "2026-12-13T12:00:00.000Z",
+          "sourceEventId": "synthetic-comedy-like-1"
+        }
+      ],
       "editorialControlIds": []
     }
   ]
