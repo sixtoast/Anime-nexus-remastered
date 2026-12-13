@@ -90,6 +90,23 @@ describe("candidate recall evaluation", () => {
       entry.left === "item-neighbour" && entry.right === "lexical")?.jaccard, 1 / 3);
   });
 
+
+  it("does not mistake the same ID in different queries for channel overlap", () => {
+    const report = evaluateCandidateRecall({
+      schemaVersion: 1, benchmarkId: "query-local-overlap-v1",
+      catalogueSnapshotId: "catalogue-snapshot-test", catalogueItemCount: 4,
+      judgements: [{
+        queryId: "query-one", relevantCanonicalIds: [a],
+        retrieval: result("mood", [candidate(a, "lexical")]),
+      }, {
+        queryId: "query-two", relevantCanonicalIds: [a],
+        retrieval: result("similar_to_title", [candidate(a, "item-neighbour")]),
+      }],
+    });
+    assert.equal(report.channelPairwiseJaccard.find((entry) =>
+      entry.left === "item-neighbour" && entry.right === "lexical")?.jaccard, 0);
+  });
+
   it("rejects ambiguous cutoff metrics because retrievalOrder is not a rank", () => {
     assert.throws(() => evaluateCandidateRecall({
       schemaVersion: 1, benchmarkId: "invalid-cutoff",
