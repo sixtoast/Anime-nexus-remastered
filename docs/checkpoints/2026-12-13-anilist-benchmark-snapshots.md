@@ -58,3 +58,12 @@ The official documentation describes paginated `Page` queries, recommends relyin
 ## Validation
 
 Pending CI. No live catalogue export was run as part of this change.
+
+## Validation result
+
+- PR #28: https://github.com/sixtoast/Anime-nexus-remustered/pull/28
+- Dedicated domain/library workflow: **111 tests passed, 0 failed**, across fourteen suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped after type-check failed.
+- The new snapshot module and exporter introduced no additional reported TypeScript errors.
+- No live AniList export was run. The exporter remains opt-in.
+- No UI files changed.
