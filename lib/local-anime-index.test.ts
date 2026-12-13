@@ -79,7 +79,9 @@ describe("provider-neutral local anime index", () => {
     const posting = index.getFeaturePostings("romance")[0];
     assert.equal(posting.observationCount, 2);
     assert.equal(posting.value, 0.75);
-    assert.equal(posting.agreement, 0.9);
+    assert.equal(posting.confidence, 0.85);
+    assert.equal(posting.coverage, 0.9);
+    assert.equal(posting.disagreement, 0.05);
     assert.deepEqual(posting.sourceRefs, ["annotation:romance", "provider:tag:romance"]);
     assert.equal(index.diagnostics.postingCount, 1);
     assert.equal(index.diagnostics.multiSourceFeatureCount, 1);
@@ -113,11 +115,11 @@ describe("provider-neutral local anime index", () => {
     const posting = index.getFeaturePostings("romance")[0];
     assert.equal(posting.observationCount, 2);
     assert.equal(posting.value, 0.9);
-    assert.equal(posting.agreement, 1);
+    assert.equal(posting.disagreement, 0);
     assert.equal(index.diagnostics.deduplicatedObservationCount, 1);
   });
 
-  it("reduces feature evidence weight when independent sources disagree", () => {
+  it("exposes disagreement separately when independent sources disagree", () => {
     const conflicting: ItemProfile = {
       ...profiles[0],
       features: [
@@ -138,11 +140,9 @@ describe("provider-neutral local anime index", () => {
     const index = new LocalAnimeIndex([conflicting]);
     const posting = index.getFeaturePostings("romance")[0];
     assert.equal(posting.value, 0.5);
-    assert.equal(posting.agreement, 0.2);
-    const hit = index.searchByFeatureTargets([
-      { feature: "romance", direction: "prefer", importance: "strong" },
-    ], 10)[0];
-    assert.ok(hit.score < 0.1);
+    assert.ok(posting.disagreement > 0.39);
+    assert.equal(posting.confidence, 0.9);
+    assert.equal(index.diagnostics.multiSourceFeatureCount, 1);
   });
 
   it("uses BM25 lexical retrieval over local title and synopsis facts", () => {
