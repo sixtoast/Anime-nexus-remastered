@@ -31,4 +31,8 @@ Retrieval and matching previously had separate aggregation implementations. Shar
 
 ## Validation
 
-Pending CI. No live provider calls or catalogue refreshes were performed.
+- PR #37: https://github.com/sixtoast/Anime-nexus-remustered/pull/37
+- Dedicated domain/library workflow: **153 tests passed, 0 failed**, across 21 suites.
+- Quality workflow: local artwork analysis and layout-selector tests passed. Application type-check then failed only on the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- Vercel status reported its build-rate limit, so no deployment was performed. This backend change does not require a UI deployment.
+- No live provider calls or catalogue refreshes were performed. No UI files changed.
