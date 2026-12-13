@@ -14,9 +14,9 @@ export interface RecommendationBenchmarkQuery {
 export type BenchmarkPoolingSource = "preference-profile" | "explicit-feature-target" | "item-neighbour" | "lexical" | "relationship-graph" | "baseline-popular" | "catalogue-random" | "editorial-control";
 export interface RecommendationBenchmarkCandidatePool {
   readonly queryId: string; readonly candidateEntityIds: readonly CanonicalAnimeId[];
-  readonly poolingSources: readonly BenchmarkPoolingSource[]; readonly blindReview: true; readonly randomSeed?: string;
+  readonly blindReview: true;
 }
-export interface BenchmarkCandidateRating {
+export interface RecommendationBenchmarkPoolProvenance {\n  readonly queryId: string; readonly candidateEntityId: CanonicalAnimeId;\n  readonly sources: readonly BenchmarkPoolingSource[];\n}\n\nexport interface BenchmarkCandidateRating {
   readonly queryId: string; readonly candidateEntityId: CanonicalAnimeId; readonly reviewerId: string;
   readonly score: BenchmarkRelevanceScore; readonly constraintFit: BenchmarkConstraintFit;
   readonly reasonCodes: readonly BenchmarkRelevanceReasonCode[]; readonly reviewedAt: string; readonly rationale?: string;
@@ -91,7 +91,7 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
   for (const rating of annotations.ratings) {
     const pool = poolMap.get(rating.queryId);
     if (!pool || !pool.candidateEntityIds.includes(rating.candidateEntityId)) throw new TypeError("Rating references a candidate outside its query pool");
-    if (!rating.reviewerId.trim()) throw new TypeError("Reviewer IDs must be non-empty opaque codes");
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(rating.reviewerId)) throw new TypeError("Reviewer IDs must be opaque alphanumeric codes");
     if (![0,1,2,3].includes(rating.score)) throw new RangeError("Relevance score must be 0, 1, 2 or 3");
     if (!["pass","fail","unknown"].includes(rating.constraintFit)) throw new TypeError("Unknown hard-constraint fit value");
     assertReasons(rating.reasonCodes);
@@ -105,7 +105,7 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
   for (const decision of annotations.adjudications) {
     const key = pairKey(decision.queryId, decision.candidateEntityId), pool = poolMap.get(decision.queryId);
     if (!pool || !pool.candidateEntityIds.includes(decision.candidateEntityId) || adjudications.has(key)) throw new TypeError("Adjudication must uniquely reference a candidate in its query pool");
-    if (!decision.adjudicatorId.trim() || !validTimestamp(decision.adjudicatedAt)) throw new TypeError("Adjudication requires an opaque reviewer code and canonical timestamp");
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(decision.adjudicatorId) || !validTimestamp(decision.adjudicatedAt)) throw new TypeError("Adjudication requires an opaque reviewer code and canonical timestamp");\n    if ((ratingsByPair.get(key) ?? []).some(rating => rating.reviewerId === decision.adjudicatorId)) throw new TypeError("Adjudicator must be independent of the two initial reviewers");
     if (![0,1,2,3].includes(decision.score)) throw new RangeError("Adjudicated relevance score must be 0, 1, 2 or 3");
     if (!["pass","fail","unknown"].includes(decision.constraintFit)) throw new TypeError("Unknown adjudicated constraint-fit value");
     assertReasons(decision.reasonCodes);
