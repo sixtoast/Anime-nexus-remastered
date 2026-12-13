@@ -37,7 +37,6 @@ export interface RecommendationRetrievalEligibilityResult {
     readonly metadataHydration: ReturnType<typeof hydrateCandidateEligibilityMetadata>["diagnostics"];
   };
 }
-}
 
 /**
  * Shared backend stage: multi-channel retrieval followed by hard eligibility.
