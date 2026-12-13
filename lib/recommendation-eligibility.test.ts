@@ -11,9 +11,9 @@ const request=(hardConstraints:RecommendationRequest["hardConstraints"]):Recomme
 const emptyState:RecommendationEligibilityUserState={blockedIds:[],hiddenIds:[],alreadySeenIds:[],inProgressIds:[],deferred:[]};
 describe("recommendation eligibility filtering",()=>{
 it("applies format, episode, runtime, year, language, dub and content-tag hard constraints",()=>{
-const result=filterRecommendationCandidates({request:request({formats:["TV"],maxEpisodes:12,maxRuntimeMinutes:300,releaseYearFrom:2020,languages:["English"],dubRequired:true,excludedContentTags:["Horror"]}),candidates:[candidate(0),candidate(1,{episodes:24}),candidate(2,{audioLanguages:["Japanese"]}),candidate(3,{contentTags:["Horror"]})],userState:emptyState,now});
-assert.equal(result.eligible.length,1);assert.equal(result.excluded.length,3);assert.equal(result.needsEvidence.length,0);
-assert.ok(result.excluded.some(item=>item.reasons.includes("episode-limit-exceeded")));assert.ok(result.excluded.some(item=>item.reasons.includes("language-mismatch")));assert.ok(result.excluded.some(item=>item.reasons.includes("excluded-content-tag")));
+const result=filterRecommendationCandidates({request:request({formats:["TV"],maxEpisodes:12,maxRuntimeMinutes:300,releaseYearFrom:2020,languages:["English"],dubRequired:true,excludedContentTags:["Horror"]}),candidates:[candidate(0),candidate(1,{episodes:24}),candidate(2,{audioLanguages:["Japanese"]}),candidate(3,{contentTags:["Horror"]}),candidate(4,{format:"MOVIE"}),candidate(5,{releaseYear:2018}),candidate(6,{hasDub:false})],userState:emptyState,now});
+assert.equal(result.eligible.length,1);assert.equal(result.excluded.length,6);assert.equal(result.needsEvidence.length,0);
+assert.ok(result.excluded.some(item=>item.reasons.includes("episode-limit-exceeded")));assert.ok(result.excluded.some(item=>item.reasons.includes("language-mismatch")));assert.ok(result.excluded.some(item=>item.reasons.includes("excluded-content-tag")));assert.ok(result.excluded.some(item=>item.reasons.includes("format-mismatch")));assert.ok(result.excluded.some(item=>item.reasons.includes("release-year-outside-range")));assert.ok(result.excluded.some(item=>item.reasons.includes("dub-required-but-unavailable")));
 });
 it("keeps missing constrained facts in needs-evidence, not as positive or negative matches",()=>{
 const result=filterRecommendationCandidates({request:request({formats:["TV"],maxEpisodes:12}),candidates:[candidate(0,{format:null,episodes:null})],userState:emptyState,now});
