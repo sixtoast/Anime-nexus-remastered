@@ -1,6 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, sep } from "node:path";
 import type { CanonicalAnimeId } from "../lib/domain/anime-identity.ts";
 import type { BenchmarkPoolingSource, RecommendationBenchmarkQuery } from "../lib/recommendation-benchmark-annotations.ts";
 import { validateAniListBenchmarkSnapshot, type AniListBenchmarkSnapshot } from "../lib/anilist-benchmark-snapshot.ts";
@@ -65,7 +64,9 @@ async function main(): Promise<void> {
   });
   const outputRoot = resolve(projectRoot, "data/benchmarks/annotations", input.benchmarkId, input.query.queryId);
   const privateRoot = resolve(outputRoot, "private");
-  await mkdir(resolve(projectRoot, "data/benchmarks/annotations", input.benchmarkId), { recursive: true });\n  await mkdir(outputRoot);\n  await mkdir(privateRoot, { mode: 0o700 });
+  await mkdir(resolve(projectRoot, "data/benchmarks/annotations", input.benchmarkId), { recursive: true });
+  await mkdir(outputRoot, { mode: 0o700 });
+  await mkdir(privateRoot, { mode: 0o700 });
   const reviewerPath = resolve(outputRoot, "reviewer-pool.json");
   const templatePath = resolve(outputRoot, "annotation-template.json");
   const sidecarPath = resolve(privateRoot, "provenance-sidecar.json");
