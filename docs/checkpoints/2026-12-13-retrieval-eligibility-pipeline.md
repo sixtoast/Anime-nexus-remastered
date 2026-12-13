@@ -28,3 +28,10 @@ This is an explicit hydration port, not a fake default. The next integration ste
 ## Validation
 
 Pending CI. No network calls or UI changes.
+
+## Validation result
+
+- PR #31: https://github.com/sixtoast/Anime-nexus-remustered/pull/31
+- Dedicated domain/library workflow: **128 tests passed, 0 failed**, across seventeen suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check reports only the pre-existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx:83`; build was skipped.
+- No UI files changed.
