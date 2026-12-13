@@ -239,7 +239,8 @@ export function evaluateCandidateRecall(
     for (const channel of CHANNELS) {
       const sets = setsByChannel.get(channel)!;
       const diagnostic = judgement.retrieval.diagnostics.channels.find(item => item.channel === channel);
-      const returnedCount = judgement.retrieval.channelCandidates
+      const hasChannelSidecar = judgement.retrieval.channelCandidates?.some(item => item.channel === channel) ?? false;
+      const returnedCount = hasChannelSidecar
         ? sets.preQuota.size
         : diagnostic?.returnedCount ?? sets.preQuota.size;
       channelReturned.set(channel, (channelReturned.get(channel) ?? 0) + returnedCount);
