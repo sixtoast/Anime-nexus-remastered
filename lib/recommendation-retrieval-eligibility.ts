@@ -78,7 +78,6 @@ export function retrieveAndFilterRecommendationCandidates(input: {
     userState: input.userState,
     now: input.now,
   });
-  const decisions = new Map(eligibility.decisions.map(decision => [decision.canonicalId, decision]));
   const excludedCandidates = eligibility.excluded.map(decision => ({
     candidate: candidateById.get(decision.canonicalId)!,
     decision,
