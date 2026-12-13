@@ -4,9 +4,8 @@ import { validateAniListBenchmarkSnapshot, type AniListBenchmarkSnapshot, type A
 import type { EligibilityFactField, SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
 
 const FORMATS = new Set<string>(["TV","TV_SHORT","MOVIE","SPECIAL","OVA","ONA","MUSIC","MANGA"]);
-const FIELDS: readonly EligibilityFactField[]=["format","episodes","episodeDurationMinutes","totalRuntimeMinutes","releaseYear","contentTags"];
 function canonicalTimestamp(value:string):boolean{return Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;}
-function factProvenance(item:AniListBenchmarkItem,field:EligibilityFactField,sourceField:string,freshness:"current"|"stale"|"unknown"){
+function factProvenance(item:AniListBenchmarkItem,sourceField:string,freshness:"current"|"stale"|"unknown"){
 return{source:"anilist",sourceField,sourceRef:item.sourceUrl,observedAt:item.capturedAt,retrievedAt:item.capturedAt,freshness};
 }
 function mapItem(item:AniListBenchmarkItem,snapshot:AniListBenchmarkSnapshot,asOfTimestamp:string):SourceAttributedEligibilityRecord{
@@ -22,12 +21,12 @@ format,episodes,episodeDurationMinutes,totalRuntimeMinutes,releaseYear,
 audioLanguages:null,hasDub:null,contentTags,availability:null,
 };
 const provenance:Partial<Record<EligibilityFactField,ReturnType<typeof factProvenance>>>={};
-if(format!==null)provenance.format=factProvenance(item,"format","Media.format",freshness);
-if(episodes!==null)provenance.episodes=factProvenance(item,"episodes","Media.episodes",freshness);
-if(episodeDurationMinutes!==null)provenance.episodeDurationMinutes=factProvenance(item,"episodeDurationMinutes","Media.duration",freshness);
-if(totalRuntimeMinutes!==null)provenance.totalRuntimeMinutes=factProvenance(item,"totalRuntimeMinutes","Media.duration (MOVIE runtime)",freshness);
-if(releaseYear!==null)provenance.releaseYear=factProvenance(item,"releaseYear","Media.startDate.year",freshness);
-if(contentTags!==null)provenance.contentTags=factProvenance(item,"contentTags","Media.tags[].name",freshness);
+if(format!==null)provenance.format=factProvenance(item,"Media.format",freshness);
+if(episodes!==null)provenance.episodes=factProvenance(item,"Media.episodes",freshness);
+if(episodeDurationMinutes!==null)provenance.episodeDurationMinutes=factProvenance(item,"Media.duration",freshness);
+if(totalRuntimeMinutes!==null)provenance.totalRuntimeMinutes=factProvenance(item,"Media.duration (MOVIE runtime)",freshness);
+if(releaseYear!==null)provenance.releaseYear=factProvenance(item,"Media.startDate.year",freshness);
+if(contentTags!==null)provenance.contentTags=factProvenance(item,"Media.tags[].name",freshness);
 return{schemaVersion:1,canonicalId:item.benchmarkEntityId,catalogueSnapshotId:snapshot.snapshotId,capturedAt:item.capturedAt,facts,provenance};
 }
 /**
