@@ -55,7 +55,7 @@ Each rating includes one or more reason codes. Optional rationale is concise, ev
 
 ## Compilation and release gate
 
-The compiler refuses incomplete pools, missing second reviews and unresolved disagreements. It emits positive benchmark-local IDs per query, reviewed counts, unresolved-constraint counts, ineligible counts and non-relevant counts.
+The annotation file contains only query, candidate IDs and blinded human ratings. Pooling-source provenance is held in a separate restricted sidecar. The compiler refuses incomplete pools, missing second reviews and unresolved disagreements. It emits positive benchmark-local IDs per query, reviewed counts, unresolved-constraint counts, ineligible counts and non-relevant counts.
 
 A benchmark release should also publish judgement coverage and query-slice counts. Do not compare retrieval systems unless every system uses the same frozen pool and final labels.
 
