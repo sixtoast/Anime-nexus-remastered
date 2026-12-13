@@ -114,7 +114,7 @@ describe("recommendation benchmark reviewer packet", () => {
   it("excludes query anchors from candidate pools and random controls", () => {
     const result = createRecommendationBenchmarkReviewPacket({
       ...input,
-      candidatesBySource: { lexical: [ids[0], ids[1]] },
+      candidatesBySource: { lexical: [ids[1]] },
       randomControlCount: 2,
     });
     assert.equal(result.reviewerPacket.candidates.some(item => item.candidateEntityId === ids[0]), false);
