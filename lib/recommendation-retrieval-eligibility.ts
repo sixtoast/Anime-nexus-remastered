@@ -9,11 +9,11 @@ import {
 } from "./recommendation-retrieval.ts";
 import {
   filterRecommendationCandidates,
-  type CandidateEligibilityFacts,
   type CandidateEligibilityDecision,
   type RecommendationEligibilityUserState,
 } from "./recommendation-eligibility.ts";
 import type { LocalAnimeIndex } from "./local-anime-index.ts";
+import { hydrateCandidateEligibilityMetadata, type SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
 
 export interface CandidateEligibilityDisposition {
   readonly candidate: RetrievedRecommendationCandidate;
@@ -36,9 +36,6 @@ export interface RecommendationRetrievalEligibilityResult {
     readonly unknownEvidenceReasonCounts: Readonly<Record<string, number>>;
   };
 }
-const EMPTY_FACTS: CandidateEligibilityFacts = {
-  format: null, episodes: null, episodeDurationMinutes: null, totalRuntimeMinutes: null,
-  releaseYear: null, audioLanguages: null, hasDub: null, contentTags: null, availability: null,
 };
 
 /**
@@ -56,7 +53,8 @@ export function retrieveAndFilterRecommendationCandidates(input: {
   readonly aggregates?: AggregatedPreferenceProfile;
   readonly lexicalTerms?: readonly string[];
   readonly retrievalPolicy?: CandidateRetrievalPolicy;
-  readonly eligibilityFactsById: ReadonlyMap<CanonicalAnimeId, CandidateEligibilityFacts>;
+  readonly eligibilityMetadataById: ReadonlyMap<CanonicalAnimeId, SourceAttributedEligibilityRecord>;
+  readonly catalogueSnapshotId: string;
   readonly userState: RecommendationEligibilityUserState;
   readonly now: string;
 }): RecommendationRetrievalEligibilityResult {
@@ -69,11 +67,17 @@ export function retrieveAndFilterRecommendationCandidates(input: {
     policy: input.retrievalPolicy,
   });
   const candidateById = new Map(retrieval.candidates.map(candidate => [candidate.canonicalId, candidate]));
+  const hydration = hydrateCandidateEligibilityMetadata({
+    candidateIds: retrieval.candidates.map(candidate => candidate.canonicalId),
+    recordsById: input.eligibilityMetadataById,
+    catalogueSnapshotId: input.catalogueSnapshotId,
+    now: input.now,
+  });
   const eligibility = filterRecommendationCandidates({
     request: input.request,
     candidates: retrieval.candidates.map(candidate => ({
       canonicalId: candidate.canonicalId,
-      facts: input.eligibilityFactsById.get(candidate.canonicalId) ?? EMPTY_FACTS,
+      facts: hydration.factsById.get(candidate.canonicalId)!,
     })),
     userState: input.userState,
     now: input.now,
@@ -107,6 +111,7 @@ export function retrieveAndFilterRecommendationCandidates(input: {
       needsEvidenceCandidateCount: needsEvidenceCandidates.length,
       exclusionReasonCounts: Object.fromEntries(Object.entries(exclusionReasonCounts).sort(([a],[b])=>a.localeCompare(b))),
       unknownEvidenceReasonCounts: Object.fromEntries(Object.entries(unknownEvidenceReasonCounts).sort(([a],[b])=>a.localeCompare(b))),
+      metadataHydration: hydration.diagnostics,
     },
   };
 }
