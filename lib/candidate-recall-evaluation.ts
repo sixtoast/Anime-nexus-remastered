@@ -132,7 +132,6 @@ export function evaluateCandidateRecall(
   const retrievedUnion = new Set<string>();
   const taskGroups = new Map<string, CandidateRecallJudgement[]>();
   const sliceGroups = new Map<string, CandidateRecallJudgement[]>();
-  const channelCandidates = new Map<CandidateRetrievalChannel, Set<string>>();
   const channelReturned = new Map<CandidateRetrievalChannel, number>();
   const channelQuotaDropped = new Map<CandidateRetrievalChannel, number>();
   const channelGlobalDropped = new Map<CandidateRetrievalChannel, number>();
@@ -140,7 +139,6 @@ export function evaluateCandidateRecall(
   let allRelevantCount = 0;
 
   for (const channel of CHANNELS) {
-    channelCandidates.set(channel, new Set());
     channelReturned.set(channel, 0);
     channelQuotaDropped.set(channel, 0);
     channelGlobalDropped.set(channel, 0);
@@ -163,7 +161,6 @@ export function evaluateCandidateRecall(
     for (const candidate of judgement.retrieval.candidates) {
       retrievedUnion.add(candidate.canonicalId);
       for (const contribution of candidate.contributions) {
-        channelCandidates.get(contribution.channel)?.add(candidate.canonicalId);
       }
       if (candidate.channelCount === 1 && relevant.has(candidate.canonicalId)) {
         const onlyChannel = candidate.contributions[0]?.channel;
@@ -214,10 +211,18 @@ export function evaluateCandidateRecall(
     for (let j = i + 1; j < CHANNELS.length; j += 1) {
       const left = CHANNELS[i];
       const right = CHANNELS[j];
-      const a = channelCandidates.get(left)!;
-      const b = channelCandidates.get(right)!;
-      const intersection = [...a].filter((id) => b.has(id)).length;
-      const union = new Set([...a, ...b]).size;
+      let intersection = 0;
+      let union = 0;
+      for (const judgement of input.judgements) {
+        const a = new Set(judgement.retrieval.candidates
+          .filter((candidate) => candidate.contributions.some((item) => item.channel === left))
+          .map((candidate) => candidate.canonicalId));
+        const b = new Set(judgement.retrieval.candidates
+          .filter((candidate) => candidate.contributions.some((item) => item.channel === right))
+          .map((candidate) => candidate.canonicalId));
+        intersection += [...a].filter((id) => b.has(id)).length;
+        union += new Set([...a, ...b]).size;
+      }
       channelPairwiseJaccard.push({ left, right, jaccard: ratio(intersection, union) });
     }
   }
