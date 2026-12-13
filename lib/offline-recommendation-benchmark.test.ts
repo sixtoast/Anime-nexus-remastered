@@ -43,11 +43,11 @@ function fixture() {
     requestId:"offline-benchmark-romance-action-v1",
     requestedAt:capturedAt,
   };
-  return {snapshot,query,request,anchor};
+  return {snapshot,query,request,anchor,idFor};
 }
 describe("offline recommendation benchmark runner",()=>{
   it("builds a local index, runs retrieval and prepares blind review packets deterministically",()=>{
-    const {snapshot,query,request,anchor}=fixture();
+    const {snapshot,query,request,anchor,idFor}=fixture();
     const input={
       benchmarkId:"offline-retrieval-v1",
       createdAt:"2026-12-13T12:30:00.000Z",
