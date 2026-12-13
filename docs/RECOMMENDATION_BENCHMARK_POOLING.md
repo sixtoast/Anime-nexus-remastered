@@ -77,3 +77,5 @@ Use `createRecommendationBenchmarkReviewPacketFromRetrieval` to pool the full ob
 
 
 Reviewer packets intentionally omit catalogue source URLs as well as popularity fields. A direct link to a catalogue page could expose popularity or ratings and compromise blinding; reviewers receive only non-ranking metadata needed to identify and assess each title.
+
+Query anchors are never candidate-pool entries and are excluded from random controls. Reviewer packets also omit catalogue source URLs because opening a catalogue page could reveal popularity or rating signals. Anchor exclusions remain visible only in the private retrieval audit.
