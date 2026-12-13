@@ -17,10 +17,11 @@ The candidate-recall evaluator needs a frozen catalogue and stable item identifi
 
 ## Sampling design
 
-The exporter takes bounded, sequential pages from three separate AniList slices:
+The exporter takes bounded, sequential pages from three separate AniList slices, with an optional exact-ID inclusion slice:
 - `POPULARITY_DESC`: broad popular-title coverage;
 - `SCORE_DESC`: highly rated coverage;
 - `ID_DESC`: newer/high-ID catalogue coverage.
+- `required-ids` (optional): exact AniList IDs supplied with `--include-ids`; these are fetched explicitly and deduplicated into the same snapshot.
 
 Items appearing in multiple slices are deduplicated by AniList ID. Slice-level item counts are retained for audit. This is a deliberately biased catalogue sample, not a complete AniList catalogue and not a random population sample. It does not support whole-catalogue recall or long-tail coverage claims.
 
@@ -42,7 +43,7 @@ This creates a reproducible catalogue input, not a relevance-labelled benchmark.
 ## Run
 
 ```bash
-npm run benchmark:catalogue:anilist -- --pages-per-slice=10
+npm run benchmark:catalogue:anilist -- --pages-per-slice=10 --include-ids=171018,20464,108465,21202,21355,108632,119661
 ```
 
 This command makes live requests to AniList. It is not run in CI. Unit tests use deterministic fixtures and make no network calls.
@@ -67,3 +68,9 @@ Pending CI. No live catalogue export was run as part of this change.
 - The new snapshot module and exporter introduced no additional reported TypeScript errors.
 - No live AniList export was run. The exporter remains opt-in.
 - No UI files changed.
+
+## Anchor-coverage hardening — 2026-12-13
+
+The exporter now accepts an optional `--include-ids` comma-separated list (up to 50 positive AniList IDs). It fetches these IDs in one paced GraphQL request using `id_in`, verifies that every requested ID was returned, and adds them as a separately audited `required-ids` slice. Snapshot construction deduplicates them against the three catalogue slices. This prevents authored query anchors and synthetic preference items from silently disappearing merely because the bounded popularity/score/ID sample did not include them.
+
+The exact-ID slice remains opt-in and does not change the default export. It does not make the surrounding catalogue sample representative or improve recall coverage beyond the explicitly included records.
