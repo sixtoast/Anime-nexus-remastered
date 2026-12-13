@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
 import { compileRecommendationBenchmarkRelevance, validateRecommendationBenchmarkAnnotations, type RecommendationBenchmarkAnnotationSet, type BenchmarkCandidateRating } from "./recommendation-benchmark-annotations.ts";
-function media(id:number):AniListBenchmarkMedia{return{id,idMal:null,title:{userPreferred:`Title ${id}`},format:"TV",status:"FINISHED",season:null,seasonYear:null,episodes:12,duration:24,genres:["Action"],averageScore:80,popularity:100,favourites:10,isAdult:false,tags:[],relations:{edges:[]},siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1};}
+function media(id:number):AniListBenchmarkMedia{return{id,idMal:null,title:{userPreferred:`Title ${id}`},format:"TV",status:"FINISHED",season:null,seasonYear:null,startDate:null,episodes:12,duration:24,genres:["Action"],averageScore:80,popularity:100,favourites:10,isAdult:false,tags:[],relations:{edges:[]},siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1};}
 const snapshot=createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(1),media(2),media(3),media(4)]}]});
 const [a,b,c,d]=snapshot.items.map(item=>item.benchmarkEntityId);
 const ratings:BenchmarkCandidateRating[]=[
