@@ -44,3 +44,10 @@ Before using the evaluator to tune quotas, create a versioned benchmark with doc
 ## Validation
 
 Run the dedicated library test workflow. The known application typecheck issue in the untouched anime detail UI remains outside this change.
+
+## Validation result
+
+- PR #27: https://github.com/sixtoast/Anime-nexus-remustered/pull/27
+- Dedicated library workflow: **104 tests passed, 0 failed**, across thirteen suites.
+- Quality workflow: artwork analysis and layout-selector tests passed. Type-check now reports only the existing `ArtworkResolution` mismatch in untouched `app/anime/[id]/page.tsx`; the additional backend retrieval type errors were corrected in this branch. Build was skipped after type-check failed.
+- No UI files changed.
