@@ -210,6 +210,22 @@ All outputs must be schema-validated, provenance-tagged, confidence-scored and c
 
 No new engine becomes the default because it has more features or performs well on a tiny synthetic benchmark.
 
+### Consented behavioural outcome evaluation
+
+The event ledger has a separate descriptive evaluator. It consumes only the consent-aware impression-attribution projection and reports exposure/interaction denominators, open/save/start/completion/drop rates, explicit like/dislike/mixed feedback, explicit-rating counts, median time-to-first-interaction and reason-code counts. Reports can be segmented by task, engine version, displayed position and retrieval source.
+
+This is an observational report, not the human relevance benchmark. It does not create relevance labels, infer satisfaction from completion, convert silence or drop into dislike, average ratings from unlike scales, estimate causal effects, or calibrate ranking weights. The current ledger has no cross-user cohort identity, so results describe the consenting local ledger only and cannot establish population-level effects or statistical significance. Group rates and reason details are withheld below a configurable exposure floor (default 20); this is a reporting guard, not a claim of statistical power. Retrieval-source groups overlap when an impression has multiple contributing channels and must not be summed.
+
+To evaluate a local ledger export, place the JSON export produced by the feedback service in the git-ignored `data/recommendation-outcomes/` directory and run:
+
+```bash
+npm run benchmark:outcomes:evaluate -- --input data/recommendation-outcomes/<export>.json
+```
+
+Optionally set `--minimum-exposures 30`. The command validates the export, rebuilds consent-aware attribution, and writes `data/recommendation-outcomes/outcome-report.json` with restrictive local permissions. It refuses inputs outside the ignored directory and never overwrites an existing report. Keep exports and reports local; do not commit them or add them to reviewer packets.
+
+The human-labelled frozen-catalogue benchmark remains the authority for relevance, retrieval and ranking metrics. Behavioural reports are a complementary operational signal and must not be pooled into blinded human labels.
+
 ### Baselines
 - popularity / community-score baseline;
 - genre/tag weighted baseline;
@@ -232,6 +248,7 @@ No new engine becomes the default because it has more features or performs well 
 - list quality: graded intra-list diversity, novelty, serendipity and franchise redundancy;
 - calibration: Brier score / reliability curves for actual probability outputs;
 - outcomes: start, sustained progress, completion and explicit satisfaction separately;
+- descriptive consented-outcome reports: interaction/open/save/start/completion/drop rates, explicit preference coverage, time-to-first-interaction and reason-code breakdowns, segmented by task, engine version, displayed position and retrieval source when sample floors are met.
 - bias: popularity distribution, exposure concentration and long-tail exposure;
 - operations: latency, provider degradation and reproducibility.
 
