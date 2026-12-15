@@ -79,7 +79,7 @@ describe("canonical user preference profile builder", () => {
       asOf, evidence, itemProfiles: [],
     });
     assert.equal(result.preferences.generatedAt, result.aggregates.generatedAt);
-    assert.equal(result.aggregates.stable.features[0]?.balance, -0.05263157894736836);
+    assert.ok(Math.abs((result.aggregates.stable.features[0]?.balance ?? 0) + 1 / 19) < 1e-12);
     assert.equal(result.preferences.dimensionCoverage[0]?.feature, "romance");
     assert.equal(result.preferences.dimensionCoverage[0]?.evidenceCount, 2);
     assert.deepEqual(
