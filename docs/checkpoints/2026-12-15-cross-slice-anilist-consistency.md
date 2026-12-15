@@ -1,8 +1,10 @@
 # Cross-slice AniList consistency checkpoint
 
 **Date:** 2026-12-15  
-**Branch:** `backend/snapshot-duplicate-consistency`  
-**Base:** latest `main` after PR #78  
+**Branch:** `backend/snapshot-duplicate-consistency` (merged; reset to `main`)  
+**Base:** `main` after PR #78  
+**Merge commit:** `fac8fc81411e77be0128b933f0fb270ca4871042`  
+**PR:** #79 — Reject conflicting AniList records across benchmark slices  
 **Scope:** Benchmark snapshot construction only. No UI changes.
 
 ## Audit finding
@@ -17,11 +19,14 @@ The exporter intentionally gathers overlapping catalogue slices (popularity, sco
 - Preserve normal deduplication when repeated records agree.
 - Add a regression test for a conflicting averageScore across two slices.
 
-## Validation
+## Validation and merge
 
-- Implementation and regression test committed to the feature branch.
-- GitHub Actions validation pending.
-- Existing application typecheck issue at `app/anime/[id]/page.tsx:83` remains out of scope.
+- GitHub Actions library tests: **288 passed, 40 suites, 0 failures**.
+- Regression coverage confirms identical duplicates are deduplicated and conflicting provider facts for the same ID are rejected.
+- Artwork analysis and artwork layout-selector checks passed.
+- Application typecheck remains blocked by the pre-existing unrelated error at `app/anime/[id]/page.tsx:83` (ArtworkResolution union mismatch). The build was skipped after typecheck failed. This issue was not changed.
+- PR #79 merged by squash as `fac8fc81411e77be0128b933f0fb270ca4871042`.
+- Feature branch reset to the merge commit; comparison against `main` verified **0 ahead / 0 behind**.
 - No production catalogue, ranking weights, UI or paid services changed.
 
 ## Evidence and rationale
@@ -30,4 +35,4 @@ AniList's official pagination guidance says to rely on `hasNextPage` for paginat
 
 ## Next step
 
-Run the library tests and quality checks. Merge only after the new test passes, then reset the branch to `main` and verify zero ahead/behind. Continue with catalogue-export completeness and human benchmark readiness.
+Continue the backend audit with catalogue-export completeness and frozen-snapshot provenance. Then unblock the real benchmark run, prepare blinded independent human annotations, and evaluate retrieval/ranking metrics before changing ranking weights.
