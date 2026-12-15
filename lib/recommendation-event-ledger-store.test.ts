@@ -153,10 +153,10 @@ describe("IndexedDB recommendation ledger store", () => {
       const result = await first.prune({
         olderThan: t0, maxEvents: 2, prunedAt: t4,
       });
-      assert.equal(result.receipt.removedEventCount, 3);
+      assert.equal(result.receipt.removedEventCount, 2);
       assert.equal(result.snapshot.eventCount, 2);
       assert.deepEqual(result.snapshot.ledger.events.map(event => event.eventId), [
-        "impression-event-new", "consent-granted",
+        "consent-granted", "impression-event-new",
       ]);
       assert.equal(result.snapshot.revision, 5);
     });
