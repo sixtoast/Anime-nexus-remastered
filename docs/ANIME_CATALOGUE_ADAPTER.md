@@ -70,3 +70,21 @@ Official provider references:
 - https://docs.anilist.co/reference/object/page
 - https://docs.anilist.co/guide/graphql/pagination
 - https://docs.anilist.co/guide/rate-limiting
+
+
+## Production recommendation eligibility context
+
+Production ItemProfiles retain one structured `contentTag` fact per AniList tag that passes the explicit non-adult, non-spoiler and known-rank checks. The existing joined `tags` fact remains for lexical retrieval; eligibility does not parse that display/search string back into tag names.
+
+- `buildProductionEligibilityMetadata` maps source-attributed facts from a validated `ProductionCatalogueSnapshot`, keyed only by verified Nexus canonical IDs.
+- `createProductionRecommendationCatalogueContext` builds the local index, canonical ItemProfile map, eligibility metadata map and generation ID from the same immutable snapshot.
+- Provenance and freshness are validated during context assembly and again at recommendation-time hydration.
+- AniList format, episode count, per-episode duration and release year are mapped only when valid source facts exist.
+- Safe structured AniList tags can support explicit content-tag exclusions.
+- Audio languages, dub status, streaming availability and total film runtime remain unknown unless a future provider supplies explicit evidence.
+
+AniList describes `Media.duration` as the general length of each anime episode in minutes, not a guaranteed total film runtime. The eligibility stage therefore does not multiply movie episode duration into a claimed total runtime. A movie with only this AniList field remains in `needs-evidence` when a maximum-runtime hard constraint is requested. See the [AniList Media reference](https://docs.anilist.co/reference/object/media).
+
+## Consistent preference projections
+
+`RecommendationFeedbackService.buildPreferenceContext` returns the user profile and stable/recent/session aggregates from one consented ledger revision. It rechecks the ledger revision before returning, retries bounded concurrent updates, and returns `null` if consent is inactive/withdrawn or the ledger keeps changing. The profile and aggregate share one evidence projection and one as-of timestamp.
