@@ -16,6 +16,16 @@ function requireField(record: UnknownRecord, key: string, path: string): unknown
   return record[key];
 }
 
+function requireString(value: unknown, path: string): asserts value is string {
+  if (typeof value !== "string") throw new TypeError(`AniList response has an invalid ${path}; expected string`);
+}
+
+function requireInt(value: unknown, path: string, minimum = 0): asserts value is number {
+  if (!Number.isSafeInteger(value) || Number(value) < minimum) {
+    throw new TypeError(`AniList response has an invalid ${path}; expected integer`);
+  }
+}
+
 function requireNullableString(value: unknown, path: string): void {
   if (value !== null && typeof value !== "string") throw new TypeError(`AniList response has an invalid ${path}; expected string or null`);
 }
@@ -50,8 +60,8 @@ function validateTags(value: unknown, path: string): void {
   value.forEach((tag, index) => {
     const tagPath = `${path}[${index}]`;
     if (!isRecord(tag)) throw new TypeError(`AniList response has an invalid ${tagPath}; expected object`);
-    requireNullableInt(requireField(tag, "id", tagPath), `${tagPath}.id`, 1);
-    requireNullableString(requireField(tag, "name", tagPath), `${tagPath}.name`);
+    requireInt(requireField(tag, "id", tagPath), `${tagPath}.id`, 1);
+    requireString(requireField(tag, "name", tagPath), `${tagPath}.name`);
     requireNullableString(requireField(tag, "category", tagPath), `${tagPath}.category`);
     requireNullableInt(requireField(tag, "rank", tagPath), `${tagPath}.rank`);
     requireNullableBoolean(requireField(tag, "isGeneralSpoiler", tagPath), `${tagPath}.isGeneralSpoiler`);
@@ -68,17 +78,17 @@ function validateRelations(value: unknown, path: string): void {
   edges.forEach((edge, index) => {
     const edgePath = `${path}.edges[${index}]`;
     if (!isRecord(edge)) throw new TypeError(`AniList response has an invalid ${edgePath}; expected object`);
-    requireNullableString(requireField(edge, "relationType", edgePath), `${edgePath}.relationType`);
+    requireString(requireField(edge, "relationType", edgePath), `${edgePath}.relationType`);
     const node = requireField(edge, "node", edgePath);
     if (!isRecord(node)) throw new TypeError(`AniList response has an invalid ${edgePath}.node; expected object`);
-    requireNullableInt(requireField(node, "id", `${edgePath}.node`), `${edgePath}.node.id`, 1);
+    requireInt(requireField(node, "id", `${edgePath}.node`), `${edgePath}.node.id`, 1);
   });
 }
 
 function validateMedia(value: unknown, index: number): asserts value is AniListBenchmarkMedia {
   const path = `data.Page.media[${index}]`;
   if (!isRecord(value)) throw new TypeError(`AniList response has an invalid ${path}; expected object`);
-  requireNullableInt(requireField(value, "id", path), `${path}.id`, 1);
+  requireInt(requireField(value, "id", path), `${path}.id`, 1);
   requireNullableInt(requireField(value, "idMal", path), `${path}.idMal`, 1);
   validateTitle(requireField(value, "title", path), `${path}.title`);
   for (const key of ["format", "status", "season"]) {
