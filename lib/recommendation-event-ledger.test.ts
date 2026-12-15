@@ -130,6 +130,41 @@ describe("recommendation event ledger", () => {
     assert.equal(evidence[3].direction, "positive");
   });
 
+  it("rejects duplicate positions and mixed request metadata within one recommendation set", () => {
+    const first = appendRecommendationLedgerEvent(consentedLedger(), impression());
+    assert.throws(() => appendRecommendationLedgerEvent(first, impression({
+      eventId: "event-impression-2", impressionId: "impression-2",
+      rank: 3, position: 0,
+    })), /positions and pre-optimisation ranks must be unique/);
+    assert.throws(() => appendRecommendationLedgerEvent(first, impression({
+      eventId: "event-impression-3", impressionId: "impression-3",
+      rank: 3, position: 1, requestId: "different-request",
+    })), /cannot mix requests/);
+  });
+
+  it("does not project learning evidence after consent is withdrawn", () => {
+    const ledger = appendRecommendationLedgerEvent(consentedLedger(), impression());
+    const withdrawn = appendRecommendationLedgerEvent(
+      ledger, consent("withdrawn", "withdrawn-after-impression", t2),
+    );
+    assert.deepEqual(projectRecommendationLedgerToPreferenceEvidence(withdrawn), []);
+  });
+
+  it("retracting an impression also removes its linked interactions from projections", () => {
+    const withImpression = appendRecommendationLedgerEvent(consentedLedger(), impression());
+    const withLike = appendRecommendationLedgerEvent(withImpression, interaction());
+    const corrected = appendRecommendationLedgerEvent(withLike, {
+      schemaVersion: 1, kind: "retraction", eventId: "retract-impression-1",
+      targetEventId: "event-impression-1", reason: "user-correction",
+      occurredAt: t2, recordedAt: t2,
+    });
+    assert.equal(getEffectiveRecommendationEvents(corrected).length, 1);
+    assert.equal(projectRecommendationLedgerToPreferenceEvidence(corrected).length, 0);
+    assert.throws(() => appendRecommendationLedgerEvent(corrected, interaction({
+      eventId: "late-linked-like",
+    })), /retracted impression/);
+  });
+
   it("supports reason-coded feedback and declared rating scales", () => {
     const base = appendRecommendationLedgerEvent(consentedLedger(), impression());
     const reasoned = appendRecommendationLedgerEvent(base, interaction({
