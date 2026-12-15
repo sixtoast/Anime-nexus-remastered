@@ -76,8 +76,9 @@ export async function runConsentedProductionRecommendation(input: {
   }
   for (const [canonicalId, profile] of input.catalogue.itemProfilesById) {
     const eligibility = input.catalogue.eligibilityMetadataById.get(canonicalId);
-    if (profile.canonicalId !== canonicalId || !eligibility ||
-        eligibility.canonicalId !== canonicalId ||
+    if (profile.canonicalId !== canonicalId ||
+        input.catalogue.index.getProfile(canonicalId) !== profile ||
+        !eligibility || eligibility.canonicalId !== canonicalId ||
         eligibility.catalogueSnapshotId !== input.catalogue.generationId) {
       throw new TypeError("Recommendation runtime profile and eligibility maps do not share one generation");
     }
@@ -106,7 +107,9 @@ export async function runConsentedProductionRecommendation(input: {
       ledgerRevision: latest.revision,
     };
   }
-  if (preferenceSnapshot.asOf !== input.now ||
+  if (!Number.isSafeInteger(preferenceSnapshot.snapshotRevision) ||
+      preferenceSnapshot.snapshotRevision < 0 ||
+      preferenceSnapshot.asOf !== input.now ||
       preferenceSnapshot.preferences.generatedAt !== input.now ||
       preferenceSnapshot.aggregates.generatedAt !== input.now) {
     throw new TypeError("Preference profile, aggregates and request must share one as-of timestamp");
