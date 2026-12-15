@@ -29,7 +29,7 @@ export interface AniListBenchmarkMedia {
   readonly format: string | null; readonly status: string | null; readonly season: string | null; readonly seasonYear: number | null; readonly startDate: { readonly year: number | null } | null;
   readonly episodes: number | null; readonly duration: number | null; readonly genres: readonly string[] | null;
   readonly averageScore: number | null; readonly popularity: number | null; readonly favourites: number | null; readonly isAdult: boolean | null;
-  readonly tags: readonly { readonly id: number; readonly name: string; readonly category: string; readonly rank: number; readonly isGeneralSpoiler: boolean; readonly isMediaSpoiler: boolean; readonly isAdult: boolean }[] | null;
+  readonly tags: readonly { readonly id: number; readonly name: string; readonly category: string | null; readonly rank: number | null; readonly isGeneralSpoiler: boolean | null; readonly isMediaSpoiler: boolean | null; readonly isAdult: boolean | null }[] | null;
   readonly relations: { readonly edges: readonly { readonly relationType: string; readonly node: { readonly id: number } }[] } | null;
   readonly siteUrl: string | null; readonly updatedAt: number | null;
 }
