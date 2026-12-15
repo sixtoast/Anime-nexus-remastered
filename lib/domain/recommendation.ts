@@ -511,7 +511,7 @@ export function validateUserPreferenceProfile(profile: UserPreferenceProfile): U
     if (cluster.supportingEventIds !== undefined &&
         (!Array.isArray(cluster.supportingEventIds) ||
           cluster.supportingEventIds.length !== cluster.supportingItemCount ||
-          cluster.supportingEventIds.some(id => typeof id !== "string" || !id.trim()) ||
+          cluster.supportingEventIds.some((id: string) => typeof id !== "string" || !id.trim()) ||
           new Set(cluster.supportingEventIds).size !== cluster.supportingEventIds.length)) {
       throw new TypeError("Preference cluster supportingEventIds must uniquely identify every supporting item");
     }
