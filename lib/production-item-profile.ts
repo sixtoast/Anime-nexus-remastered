@@ -101,7 +101,7 @@ function buildFacts(record: AnimeDetailRecord): ObservedCatalogueFact[] {
   addFact(facts, record, "status", record.status.value, "Media.status");
   addFact(facts, record, "genres", record.genres.value?.filter(Boolean).join(" ") ?? null, "Media.genres");
   const safeTags = (record.tags.value ?? []).filter(tag =>
-    tag.isAdult === false && tag.isGeneralSpoiler === false &&
+    tag.name.trim().length > 0 && tag.isAdult === false && tag.isGeneralSpoiler === false &&
     tag.isMediaSpoiler === false && typeof tag.rank === "number" &&
     Number.isFinite(tag.rank) && tag.rank >= 18,
   );
