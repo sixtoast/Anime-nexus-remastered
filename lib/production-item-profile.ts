@@ -64,7 +64,7 @@ const RELATION_TYPES: Readonly<Record<string, AnimeRelationshipType>> = {
 };
 
 function normalise(value: string): string {
-  return value.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/[\\s_-]+/g, " ");
+  return value.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/[\s_-]+/g, " ");
 }
 
 function addFact(
