@@ -10,6 +10,7 @@ import type {
   RecommendationConsentEvent,
   RecommendationImpressionEvent,
   RecommendationInteractionEvent,
+  RecommendationEventRetraction,
 } from "./recommendation-event-ledger.ts";
 
 const itemId = createCanonicalAnimeId("01JLEDGERSTORE01");
@@ -55,6 +56,13 @@ function interaction(
     schemaVersion: 1, kind: "interaction", eventId,
     action: "like", itemId, impressionId,
     occurredAt, recordedAt: occurredAt,
+  };
+}
+
+function retraction(eventId: string, targetEventId: string, occurredAt: string): RecommendationEventRetraction {
+  return {
+    schemaVersion: 1, kind: "retraction", eventId, targetEventId,
+    reason: "user-correction", occurredAt, recordedAt: occurredAt,
   };
 }
 
@@ -149,21 +157,22 @@ describe("IndexedDB recommendation ledger store", () => {
       await first.append(consent());
       await first.append(impression("impression-event-old", "impression-old", "set-old", 0, 1, t1));
       await first.append(interaction("interaction-old", "impression-old", t2));
+      await first.append(retraction("retract-interaction-old", "interaction-old", "2026-12-15T10:02:30.000Z"));
       await first.append(impression("impression-event-new", "impression-new", "set-new", 0, 1, t3));
       const beforePrune = await first.read();
       assert.equal(await first.writeDerivedProfile("profile:retention", { cached: true }, beforePrune.revision), true);
 
       const result = await first.prune({
-        olderThan: t0, maxEvents: 2, prunedAt: t4,
+        olderThan: t0, maxEvents: 3, prunedAt: t4,
       });
-      assert.equal(result.receipt.removedEventCount, 2);
+      assert.equal(result.receipt.removedEventCount, 3);
       assert.equal(result.receipt.removedDerivedProfileCount, 1);
       assert.equal(result.snapshot.eventCount, 2);
       assert.equal(await first.readDerivedProfile("profile:retention"), null);
       assert.deepEqual(result.snapshot.ledger.events.map(event => event.eventId), [
         "consent-granted", "impression-event-new",
       ]);
-      assert.equal(result.snapshot.revision, 5);
+      assert.equal(result.snapshot.revision, 6);
     });
   });
 
