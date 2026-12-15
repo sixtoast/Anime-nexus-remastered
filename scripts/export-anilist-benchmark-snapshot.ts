@@ -129,7 +129,7 @@ async function main(): Promise<void> {
     if (lastRequestAt && elapsed < REQUEST_DELAY_MS) await sleep(REQUEST_DELAY_MS - elapsed);
     const result = await fetchPage(1, "ID_DESC", includeIds);
     lastRequestAt = Date.now();
-    assertExactAniListIdSet(result.media, includeIds, result.pageInfo.hasNextPage);
+    assertExactAniListIdSet(result.media, includeIds);
     collected.push({
       id: "required-ids",
       sort: "ID_DESC",
@@ -153,7 +153,7 @@ async function main(): Promise<void> {
     if (lastRequestAt && elapsed < REQUEST_DELAY_MS) await sleep(REQUEST_DELAY_MS - elapsed);
     const result = await fetchPage(1, "ID_DESC", ids);
     lastRequestAt = Date.now();
-    assertExactAniListIdSet(result.media, ids, result.pageInfo.hasNextPage);
+    assertExactAniListIdSet(result.media, ids);
     canonicalRecords.push(...result.media);
     process.stdout.write(`[canonical-records] batch ${Math.floor(offset / PER_PAGE) + 1}/${batchCount}: ${result.media.length} records\n`);
   }
