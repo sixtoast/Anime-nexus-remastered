@@ -13,7 +13,10 @@ ALTER TABLE recommendation_catalogue_generations
 ALTER TABLE recommendation_catalogue_generations
   ADD CONSTRAINT recommendation_catalogue_generation_eligibility_metadata_matches
   CHECK (
-    payload ? 'eligibilityMetadata'
-    AND jsonb_typeof(payload->'eligibilityMetadata') = 'array'
-    AND jsonb_array_length(payload->'eligibilityMetadata') = profile_count
+    CASE
+      WHEN payload ? 'eligibilityMetadata'
+       AND jsonb_typeof(payload->'eligibilityMetadata') = 'array'
+      THEN jsonb_array_length(payload->'eligibilityMetadata') = profile_count
+      ELSE false
+    END
   );
