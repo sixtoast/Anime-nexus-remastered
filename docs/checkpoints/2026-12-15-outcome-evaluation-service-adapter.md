@@ -24,4 +24,4 @@
 
 ## Validation
 
-Pending CI after commit.
+Library CI passed: 283 tests across 40 suites, 0 failures. The quality workflow's artwork-analysis and layout-selector checks passed. Application typecheck then failed only on the existing, untouched UI mismatch at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` versus the approved-artwork shape); the build was skipped after that failure. No service-adapter or outcome-evaluator type errors were reported. No UI files changed.
