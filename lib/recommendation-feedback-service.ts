@@ -149,6 +149,48 @@ export function createRecommendationFeedbackService(
     return projectRecommendationLedgerToPreferenceEvidence(latest.ledger);
   }
 
+  async function buildPreferenceSnapshot(input: {
+    readonly asOf: string;
+    readonly itemProfiles: readonly ItemProfile[];
+    readonly aggregationPolicy?: PreferenceAggregationPolicy;
+    readonly clusterPolicy?: TasteClusterPolicy;
+  }): Promise<ConsentedPreferenceSnapshot | null> {
+    // Both projections share one exact evidence array and ledger revision.
+    const maximumSnapshotAttempts = 3;
+    for (let attempt = 0; attempt < maximumSnapshotAttempts; attempt += 1) {
+      const snapshot = await store.read();
+      if (!hasRecommendationLearningConsent(snapshot.ledger)) return null;
+
+      const evidence = projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
+      const preferences = buildUserPreferenceProfile({
+        evidence,
+        itemProfiles: input.itemProfiles,
+        asOf: input.asOf,
+        aggregationPolicy: input.aggregationPolicy,
+        clusterPolicy: input.clusterPolicy,
+      });
+      const aggregates = aggregatePreferenceEvidence({
+        evidence,
+        asOf: input.asOf,
+        policy: input.aggregationPolicy,
+      });
+
+      const verified = await store.read();
+      if (verified.revision === snapshot.revision) {
+        return {
+          snapshotRevision: snapshot.revision,
+          asOf: new Date(Date.parse(input.asOf)).toISOString(),
+          preferences,
+          aggregates,
+        };
+      }
+      if (!hasRecommendationLearningConsent(verified.ledger)) return null;
+    }
+
+    // Sustained cross-tab mutation makes the projection unverifiable.
+    return null;
+  }
+
   return {
     snapshot: () => store.read(),
 
@@ -202,47 +244,13 @@ export function createRecommendationFeedbackService(
     },
 
     async buildProfile(input) {
-      const snapshot = await this.buildPreferenceSnapshot(input);
+      const snapshot = await buildPreferenceSnapshot(input);
       return snapshot?.preferences ?? null;
     },
 
-    async buildPreferenceSnapshot(input) {
-      // Both projections must share one exact evidence array and ledger
-      // revision. Verify after the potentially expensive profile/cluster build.
-      const maximumSnapshotAttempts = 3;
-      for (let attempt = 0; attempt < maximumSnapshotAttempts; attempt += 1) {
-        const snapshot = await store.read();
-        if (!hasRecommendationLearningConsent(snapshot.ledger)) return null;
+    buildPreferenceSnapshot,
 
-        const evidence = projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
-        const preferences = buildUserPreferenceProfile({
-          evidence,
-          itemProfiles: input.itemProfiles,
-          asOf: input.asOf,
-          aggregationPolicy: input.aggregationPolicy,
-          clusterPolicy: input.clusterPolicy,
-        });
-        const aggregates = aggregatePreferenceEvidence({
-          evidence,
-          asOf: input.asOf,
-          policy: input.aggregationPolicy,
-        });
 
-        const verified = await store.read();
-        if (verified.revision === snapshot.revision) {
-          return {
-            snapshotRevision: snapshot.revision,
-            asOf: new Date(Date.parse(input.asOf)).toISOString(),
-            preferences,
-            aggregates,
-          };
-        }
-        if (!hasRecommendationLearningConsent(verified.ledger)) return null;
-      }
-
-      // Sustained cross-tab mutation makes the projection unverifiable.
-      return null;
-    },
 
     async exportLedger(exportedAt) {
       assertCanonicalTimestamp(exportedAt, "exportedAt");
