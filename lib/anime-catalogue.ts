@@ -43,11 +43,11 @@ export interface AnimeDetailRecord {
   tags: CatalogueFact<Array<{
     id: number;
     name: string;
-    category: string;
-    rank: number;
-    isGeneralSpoiler: boolean;
-    isMediaSpoiler: boolean;
-    isAdult: boolean;
+    category: string | null;
+    rank: number | null;
+    isGeneralSpoiler: boolean | null;
+    isMediaSpoiler: boolean | null;
+    isAdult: boolean | null;
   }>>;
   studios: CatalogueFact<string[]>;
   averageScore: CatalogueFact<number>;
@@ -97,8 +97,8 @@ export interface AniListMedia {
   duration?: number | null;
   genres?: string[] | null;
   tags?: Array<{
-    id: number; name: string; category: string; rank: number;
-    isGeneralSpoiler: boolean; isMediaSpoiler: boolean; isAdult: boolean;
+    id: number; name: string; category: string | null; rank: number | null;
+    isGeneralSpoiler: boolean | null; isMediaSpoiler: boolean | null; isAdult: boolean | null;
   }> | null;
   studios?: { nodes?: Array<{ name: string }> } | null;
   averageScore?: number | null;
