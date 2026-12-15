@@ -201,6 +201,38 @@ describe("AniList production catalogue page source", () => {
     assert.deepEqual(sleeps, [2_100]);
   });
 
+  it("serializes concurrent callers so the shared rate limit cannot be bypassed", async () => {
+    let now = 0;
+    let active = 0;
+    let maximumActive = 0;
+    const requestTimes: number[] = [];
+    const sleeps: number[] = [];
+    const source = new AniListProductionCatalogueSource({
+      fetcher: async (_url, init) => {
+        active += 1;
+        maximumActive = Math.max(maximumActive, active);
+        requestTimes.push(now);
+        const request = JSON.parse(String(init?.body)) as { variables: { page: number } };
+        await Promise.resolve();
+        active -= 1;
+        return response(payload([media(request.variables.page + 10)]));
+      },
+      minimumRequestIntervalMs: 2_100,
+      now: () => now,
+      sleep: async milliseconds => { sleeps.push(milliseconds); now += milliseconds; },
+    });
+
+    const [first, second] = await Promise.all([
+      source.fetchPage({ page: 1, perPage: 50, sort: "ID_DESC" }),
+      source.fetchPage({ page: 2, perPage: 50, sort: "ID_DESC" }),
+    ]);
+    assert.equal(first.status, "ok");
+    assert.equal(second.status, "ok");
+    assert.equal(maximumActive, 1);
+    assert.deepEqual(requestTimes, [0, 2_100]);
+    assert.deepEqual(sleeps, [2_100]);
+  });
+
   it("fails closed after exhausting rate-limit retries", async () => {
     let calls = 0;
     let now = Date.parse(fetchedAt);
