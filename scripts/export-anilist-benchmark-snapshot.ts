@@ -47,7 +47,7 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
         signal: AbortSignal.timeout(15_000),
       });
       if (!response.ok) {
-        const detail = (await response.text()).replace(/\\s+/g, " ").slice(0, 500);
+        const detail = (await response.text()).replace(/\s+/g, " ").slice(0, 500);
         const suffix = detail ? `: ${detail}` : "";
         if (response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500) {
           throw new Error(`AniList transient HTTP status ${response.status}${suffix}`);
