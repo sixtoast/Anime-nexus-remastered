@@ -96,6 +96,19 @@ describe("bounded AniList batch hydration", () => {
     assert.deepEqual(partial, { status: "unavailable", reason: "invalid-response" });
   });
 
+  it("rejects malformed JSON without treating it as a transient provider failure", async () => {
+    let attempts = 0;
+    const result = await getAnimeDetailsBatch([1], {
+      fetcher: async () => {
+        attempts += 1;
+        return new Response("{malformed", { status: 200 });
+      },
+      now: fixedNow, sleep: async () => undefined, requestDelayMs: 0,
+    });
+    assert.deepEqual(result, { status: "unavailable", reason: "invalid-response" });
+    assert.equal(attempts, 1);
+  });
+
   it("retries 429 responses using Retry-After", async () => {
     let attempts = 0;
     const delays: number[] = [];
