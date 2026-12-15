@@ -68,10 +68,19 @@ export async function runConsentedProductionRecommendation(input: {
       new Date(input.now).toISOString() !== input.now) {
     throw new TypeError("Recommendation runtime now must be a canonical ISO timestamp");
   }
-  if (input.catalogue.profileCount !== input.catalogue.itemProfilesById.size ||
+  if (input.catalogue.profileCount !== input.catalogue.index.size ||
+      input.catalogue.profileCount !== input.catalogue.itemProfilesById.size ||
       input.catalogue.profileCount !== input.catalogue.eligibilityMetadataById.size ||
       input.catalogue.generationId.trim().length === 0) {
     throw new TypeError("Recommendation runtime catalogue context is inconsistent");
+  }
+  for (const [canonicalId, profile] of input.catalogue.itemProfilesById) {
+    const eligibility = input.catalogue.eligibilityMetadataById.get(canonicalId);
+    if (profile.canonicalId !== canonicalId || !eligibility ||
+        eligibility.canonicalId !== canonicalId ||
+        eligibility.catalogueSnapshotId !== input.catalogue.generationId) {
+      throw new TypeError("Recommendation runtime profile and eligibility maps do not share one generation");
+    }
   }
 
   const initialLedger = await input.feedbackService.snapshot();
@@ -97,8 +106,10 @@ export async function runConsentedProductionRecommendation(input: {
       ledgerRevision: latest.revision,
     };
   }
-  if (preferenceSnapshot.asOf !== input.now) {
-    throw new TypeError("Preference snapshot as-of time does not match the recommendation request");
+  if (preferenceSnapshot.asOf !== input.now ||
+      preferenceSnapshot.preferences.generatedAt !== input.now ||
+      preferenceSnapshot.aggregates.generatedAt !== input.now) {
+    throw new TypeError("Preference profile, aggregates and request must share one as-of timestamp");
   }
 
   const recommendation = recommendAnime({
