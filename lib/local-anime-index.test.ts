@@ -291,6 +291,40 @@ describe("provider-neutral local anime index", () => {
     assert.deepEqual(hits[0].relationTypes, ["sequel"]);
   });
 
+  it("retrieves graph neighbours from forward and reverse adjacency without scanning unrelated profiles", () => {
+    const forward = {
+      target: ids[1], relation: "sequel" as const, source: "AniList",
+      sourceRef: "relation:forward", confidence: 0.95,
+      observedAt: timestamp, conflict: false,
+    };
+    const reverse = {
+      target: ids[0], relation: "prequel" as const, source: "AniList",
+      sourceRef: "relation:reverse", confidence: 0.9,
+      observedAt: timestamp, conflict: false,
+    };
+    const unrelatedProfiles = Array.from({ length: 24 }, (_, index) =>
+      makeProfile(
+        createCanonicalAnimeId(`01JINDEX${String(index + 300).padStart(4, "0")}`),
+        `Unrelated ${index}`,
+        "No relationship to the anchor.",
+        [],
+      ),
+    );
+    const index = new LocalAnimeIndex([
+      makeProfile(ids[0], "Anchor", "Anchor synopsis.", [], [forward]),
+      makeProfile(ids[1], "Related", "Related synopsis.", [], [reverse]),
+      ...unrelatedProfiles,
+    ]);
+    const result = index.searchRelatedWithDiagnostics([ids[0]]);
+    assert.deepEqual(result.hits.map(hit => hit.canonicalId), [ids[1]]);
+    assert.deepEqual(result.hits[0].relationTypes, ["sequel", "prequel"]);
+    assert.deepEqual(result.hits[0].evidenceRefs, ["relation:forward", "relation:reverse"]);
+    assert.equal(result.diagnostics.indexProfileCount, 26);
+    assert.equal(result.diagnostics.relationshipEdgeVisitCount, 2);
+    assert.equal(result.diagnostics.candidateProfileCount, 1);
+    assert.deepEqual(index.searchRelated([ids[0]]), result.hits);
+  });
+
   it("rejects duplicate canonical profiles and invalid limits", () => {
     assert.throws(() => new LocalAnimeIndex([profiles[0], profiles[0]]));
     const index = new LocalAnimeIndex(profiles);
