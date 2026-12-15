@@ -95,7 +95,14 @@ export function createAniListBenchmarkSnapshot(input: {
     if (!Number.isInteger(slice.perPage) || slice.perPage < 1 || slice.perPage > 50) throw new RangeError("AniList perPage must be between 1 and 50");
     if (!Number.isInteger(slice.pagesRequested) || slice.pagesRequested < 1 || slice.pagesRequested > input.pagesPerSliceLimit) throw new RangeError("pagesRequested is outside the configured slice limit");
     if (!Number.isInteger(slice.pagesFetched) || slice.pagesFetched < 1 || slice.pagesFetched > slice.pagesRequested) throw new RangeError("pagesFetched must be between one and pagesRequested");
-    for (const record of slice.records) if (!itemsById.has(record.id)) itemsById.set(record.id, mapMedia(record, input.capturedAt));
+    for (const record of slice.records) {
+      const mapped = mapMedia(record, input.capturedAt);
+      const existing = itemsById.get(record.id);
+      if (existing && JSON.stringify(existing) !== JSON.stringify(mapped)) {
+        throw new TypeError(`AniList record ${record.id} changed between catalogue slices; refusing to mix provider states`);
+      }
+      if (!existing) itemsById.set(record.id, mapped);
+    }
     return { id: slice.id, sort: slice.sort, perPage: slice.perPage, pagesRequested: slice.pagesRequested,
       pagesFetched: slice.pagesFetched, hasNextPage: slice.hasNextPage, itemCount: slice.records.length };
   });
