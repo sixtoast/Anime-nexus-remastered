@@ -207,7 +207,7 @@ function windowTargets(window: PreferenceWindowAggregate) {
     if (magnitude <= 0) return [];
     return [{
       feature: feature.feature,
-      direction: feature.balance > 0 ? "prefer" : "avoid",
+      direction: feature.balance > 0 ? ("prefer" as const) : ("avoid" as const),
       targetValue: feature.balance > 0 ? 1 : 0,
       preferenceWeight: magnitude * feature.meanEvidenceConfidence,
       preferenceConfidence: feature.meanEvidenceConfidence,
