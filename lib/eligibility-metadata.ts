@@ -1,44 +1,199 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
-import type { CandidateEligibilityFacts } from "./recommendation-eligibility.ts";
-export type EligibilityFactField=keyof CandidateEligibilityFacts;
-export interface EligibilityFactProvenance{readonly source:string;readonly sourceField:string;readonly sourceRef:string;readonly observedAt:string;readonly retrievedAt:string;readonly freshness:"current"|"stale"|"unknown";}
-export interface SourceAttributedEligibilityRecord{readonly schemaVersion:1;readonly canonicalId:CanonicalAnimeId;readonly catalogueSnapshotId:string;readonly capturedAt:string;readonly facts:CandidateEligibilityFacts;readonly provenance:Partial<Record<EligibilityFactField,EligibilityFactProvenance>>;}
-export interface EligibilityMetadataHydrationResult{readonly factsById:ReadonlyMap<CanonicalAnimeId,CandidateEligibilityFacts>;readonly diagnostics:{readonly requestedCandidateCount:number;readonly metadataRecordCount:number;readonly missingRecordCount:number;readonly currentFieldCount:number;readonly staleFieldCount:number;readonly unknownFieldCount:number;readonly missingProvenanceFieldCount:number;};}
-const FIELDS:readonly EligibilityFactField[]=["format","episodes","episodeDurationMinutes","totalRuntimeMinutes","releaseYear","audioLanguages","hasDub","contentTags","availability"];
-const EMPTY:CandidateEligibilityFacts={format:null,episodes:null,episodeDurationMinutes:null,totalRuntimeMinutes:null,releaseYear:null,audioLanguages:null,hasDub:null,contentTags:null,availability:null};
-const canonicalTime=(value:string)=>Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
-function validateProvenance(value:EligibilityFactProvenance,now:string):void{
-if(!value.source.trim()||!value.sourceField.trim()||!value.sourceRef.trim())throw new TypeError("Eligibility provenance requires source, sourceField and sourceRef");
-if(!["current","stale","unknown"].includes(value.freshness))throw new TypeError("Eligibility provenance freshness value is invalid");
-if(!canonicalTime(value.observedAt)||!canonicalTime(value.retrievedAt))throw new TypeError("Eligibility provenance timestamps must be canonical ISO timestamps");
-if(Date.parse(value.observedAt)>Date.parse(now)||Date.parse(value.retrievedAt)>Date.parse(now))throw new TypeError("Eligibility provenance cannot be observed or retrieved in the future");
+import type { CandidateAvailabilityEvidence, CandidateEligibilityFacts } from "./recommendation-eligibility.ts";
+
+export type EligibilityFactField = keyof CandidateEligibilityFacts;
+export interface EligibilityFactProvenance {
+  readonly source: string;
+  readonly sourceField: string;
+  readonly sourceRef: string;
+  readonly observedAt: string;
+  readonly retrievedAt: string;
+  readonly freshness: "current" | "stale" | "unknown";
 }
+export interface SourceAttributedEligibilityRecord {
+  readonly schemaVersion: 1;
+  readonly canonicalId: CanonicalAnimeId;
+  readonly catalogueSnapshotId: string;
+  readonly capturedAt: string;
+  readonly facts: CandidateEligibilityFacts;
+  readonly provenance: Partial<Record<EligibilityFactField, EligibilityFactProvenance>>;
+}
+export interface EligibilityMetadataHydrationResult {
+  readonly factsById: ReadonlyMap<CanonicalAnimeId, CandidateEligibilityFacts>;
+  readonly diagnostics: {
+    readonly requestedCandidateCount: number;
+    readonly metadataRecordCount: number;
+    readonly missingRecordCount: number;
+    readonly currentFieldCount: number;
+    readonly staleFieldCount: number;
+    readonly unknownFieldCount: number;
+    readonly missingProvenanceFieldCount: number;
+  };
+}
+const FIELDS: readonly EligibilityFactField[] = [
+  "format", "episodes", "episodeDurationMinutes", "totalRuntimeMinutes",
+  "releaseYear", "audioLanguages", "hasDub", "contentTags", "availability",
+];
+const FORMATS = new Set(["TV", "TV_SHORT", "MOVIE", "SPECIAL", "OVA", "ONA", "MUSIC", "MANGA"]);
+const EMPTY: CandidateEligibilityFacts = {
+  format: null, episodes: null, episodeDurationMinutes: null, totalRuntimeMinutes: null,
+  releaseYear: null, audioLanguages: null, hasDub: null, contentTags: null, availability: null,
+};
+const canonicalTime = (value: string) =>
+  typeof value === "string" && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+
+function validateProvenance(value: EligibilityFactProvenance, now: string, capturedAt: string): void {
+  if (!value || typeof value !== "object" ||
+      typeof value.source !== "string" || !value.source.trim() ||
+      typeof value.sourceField !== "string" || !value.sourceField.trim() ||
+      typeof value.sourceRef !== "string" || !value.sourceRef.trim()) {
+    throw new TypeError("Eligibility provenance requires source, sourceField and sourceRef");
+  }
+  if (!["current", "stale", "unknown"].includes(value.freshness)) {
+    throw new TypeError("Eligibility provenance freshness value is invalid");
+  }
+  if (!canonicalTime(value.observedAt) || !canonicalTime(value.retrievedAt)) {
+    throw new TypeError("Eligibility provenance timestamps must be canonical ISO timestamps");
+  }
+  const observedAt = Date.parse(value.observedAt);
+  const retrievedAt = Date.parse(value.retrievedAt);
+  if (observedAt > Date.parse(now) || retrievedAt > Date.parse(now)) {
+    throw new TypeError("Eligibility provenance cannot be observed or retrieved in the future");
+  }
+  if (observedAt > Date.parse(capturedAt) || retrievedAt > Date.parse(capturedAt)) {
+    throw new TypeError("Eligibility provenance cannot post-date its catalogue snapshot capture");
+  }
+}
+
+function validateStringList(value: unknown, field: string): void {
+  if (!Array.isArray(value) || value.some(item => typeof item !== "string" || !item.trim())) {
+    throw new TypeError(`Eligibility fact ${field} must be an array of non-empty strings`);
+  }
+}
+function validateAvailability(value: unknown): asserts value is readonly CandidateAvailabilityEvidence[] {
+  if (!Array.isArray(value)) throw new TypeError("Eligibility fact availability must be an array");
+  for (const item of value) {
+    if (!item || typeof item !== "object" ||
+        typeof item.region !== "string" || !item.region.trim() ||
+        !(item.providerId === null || (typeof item.providerId === "string" && !!item.providerId.trim())) ||
+        !["available", "unavailable"].includes(item.status) ||
+        !["provider", "region-complete"].includes(item.coverage) ||
+        typeof item.source !== "string" || !item.source.trim() ||
+        !canonicalTime(item.verifiedAt) || !canonicalTime(item.expiresAt) ||
+        Date.parse(item.expiresAt) <= Date.parse(item.verifiedAt)) {
+      throw new TypeError("Eligibility availability evidence is malformed");
+    }
+    if (item.coverage === "provider" && item.providerId === null) {
+      throw new TypeError("Provider availability evidence requires a provider ID");
+    }
+    if (item.coverage === "region-complete" && item.providerId !== null) {
+      throw new TypeError("Region-complete availability evidence cannot name one provider");
+    }
+  }
+}
+function validateFact(field: EligibilityFactField, value: unknown): void {
+  switch (field) {
+    case "format":
+      if (typeof value !== "string" || !FORMATS.has(value)) throw new TypeError("Eligibility fact format is invalid");
+      return;
+    case "episodes":
+      if (!Number.isInteger(value) || (value as number) < 1) throw new TypeError("Eligibility fact episodes must be a positive integer");
+      return;
+    case "episodeDurationMinutes":
+    case "totalRuntimeMinutes":
+      if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+        throw new TypeError(`Eligibility fact ${field} must be a positive finite number`);
+      }
+      return;
+    case "releaseYear":
+      if (!Number.isInteger(value) || (value as number) < 1900) throw new TypeError("Eligibility fact releaseYear is invalid");
+      return;
+    case "audioLanguages":
+    case "contentTags":
+      validateStringList(value, field);
+      return;
+    case "hasDub":
+      if (typeof value !== "boolean") throw new TypeError("Eligibility fact hasDub must be boolean");
+      return;
+    case "availability":
+      validateAvailability(value);
+      return;
+  }
+}
+
 /** Non-null facts without provenance and stale/unknown facts are downgraded to null. */
-export function hydrateCandidateEligibilityMetadata(input:{readonly candidateIds:readonly CanonicalAnimeId[];readonly recordsById:ReadonlyMap<CanonicalAnimeId,SourceAttributedEligibilityRecord>;readonly catalogueSnapshotId:string;readonly now:string;}):EligibilityMetadataHydrationResult{
-if(!input.catalogueSnapshotId.trim())throw new TypeError("A catalogue snapshot ID is required");
-if(!canonicalTime(input.now))throw new TypeError("Eligibility hydration requires a canonical current timestamp");
-if(new Set(input.candidateIds).size!==input.candidateIds.length)throw new TypeError("Candidate IDs must be unique during metadata hydration");
-const factsById=new Map<CanonicalAnimeId,CandidateEligibilityFacts>();
-let metadataRecordCount=0,missingRecordCount=0,currentFieldCount=0,staleFieldCount=0,unknownFieldCount=0,missingProvenanceFieldCount=0;
-for(const id of input.candidateIds){
-const record=input.recordsById.get(id);
-if(!record){factsById.set(id,EMPTY);missingRecordCount++;unknownFieldCount+=FIELDS.length;continue;}
-metadataRecordCount++;
-if(record.schemaVersion!==1||record.canonicalId!==id)throw new TypeError("Eligibility metadata record identity or schema is invalid");
-if(record.catalogueSnapshotId!==input.catalogueSnapshotId)throw new TypeError("Eligibility metadata belongs to a different catalogue snapshot");
-if(!canonicalTime(record.capturedAt)||Date.parse(record.capturedAt)>Date.parse(input.now))throw new TypeError("Eligibility metadata capture timestamp is invalid or in the future");
-const hydrated={...EMPTY} as CandidateEligibilityFacts;
-for(const field of FIELDS){
-const value=record.facts[field];
-if(value===null||value===undefined){unknownFieldCount++;continue;}
-const provenance=record.provenance[field];
-if(!provenance){missingProvenanceFieldCount++;unknownFieldCount++;continue;}
-validateProvenance(provenance,input.now);
-if(provenance.freshness==="stale"){staleFieldCount++;unknownFieldCount++;continue;}
-if(provenance.freshness==="unknown"){unknownFieldCount++;continue;}
-(hydrated as unknown as Record<EligibilityFactField,unknown>)[field]=value;currentFieldCount++;
-}
-factsById.set(id,hydrated);
-}
-return{factsById,diagnostics:{requestedCandidateCount:input.candidateIds.length,metadataRecordCount,missingRecordCount,currentFieldCount,staleFieldCount,unknownFieldCount,missingProvenanceFieldCount}};
+export function hydrateCandidateEligibilityMetadata(input: {
+  readonly candidateIds: readonly CanonicalAnimeId[];
+  readonly recordsById: ReadonlyMap<CanonicalAnimeId, SourceAttributedEligibilityRecord>;
+  readonly catalogueSnapshotId: string;
+  readonly now: string;
+}): EligibilityMetadataHydrationResult {
+  if (!input.catalogueSnapshotId.trim()) throw new TypeError("A catalogue snapshot ID is required");
+  if (!canonicalTime(input.now)) throw new TypeError("Eligibility hydration requires a canonical current timestamp");
+  if (new Set(input.candidateIds).size !== input.candidateIds.length) throw new TypeError("Candidate IDs must be unique during metadata hydration");
+  const factsById = new Map<CanonicalAnimeId, CandidateEligibilityFacts>();
+  let metadataRecordCount = 0, missingRecordCount = 0, currentFieldCount = 0;
+  let staleFieldCount = 0, unknownFieldCount = 0, missingProvenanceFieldCount = 0;
+  for (const id of input.candidateIds) {
+    const record = input.recordsById.get(id);
+    if (!record) {
+      factsById.set(id, EMPTY);
+      missingRecordCount++;
+      unknownFieldCount += FIELDS.length;
+      continue;
+    }
+    metadataRecordCount++;
+    if (record.schemaVersion !== 1 || record.canonicalId !== id) {
+      throw new TypeError("Eligibility metadata record identity or schema is invalid");
+    }
+    if (record.catalogueSnapshotId !== input.catalogueSnapshotId) {
+      throw new TypeError("Eligibility metadata belongs to a different catalogue snapshot");
+    }
+    if (!canonicalTime(record.capturedAt) || Date.parse(record.capturedAt) > Date.parse(input.now)) {
+      throw new TypeError("Eligibility metadata capture timestamp is invalid or in the future");
+    }
+    if (!record.facts || typeof record.facts !== "object" || !record.provenance || typeof record.provenance !== "object") {
+      throw new TypeError("Eligibility metadata facts and provenance must be objects");
+    }
+    const hydrated = { ...EMPTY } as CandidateEligibilityFacts;
+    for (const field of FIELDS) {
+      const value = record.facts[field];
+      if (value === null || value === undefined) {
+        unknownFieldCount++;
+        continue;
+      }
+      validateFact(field, value);
+      const provenance = record.provenance[field];
+      if (!provenance) {
+        missingProvenanceFieldCount++;
+        unknownFieldCount++;
+        continue;
+      }
+      validateProvenance(provenance, input.now, record.capturedAt);
+      if (provenance.freshness === "stale") {
+        staleFieldCount++;
+        unknownFieldCount++;
+        continue;
+      }
+      if (provenance.freshness === "unknown") {
+        unknownFieldCount++;
+        continue;
+      }
+      (hydrated as unknown as Record<EligibilityFactField, unknown>)[field] = value;
+      currentFieldCount++;
+    }
+    factsById.set(id, hydrated);
+  }
+  return {
+    factsById,
+    diagnostics: {
+      requestedCandidateCount: input.candidateIds.length,
+      metadataRecordCount,
+      missingRecordCount,
+      currentFieldCount,
+      staleFieldCount,
+      unknownFieldCount,
+      missingProvenanceFieldCount,
+    },
+  };
 }
