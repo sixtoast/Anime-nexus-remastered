@@ -204,7 +204,11 @@ function applyRetentionPolicy(
 }
 
 class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
-  constructor(private readonly database: IDBDatabase) {}
+  private readonly database: IDBDatabase;
+
+  constructor(database: IDBDatabase) {
+    this.database = database;
+  }
 
   async read(): Promise<RecommendationLedgerSnapshot> {
     const transaction = this.database.transaction([EVENTS_STORE, META_STORE], "readonly");
