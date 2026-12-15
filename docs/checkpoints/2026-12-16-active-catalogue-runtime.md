@@ -1,0 +1,40 @@
+# Active production catalogue read runtime — 2026-12-16
+
+## Objective
+
+Provide a safe read-side runtime that loads the active, current schema-v3 catalogue generation and assembles the exact in-memory objects required by the pure recommendation service:
+- LocalAnimeIndex;
+- ItemProfile map keyed by canonical ID;
+- eligibility metadata map bound to the exact catalogue generation ID;
+- active-generation and identity-revision diagnostics.
+
+Do not add an HTTP route or user-visible endpoint yet. The project has no production-calibrated scorer, and the recommendation service deliberately requires injected scoring/list/explanation policies. Exposing a route before those contracts are reviewed would risk presenting an uncalibrated score as a production recommendation.
+
+## Planned implementation
+
+1. Add `readActiveGenerationSnapshot()` to the PostgreSQL catalogue repository. Read identity revision, active pointer and the referenced immutable generation payload inside one repeatable-read, read-only transaction.
+2. Return explicit `empty`, `stale` and `ready` statuses. A stale identity revision must never return a usable runtime. A dangling active pointer or snapshot/pointer revision mismatch must fail closed.
+3. Add a pure/runtime assembly function that takes the repository read result and creates:
+   - `LocalAnimeIndex` from the validated snapshot;
+   - `itemProfilesById`;
+   - `eligibilityMetadataById` by attaching the snapshot generation ID after hash validation;
+   - `catalogueSnapshotId` and active-generation diagnostics.
+4. Keep the scorer injected and do not invent ranking weights. This runtime stops at a validated read model and is not a recommendation API.
+5. Add fake-pool tests for empty active pointer, current active generation, stale identity revision, dangling pointer, mismatched generation revision and exact eligibility snapshot binding.
+6. Update documentation and this checkpoint.
+
+## Safety boundaries
+
+- No UI or API route.
+- No DB migration application, DB writes, catalogue activation, identity backfill or scheduled ingestion.
+- No ranking/scoring defaults or calibration claims.
+- No paid APIs or model inference.
+- All data must originate from a validated immutable schema-v3 generation.
+
+## Acceptance criteria
+
+- Pointer, identity revision and payload are read in one repeatable-read transaction.
+- No stale or empty generation can produce a usable index/runtime.
+- Every ItemProfile and eligibility metadata record is keyed by the same canonical identity and generation.
+- Library tests pass; quality has no new backend TS errors beyond the known unrelated UI baseline.
+- Merge only after exact-head CI; reset branch and verify 0 ahead / 0 behind.
