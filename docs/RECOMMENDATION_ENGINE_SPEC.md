@@ -102,6 +102,14 @@ Each configured slice is limited to at most 5,000 observations. Reaching its con
 
 The collection stage returns only the rehydrated `AnimeDetailRecord[]` and reconciled `ProductionCatalogueCoverage`. It does not resolve identities, persist a generation, activate a generation, run on a schedule or call a route. An explicitly configured caller may pass its result into the existing identity/snapshot/persistence orchestration after operational prerequisites are reviewed.
 
+### 3.2.3 Non-writing production catalogue preview
+
+`previewProductionCatalogue()` consumes a collected record batch and its coverage manifest, reads one resolved-identity snapshot and builds/validates the immutable schema-v3 generation. It returns the content-addressed generation ID/hash, identity revision, inclusion/exclusion diagnostics and whether any configured discovery slice ended at its bounded window.
+
+The preview function has no catalogue repository dependency and cannot persist or activate. It is the dry-run boundary for reviewing the result of collection before a separately approved persistence/activation operation. A preview's identity revision may become stale later; the existing activation compare-and-swap remains mandatory and must reject stale revisions.
+
+`configuredWindows: "fetched-through-end"` means only that each configured slice reported no further page inside the fetched window. It does not mean the entire AniList catalogue has been discovered.
+
 ### 3.3 User preference model
 
 Represent a user as a collection of evidence-backed preference profiles rather than a single genre-weight map.
