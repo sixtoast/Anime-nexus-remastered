@@ -1,6 +1,6 @@
 import {
   createPreferenceEvidence,
-  type CanonicalAnimeId,
+  ITEM_FEATURES,
   type ItemFeatureKey,
   type PreferenceEvidence,
   type PreferenceEventType,
@@ -8,7 +8,7 @@ import {
   type RecommendationTask,
   type ExplicitRatingValue,
 } from "./domain/recommendation.ts";
-import { parseCanonicalAnimeId } from "./domain/anime-identity.ts";
+import { parseCanonicalAnimeId, type CanonicalAnimeId } from "./domain/anime-identity.ts";
 
 export interface RecommendationLedgerEventBase {
   readonly schemaVersion: 1;
@@ -91,6 +91,11 @@ export interface RecommendationLedgerPurgeReceipt {
   readonly erasedAt: string;
   readonly removedEventCount: number;
 }
+
+const TASKS: readonly RecommendationTask[] = [
+  "for_you", "tonight", "similar_to_title", "because_you_liked",
+  "hidden_gems", "franchise_next", "mood",
+];
 
 const REASONS: readonly PreferenceReasonCode[] = [
   "too-slow", "too-fast", "not-enough-action", "not-enough-romance",
@@ -178,6 +183,8 @@ export function validateRecommendationLedgerEvent(
   if (!parseCanonicalAnimeId(event.itemId)) throw new TypeError("Event requires a canonical anime ID");
 
   if (event.kind === "impression") {
+    if (!TASKS.includes(event.task)) throw new TypeError("Unsupported recommendation task");
+    if (!Array.isArray(event.retrievalSources)) throw new TypeError("retrievalSources must be an array");
     assertNonEmpty(event.impressionId, "impressionId", 128);
     assertNonEmpty(event.recommendationSetId, "recommendationSetId", 128);
     assertNonEmpty(event.requestId, "requestId", 128);
@@ -199,6 +206,10 @@ export function validateRecommendationLedgerEvent(
     throw new TypeError("Unsupported recommendation interaction action");
   }
   if (event.impressionId !== undefined) assertNonEmpty(event.impressionId, "impressionId", 128);
+  if (event.feature !== undefined && event.feature !== null &&
+      !Object.values(ITEM_FEATURES).some(features => (features as readonly string[]).includes(event.feature as string))) {
+    throw new TypeError("Unsupported preference feature");
+  }
   if (event.reason !== undefined && !REASONS.includes(event.reason)) {
     throw new TypeError("Unsupported feedback reason");
   }
