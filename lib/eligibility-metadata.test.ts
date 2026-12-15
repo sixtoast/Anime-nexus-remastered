@@ -67,4 +67,19 @@ freshnessPolicy:{policyVersion:"bad-policy",maxAgeMsByField:{format:1000} as nev
 }),/exactly one maximum age/);
 });
 
+
+it("rejects observations that post-date their retrieval timestamp",()=>{
+const invalid=record(a,{provenance:{
+format:{
+...provenance("Media.format"),
+observedAt:"2026-12-13T11:30:00.000Z",
+retrievedAt:"2026-12-13T11:00:00.000Z"
+}
+}});
+assert.throws(()=>hydrateCandidateEligibilityMetadata({
+candidateIds:[a],recordsById:new Map([[a,invalid]]),catalogueSnapshotId:snapshotId,
+freshnessPolicy,now
+}),/observation cannot post-date its retrieval/);
+});
+
 });
