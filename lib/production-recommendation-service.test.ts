@@ -136,6 +136,22 @@ describe("production recommendation service assembly", () => {
     assert.equal(result.recommendation.assessments[0]?.preferenceMatch.stable.matchedFeatureCount, 1);
   });
 
+  it("rejects eligibility metadata borrowed from a different catalogue generation", () => {
+    const catalogue = createProductionRecommendationCatalogueContext(snapshot());
+    const [id, metadata] = [...catalogue.eligibilityMetadataById.entries()][0]!;
+    const mismatchedCatalogue = {
+      ...catalogue,
+      eligibilityMetadataById: new Map([[id, {
+        ...metadata,
+        catalogueSnapshotId: "catalogue-000000000000000000000000",
+      }]]),
+    };
+    assert.throws(() => recommendAnimeFromProductionContext({
+      request: request(), now, catalogue: mismatchedCatalogue, preferenceContext: null, userState,
+      scoringPolicy, listPolicy, explanationPolicy,
+    }), /does not match the active catalogue generation/);
+  });
+
   it("rejects preference projections from a different as-of timestamp", () => {
     const catalogue = createProductionRecommendationCatalogueContext(snapshot());
     const projections = buildUserPreferenceProjections({
