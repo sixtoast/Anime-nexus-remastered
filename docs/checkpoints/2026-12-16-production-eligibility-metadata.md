@@ -52,15 +52,12 @@ Connect the live AniList catalogue boundary to the existing hard-eligibility pip
 - Added tests for the provider adapter, unknown-field handling, adult/identity exclusions, malformed values, policy validation, field-specific expiry and no-scoring when hard-constraint evidence expires.
 - Updated `docs/ANIME_CATALOGUE_ADAPTER.md` with the source and freshness contract.
 
-## Validation
+## Final validation and merge
 
-Pending CI on the exact feature branch head. Do not merge until the library workflow passes and the quality workflow is inspected for new backend TypeScript errors.
-
-
-## Pull request
-
-- Draft PR #115: https://github.com/sixtoast/Anime-nexus-remustered/pull/115
-- CI is pending on the exact branch head. No merge or production operation has been performed.
+- PR #115 merged by squash into `main` as `477318a2e432414662c8bc39c5bec9a8db486fc5`.
+- Exact PR head `e5e2388073e4597e120a27100d22fbf7855a4776`: Domain/library workflow run `49659915939` passed; all 405 tests passed. Quality workflow run `49659915883`: artwork analysis and layout selector passed; type-check failed only at the known unrelated UI baseline `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing); no new backend TypeScript errors. Build skipped due to that baseline type-check failure.
+- Feature branch reset to `main`, verified 0 ahead / 0 behind. Current main head after checkpoint cleanup: `0fd68664eec1374e57158a9581a5aa84e9700377`.
+- No production DB migration/write, catalogue activation, scheduled ingestion or UI changes occurred.
 
 
 ## First CI feedback and integration fixes
