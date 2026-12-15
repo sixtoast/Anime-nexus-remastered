@@ -22,11 +22,17 @@ The reviewer-agreement evaluator iterated over declared candidate pools but did 
 ## Validation status
 
 - GitHub PR #77 created and reports mergeable.
-- GitHub Actions workflow runs were not returned for the PR head SHA through the connected GitHub integration.
-- The combined commit status currently reports a Vercel failure associated with the repository's existing build-rate limit.
-- Tests have been added but have **not** been executed in CI during this checkpoint. Do not mark this change as verified or merge until the repository test workflow runs successfully.
+- GitHub Actions Domain and library tests completed successfully: **285 tests, 40 suites, 0 failures**.
+- The quality workflow completed artwork analysis and layout-selector tests successfully.
+- Application typecheck failed only at the pre-existing, out-of-scope `app/anime/[id]/page.tsx:83` artwork union mismatch. The application build was skipped as a consequence.
+- The Vercel status also reports the repository's existing build-rate limit; this is separate from the successful library test job.
+- PR #77 was merged by squash as `b88b3b00f80a19ec0ddb33e6f044af2d1dfef3c8`.
 - Existing unrelated application typecheck failure at `app/anime/[id]/page.tsx:83` remains outside scope.
+
+## Branch hygiene
+
+After merge, `backend/benchmark-agreement-integrity` was reset to main and verified identical: 0 commits ahead, 0 behind.
 
 ## Next step
 
-Run the repository's library test suite and typecheck for the PR head. If the checks pass, merge PR #77 and reset the feature branch to `main`, then proceed to frozen-catalogue benchmark execution and human annotation.
+Proceed to benchmark dataset readiness: audit catalogue snapshot ingestion, provenance, deduplication, query coverage, and reviewer-pool reproducibility before attempting the frozen-catalogue run. Do not tune ranking weights until human labels are available.
