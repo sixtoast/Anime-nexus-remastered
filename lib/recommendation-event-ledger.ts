@@ -323,7 +323,7 @@ export function appendRecommendationLedgerEvent(
       throw new TypeError("Recommendation set positions and pre-optimisation ranks must be unique");
     }
   } else if (input.kind === "interaction" && input.impressionId) {
-    const impression = ledger.events.find(event =>
+    const impression = ledger.events.find((event): event is RecommendationImpressionEvent =>
       event.kind === "impression" && event.impressionId === input.impressionId,
     );
     if (!impression) throw new TypeError("Linked impression does not exist in this ledger");
