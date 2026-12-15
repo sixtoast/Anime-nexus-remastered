@@ -67,6 +67,10 @@ export interface RecommendationLedgerStore {
     event: RecommendationLedgerEvent,
     expectedRevision?: number,
   ): Promise<RecommendationLedgerSnapshot>;
+  replace(
+    ledger: RecommendationEventLedger,
+    expectedRevision?: number,
+  ): Promise<RecommendationLedgerSnapshot>;
   prune(
     policy: RecommendationLedgerRetentionPolicy,
     expectedRevision?: number,
@@ -203,6 +207,21 @@ function applyRetentionPolicy(
   return selected;
 }
 
+function validateImportedLedger(input: RecommendationEventLedger): RecommendationEventLedger {
+  if (!input || input.schemaVersion !== 1 || !Array.isArray(input.events)) {
+    throw new TypeError("Imported recommendation ledger has an unsupported schema");
+  }
+  let validated = createEmptyRecommendationEventLedger();
+  for (const event of input.events) {
+    const next = appendRecommendationLedgerEvent(validated, event);
+    if (next === validated) {
+      throw new TypeError("Imported recommendation ledger contains duplicate event IDs");
+    }
+    validated = next;
+  }
+  return validated;
+}
+
 class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
   private readonly database: IDBDatabase;
 
@@ -272,6 +291,54 @@ class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
         revision: metadata.revision + 1,
         eventCount: metadata.eventCount + 1,
         lastUpdatedAt: appendedEvent.recordedAt,
+      };
+    } catch (error) {
+      abortQuietly(transaction);
+      await done.catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async replace(
+    input: RecommendationEventLedger,
+    expectedRevision?: number,
+  ): Promise<RecommendationLedgerSnapshot> {
+    if (expectedRevision !== undefined) assertRevision(expectedRevision, "expectedRevision");
+    const validated = validateImportedLedger(input);
+    const transaction = this.database.transaction([EVENTS_STORE, META_STORE, DERIVED_STORE], "readwrite");
+    const done = transactionCompletion(transaction);
+    try {
+      const eventStore = transaction.objectStore(EVENTS_STORE);
+      const metadataStore = transaction.objectStore(META_STORE);
+      const derivedStore = transaction.objectStore(DERIVED_STORE);
+      const metadata = await requestResult(
+        metadataStore.get(META_KEY) as IDBRequest<LedgerMetadataRecord>,
+      );
+      if (!metadata) throw new Error("Recommendation ledger metadata is missing");
+      if (expectedRevision !== undefined && expectedRevision !== metadata.revision) {
+        throw new RecommendationLedgerRevisionConflictError(expectedRevision, metadata.revision);
+      }
+
+      await requestResult(eventStore.clear());
+      for (const event of validated.events) {
+        await requestResult(eventStore.add({ eventId: event.eventId, event }));
+      }
+      const lastUpdatedAt = validated.events[validated.events.length - 1]?.recordedAt ?? null;
+      await Promise.all([
+        requestResult(metadataStore.put({
+          ...metadata,
+          revision: metadata.revision + 1,
+          eventCount: validated.events.length,
+          lastUpdatedAt,
+        } satisfies LedgerMetadataRecord)),
+        requestResult(derivedStore.clear()),
+      ]);
+      await done;
+      return {
+        ledger: validated,
+        revision: metadata.revision + 1,
+        eventCount: validated.events.length,
+        lastUpdatedAt,
       };
     } catch (error) {
       abortQuietly(transaction);
