@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import { createAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
-import { compileOfflineBenchmarkRunFile } from "./offline-benchmark-query-suite.ts";
+import { assertPreparedRunSnapshotIdentity, compileOfflineBenchmarkRunFile } from "./offline-benchmark-query-suite.ts";
 import { runOfflineRecommendationBenchmark } from "./offline-recommendation-benchmark.ts";
 
 const capturedAt="2026-12-13T12:00:00.000Z";
@@ -102,6 +102,9 @@ describe("offline benchmark query suite compiler",()=>{
       snapshotPath:"data/benchmarks/catalogue-snapshots/anilist-2026-12-13.json",
       createdAt:"2026-12-13T12:30:00.000Z",
     });
+    assert.equal(prepared.catalogueSnapshotId,snapshot.snapshotId);
+    assert.doesNotThrow(()=>assertPreparedRunSnapshotIdentity(snapshot.snapshotId,snapshot));
+    assert.throws(()=>assertPreparedRunSnapshotIdentity("anilist-wrong-snapshot",snapshot),/does not match the loaded frozen snapshot/);
     const query=prepared.queries[0];
     assert.equal(query.query.asOfDate,snapshot.asOfDate);
     assert.equal(query.request.requestedAt,snapshot.capturedAt);

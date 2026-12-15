@@ -2,14 +2,12 @@ import { access, readFile, mkdir, writeFile, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { AniListBenchmarkSnapshot } from "../lib/anilist-benchmark-snapshot.ts";
 import {
-  runOfflineRecommendationBenchmark,
-  type OfflineRecommendationBenchmarkInput,
-} from "../lib/offline-recommendation-benchmark.ts";
+  assertPreparedRunSnapshotIdentity,
+  type PreparedOfflineBenchmarkRunFile,
+} from "../lib/offline-benchmark-query-suite.ts";
+import { runOfflineRecommendationBenchmark } from "../lib/offline-recommendation-benchmark.ts";
 
-interface OfflineBenchmarkRunFile extends Omit<OfflineRecommendationBenchmarkInput,"snapshot"> {
-  readonly schemaVersion: 1;
-  readonly snapshotPath: string;
-}
+type OfflineBenchmarkRunFile = PreparedOfflineBenchmarkRunFile;
 
 function safeSegment(value:string,label:string):string {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(value) || value==="." || value==="..") {
@@ -56,7 +54,8 @@ async function main():Promise<void> {
   const [snapshotRootReal,snapshotPathReal]=await Promise.all([realpath(snapshotRoot),realpath(snapshotPath)]);
   assertWithin(snapshotRootReal,snapshotPathReal,"snapshotPath");
   const snapshot=JSON.parse(await readFile(snapshotPathReal,"utf8")) as AniListBenchmarkSnapshot;
-  const {schemaVersion:_schemaVersion,snapshotPath:_snapshotPath,...runInput}=input;
+  assertPreparedRunSnapshotIdentity(input.catalogueSnapshotId, snapshot);
+  const {schemaVersion:_schemaVersion,snapshotPath:_snapshotPath,catalogueSnapshotId:_catalogueSnapshotId,...runInput}=input;
   const result=runOfflineRecommendationBenchmark({...runInput,snapshot});
 
   const retrievalBase=resolve(cwd,"data/benchmarks/retrieval-results");
@@ -102,6 +101,14 @@ async function main():Promise<void> {
     schemaVersion:1,
     benchmarkId:result.benchmarkId,
     catalogueSnapshotId:result.catalogueSnapshotId,
+    snapshotProvenance: {
+      capturedAt: snapshot.capturedAt,
+      asOfDate: snapshot.asOfDate,
+      provider: snapshot.source.provider,
+      endpoint: snapshot.source.endpoint,
+      querySha256: snapshot.source.querySha256,
+      selection: snapshot.selection,
+    },
     createdAt:result.createdAt,
     indexDiagnostics:result.indexDiagnostics,
     queries:summaries,
