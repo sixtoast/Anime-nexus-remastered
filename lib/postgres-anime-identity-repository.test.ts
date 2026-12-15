@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { Pool } from "pg";
 import {
   createCanonicalAnimeId,
+  createIdentityMappingEvidence,
   createProviderIdentifier,
   createResolvedAnimeIdentity,
 } from "./domain/anime-identity.ts";
@@ -56,6 +57,13 @@ const mal = createProviderIdentifier("mal", "100");
 const anilist = createProviderIdentifier("anilist", "200");
 const canonical = createCanonicalAnimeId("01JPOSTGRESIDENTITY1");
 const otherCanonical = createCanonicalAnimeId("01JPOSTGRESIDENTITY2");
+const crossProviderEvidence = createIdentityMappingEvidence({
+  source: mal,
+  target: anilist,
+  method: "provider-cross-reference",
+  confidence: 0.99,
+  observedAt: "2026-12-15T12:00:00.000Z",
+});
 
 function identity() {
   return createResolvedAnimeIdentity({
@@ -88,7 +96,7 @@ describe("PostgreSQL canonical anime identity repository", () => {
     pool.client.entityRows = [{
       canonical_id: canonical,
       mapping_status: "cross-provider-verified",
-      evidence: [],
+      evidence: [crossProviderEvidence],
     }];
     pool.client.aliasRows = [
       { provider: "mal", provider_id: "100", canonical_id: canonical },
