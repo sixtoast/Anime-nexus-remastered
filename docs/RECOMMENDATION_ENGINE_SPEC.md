@@ -227,7 +227,7 @@ No new engine becomes the default because it has more features or performs well 
 - evaluate candidate recall before ranking.
 
 ### Metrics
-- relevance: Recall@K, nDCG@K, MRR, graded NDCG when ratings/outcomes exist;
+- relevance: Recall@K, nDCG@K, MRR and graded nDCG from adjudicated 0–3 relevance ratings, reported separately for raw relevance rank and final list position;
 - retrieval: candidate recall, unique catalogue reach and source contribution;
 - list quality: graded intra-list diversity, novelty, serendipity and franchise redundancy;
 - calibration: Brier score / reliability curves for actual probability outputs;
@@ -342,4 +342,4 @@ npm run benchmark:recall:evaluate -- \
 
 The evaluator checks benchmark and snapshot identity, query-task alignment, candidate membership and retrieval audit sidecars. It reports final candidate recall, pre-quota channel recall, post-quota channel recall, relevant losses at quota/global-cap stages, channel-exclusive contribution, overlap, anchor exclusions and bounded-scan warnings.
 
-It deliberately does not calculate Recall@K or MRR: retrieval admission order is not a relevance rank. Ranking metrics must wait for a separately evaluated ranking stage.
+It deliberately does not calculate Recall@K or MRR: retrieval admission order is not a relevance rank. Ranking metrics are computed separately for pre-optimisation relevance rank and final MMR list position, using compiled 0–3 human grades, constraint-fit outcomes and explicit judgement-coverage diagnostics. Ranking metrics still require complete adjudicated labels for the exact frozen pool.

@@ -14,7 +14,8 @@
     "benchmark:recall:evaluate": "node --experimental-strip-types scripts/evaluate-candidate-recall.ts",
     "benchmark:run:offline": "node --experimental-strip-types scripts/run-offline-recommendation-benchmark.ts",
     "benchmark:run:prepare": "node --experimental-strip-types scripts/prepare-offline-benchmark-run.ts",
-    "benchmark:annotations:agreement": "node --experimental-strip-types scripts/evaluate-recommendation-benchmark-agreement.ts"
+    "benchmark:annotations:agreement": "node --experimental-strip-types scripts/evaluate-recommendation-benchmark-agreement.ts",
+    "benchmark:ranking:evaluate": "node --experimental-strip-types scripts/evaluate-recommendation-ranking.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
