@@ -9,8 +9,13 @@ import type { ArtworkResolution } from "./catalogue-artwork";
 /**
  * Loads the locally generated manifest on the server. Missing or malformed
  * manifests deliberately return null; provider artwork is never a fallback.
+ *
+ * This loader exposes only approved artwork to its callers. Unavailable
+ * resolutions are intentionally collapsed to null at this boundary.
  */
-export async function getAnimeArtwork(anilistId: number): Promise<ArtworkResolution | null> {
+export async function getAnimeArtwork(
+  anilistId: number,
+): Promise<Extract<ArtworkResolution, { status: "approved" }> | null> {
   const reference = ANIME_ARTWORK_INDEX[anilistId];
   if (!reference) return null;
 
