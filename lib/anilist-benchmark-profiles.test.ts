@@ -76,6 +76,19 @@ describe("AniList benchmark profile builder",()=>{
     assert.equal(index.searchRelated([first.canonicalId], undefined, 10)[0].canonicalId,second.canonicalId);
   });
 
+  it("excludes tags when safety flags or relevance rank are unknown",()=>{
+    const unknownSafetyTags = [
+      {id:19,name:"Found Family",category:"Theme",rank:95,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:null},
+      {id:20,name:"Coming of Age",category:"Theme",rank:95,isGeneralSpoiler:null,isMediaSpoiler:false,isAdult:false},
+      {id:21,name:"Rivalry",category:"Theme",rank:95,isGeneralSpoiler:false,isMediaSpoiler:null,isAdult:false},
+      {id:22,name:"Tragedy",category:"Theme",rank:null,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+    ];
+    const frozen=snapshot([media(1,{genres:[],tags:unknownSafetyTags})]);
+    const [profile]=buildAniListBenchmarkItemProfiles(frozen);
+    assert.equal(profile.features.length,0);
+    assert.equal(profile.facts.some(item=>item.field==="tags"),false);
+  });
+
   it("does not infer features from missing tags or genres",()=>{
     const frozen=snapshot([media(1,{genres:null,tags:null,relations:{edges:[]}})]);
     const [profile]=buildAniListBenchmarkItemProfiles(frozen);
