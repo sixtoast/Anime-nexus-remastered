@@ -28,4 +28,7 @@ Reading `diagnostics.postingCount` is now O(1), rather than O(number of feature 
 
 ## Validation
 
-Pending pull-request CI.
+- PR #96 library test workflow `49606137402`: **309 tests / 41 suites / 0 failures**.
+- PR #96 quality workflow `49606137493`: artwork-layout tests passed; TypeScript check failed on the same pre-existing unrelated UI error `app/anime/[id]/page.tsx:83` (`ArtworkResolution` not narrowed to the approved-artwork shape). The UI file was not changed.
+- Merged squash commit: `99af9120f231caf6efca6c3d7a720957988e5443`.
+- Branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
