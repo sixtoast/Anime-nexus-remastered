@@ -22,4 +22,7 @@ No retrieval result, similarity score, ranking, quota, eligibility, UI, provider
 
 ## Validation
 
-Pending pull-request CI.
+- PR #95 library test workflow `49605473454`: **308 tests / 41 suites / 0 failures**.
+- PR #95 quality workflow `49605473417`: artwork-layout tests passed; TypeScript check failed on the same pre-existing unrelated UI error `app/anime/[id]/page.tsx:83` (`ArtworkResolution` union not narrowed to the approved-artwork shape). The UI file was not changed.
+- Merged squash commit: `84c62f4c1e66668f4c9c19fe17acf597ed36fa17`.
+- The working branch was reset to the merge commit; all completed backend branches are synchronised to the latest `main` head after checkpoint updates.
