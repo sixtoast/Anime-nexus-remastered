@@ -22,7 +22,11 @@ import {
 import {
   buildUserPreferenceProfile,
 } from "./user-preference-profile.ts";
-import type { PreferenceAggregationPolicy } from "./recommendation-preferences.ts";
+import {
+  aggregatePreferenceEvidence,
+  type AggregatedPreferenceProfile,
+  type PreferenceAggregationPolicy,
+} from "./recommendation-preferences.ts";
 import type { TasteClusterPolicy } from "./preference-clusters.ts";
 import {
   buildRecommendationOutcomeAttribution,
@@ -46,6 +50,13 @@ export interface RecommendationConsentInput {
   readonly recordedAt: string;
 }
 
+export interface ConsentedPreferenceSnapshot {
+  readonly snapshotRevision: number;
+  readonly asOf: string;
+  readonly preferences: UserPreferenceProfile;
+  readonly aggregates: AggregatedPreferenceProfile;
+}
+
 export interface RecommendationFeedbackService {
   snapshot(): Promise<RecommendationLedgerSnapshot>;
   setConsent(input: RecommendationConsentInput, expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
@@ -62,6 +73,12 @@ export interface RecommendationFeedbackService {
     readonly aggregationPolicy?: PreferenceAggregationPolicy;
     readonly clusterPolicy?: TasteClusterPolicy;
   }): Promise<UserPreferenceProfile | null>;
+  buildPreferenceSnapshot(input: {
+    readonly asOf: string;
+    readonly itemProfiles: readonly ItemProfile[];
+    readonly aggregationPolicy?: PreferenceAggregationPolicy;
+    readonly clusterPolicy?: TasteClusterPolicy;
+  }): Promise<ConsentedPreferenceSnapshot | null>;
   exportLedger(exportedAt: string): Promise<RecommendationLedgerExport>;
   importLedger(value: unknown, expectedRevision: number): Promise<RecommendationLedgerSnapshot>;
   applyRetention(policy: RecommendationLedgerRetentionPolicy, expectedRevision?: number): Promise<{
@@ -132,6 +149,48 @@ export function createRecommendationFeedbackService(
     return projectRecommendationLedgerToPreferenceEvidence(latest.ledger);
   }
 
+  async function buildPreferenceSnapshot(input: {
+    readonly asOf: string;
+    readonly itemProfiles: readonly ItemProfile[];
+    readonly aggregationPolicy?: PreferenceAggregationPolicy;
+    readonly clusterPolicy?: TasteClusterPolicy;
+  }): Promise<ConsentedPreferenceSnapshot | null> {
+    // Both projections share one exact evidence array and ledger revision.
+    const maximumSnapshotAttempts = 3;
+    for (let attempt = 0; attempt < maximumSnapshotAttempts; attempt += 1) {
+      const snapshot = await store.read();
+      if (!hasRecommendationLearningConsent(snapshot.ledger)) return null;
+
+      const evidence = projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
+      const preferences = buildUserPreferenceProfile({
+        evidence,
+        itemProfiles: input.itemProfiles,
+        asOf: input.asOf,
+        aggregationPolicy: input.aggregationPolicy,
+        clusterPolicy: input.clusterPolicy,
+      });
+      const aggregates = aggregatePreferenceEvidence({
+        evidence,
+        asOf: input.asOf,
+        policy: input.aggregationPolicy,
+      });
+
+      const verified = await store.read();
+      if (verified.revision === snapshot.revision) {
+        return {
+          snapshotRevision: snapshot.revision,
+          asOf: new Date(Date.parse(input.asOf)).toISOString(),
+          preferences,
+          aggregates,
+        };
+      }
+      if (!hasRecommendationLearningConsent(verified.ledger)) return null;
+    }
+
+    // Sustained cross-tab mutation makes the projection unverifiable.
+    return null;
+  }
+
   return {
     snapshot: () => store.read(),
 
@@ -185,32 +244,13 @@ export function createRecommendationFeedbackService(
     },
 
     async buildProfile(input) {
-      // Profile construction can take long enough for another tab to withdraw
-      // consent or append newer evidence. Verify the ledger revision after
-      // projection so a stale snapshot is never returned as current.
-      const maximumSnapshotAttempts = 3;
-      for (let attempt = 0; attempt < maximumSnapshotAttempts; attempt += 1) {
-        const snapshot = await store.read();
-        if (!hasRecommendationLearningConsent(snapshot.ledger)) return null;
-
-        const evidence = projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
-        const profile = buildUserPreferenceProfile({
-          evidence,
-          itemProfiles: input.itemProfiles,
-          asOf: input.asOf,
-          aggregationPolicy: input.aggregationPolicy,
-          clusterPolicy: input.clusterPolicy,
-        });
-
-        const verified = await store.read();
-        if (verified.revision === snapshot.revision) return profile;
-        if (!hasRecommendationLearningConsent(verified.ledger)) return null;
-      }
-
-      // Under sustained cross-tab writes, fail closed rather than publish a
-      // profile whose consent/evidence revision could not be verified.
-      return null;
+      const snapshot = await buildPreferenceSnapshot(input);
+      return snapshot?.preferences ?? null;
     },
+
+    buildPreferenceSnapshot,
+
+
 
     async exportLedger(exportedAt) {
       assertCanonicalTimestamp(exportedAt, "exportedAt");

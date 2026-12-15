@@ -341,4 +341,173 @@ describe("recommendation feedback service", () => {
     };
     assert.throws(() => validateRecommendationLedgerExport(invalid), /duplicate recommendation event IDs/i);
   });
+
+  it("builds profile and all preference horizons from one verified evidence revision", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await service.record(impression());
+      await service.record(like());
+
+      const snapshot = await service.buildPreferenceSnapshot({
+        asOf: t3, itemProfiles: [],
+      });
+      assert.ok(snapshot);
+      assert.equal(snapshot.snapshotRevision, 3);
+      assert.equal(snapshot.asOf, t3);
+      assert.equal(snapshot.preferences.stableEvidence.length, 2);
+      assert.equal(snapshot.preferences.stableEvidence[1]?.sourceEventId, "like-event");
+      const stableRomance = snapshot.aggregates.stable.features.find(item => item.feature === "romance");
+      assert.ok(stableRomance);
+      assert.equal(stableRomance.balance, 1);
+      assert.deepEqual(stableRomance.sourceEventIds, ["like-event"]);
+      assert.equal(snapshot.aggregates.generatedAt, snapshot.preferences.generatedAt);
+      assert.equal(snapshot.aggregates.recent.asOf, snapshot.asOf);
+      assert.equal(snapshot.aggregates.session.asOf, snapshot.asOf);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
+  it("returns no coherent preference snapshot without active consent", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      assert.equal(await service.buildPreferenceSnapshot({
+        asOf: t3, itemProfiles: [],
+      }), null);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
+  it("rejects a coherent snapshot when consent is withdrawn during projection", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await service.record(impression());
+      await service.record(like());
+
+      const originalRead = store.read.bind(store);
+      let readCount = 0;
+      store.read = async () => {
+        readCount += 1;
+        if (readCount === 2) {
+          await store.append({
+            schemaVersion: 1, kind: "consent", eventId: "consent-withdrawn",
+            scope: "recommendation-learning", action: "withdrawn",
+            policyVersion: "recommendation-learning-v1",
+            occurredAt: t3, recordedAt: t3,
+          });
+        }
+        return originalRead();
+      };
+
+      const snapshot = await service.buildPreferenceSnapshot({
+        asOf: t3, itemProfiles: [],
+      });
+      assert.equal(snapshot, null);
+      assert.equal(readCount, 2);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
+  it("retries a coherent snapshot after concurrent evidence is appended", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await store.appendMany([impression(), like()]);
+
+      const originalRead = store.read.bind(store);
+      let readCount = 0;
+      store.read = async () => {
+        readCount += 1;
+        if (readCount === 2) {
+          await store.append({
+            schemaVersion: 1, kind: "interaction", eventId: "save-during-preference-snapshot",
+            action: "save", itemId, occurredAt: t3, recordedAt: t3,
+          });
+        }
+        return originalRead();
+      };
+
+      const snapshot = await service.buildPreferenceSnapshot({
+        asOf: t3, itemProfiles: [],
+      });
+      assert.ok(snapshot);
+      assert.equal(snapshot.snapshotRevision, 3);
+      assert.equal(snapshot.preferences.stableEvidence.length, 3);
+      assert.equal(snapshot.aggregates.stable.includedEvidenceCount, 1);
+      assert.equal(readCount, 4);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
+  it("abstains when ledger writes prevent a stable preference snapshot", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      const originalRead = store.read.bind(store);
+      let readCount = 0;
+      let writeCount = 0;
+      store.read = async () => {
+        readCount += 1;
+        if (readCount % 2 === 0) {
+          writeCount += 1;
+          await store.append({
+            schemaVersion: 1, kind: "interaction", eventId: `continuous-write-${writeCount}`,
+            action: "save", itemId, occurredAt: t3, recordedAt: t3,
+          });
+        }
+        return originalRead();
+      };
+
+      const snapshot = await service.buildPreferenceSnapshot({
+        asOf: t3, itemProfiles: [],
+      });
+      assert.equal(snapshot, null);
+      assert.equal(readCount, 6);
+      assert.equal(writeCount, 3);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
 });
