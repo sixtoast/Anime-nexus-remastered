@@ -33,3 +33,14 @@ Compose the validated production catalogue runtime context and the revision-veri
 ## Validation
 
 Pending exact-head CI. Do not merge until library tests pass and quality logs show no new backend TypeScript errors beyond the known UI baseline.
+
+
+## Exact-head CI validation
+
+- Active PR #124 exact code/test head: `91bedfe2e1f357a13cb9b080609d11687ff74663`.
+- Domain/library workflow run `49663189323`: **429/429 tests passed**, 0 failed.
+- Quality workflow run `49663189150`: artwork analysis and artwork layout selector passed. Type-check failed only at the known unrelated UI baseline `app/anime/[id]/page.tsx:83` (TS2322, `ArtworkResolution` union not narrowed); no new backend TypeScript errors appeared. Build skipped after the baseline type-check failure.
+- The first run exposed one test expectation that used outdated error wording; corrected it to assert the current explicit revision/timestamp validation contract. The exact-head rerun above passed.
+- Main remained at `cd6a6f8ba7086c3bd5a62820a1b17fdb186abe9b`; branch comparison was 5 ahead / 0 behind with no merge conflict.
+- PRs #120 and #123 were closed as superseded and their branches reset to main (0 ahead / 0 behind). PR #124 is the only active implementation.
+- No UI changes, DB migration/write, identity mutation, catalogue activation or scheduled ingestion occurred.
