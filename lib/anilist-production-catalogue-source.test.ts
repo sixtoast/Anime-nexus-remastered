@@ -215,7 +215,7 @@ describe("AniList production catalogue page source", () => {
         const request = JSON.parse(String(init?.body)) as { variables: { page: number } };
         await Promise.resolve();
         active -= 1;
-        return response(payload([media(request.variables.page + 10)]));
+        return response(payload([media(request.variables.page + 10)], { page: request.variables.page }));
       },
       minimumRequestIntervalMs: 2_100,
       now: () => now,
