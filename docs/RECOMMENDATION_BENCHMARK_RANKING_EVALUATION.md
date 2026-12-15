@@ -59,7 +59,7 @@ Metrics are aggregated as macro averages overall, by recommendation task and by 
 
 Only score 2–3 with hard-constraint fit `pass` is relevant. Constraint-fit `fail` and `unknown` never count as relevant or gain. Unjudged candidates receive zero gain for metric computation but are reported separately; this is not a negative human label. Read coverage beside ranking metrics, and do not compare runs with different pools or annotation versions.
 
-If a query has no positive judged candidates, Recall, MRR and nDCG are null rather than fabricated as zero. Precision@K still uses K as its denominator, including when the list returns fewer than K items.
+If a query has no score-2+ judged candidates, Recall and MRR are null rather than fabricated as zero. Graded nDCG remains defined when a constraint-pass score-1 judgement has non-zero gain; it is null only when ideal DCG is zero. Precision@K still uses K as its denominator, including when the list returns fewer than K items.
 
 ## Command
 
