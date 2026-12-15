@@ -60,3 +60,45 @@ Implement a separate provider-neutral production catalogue persistence contract 
 - Readers never observe a pointer to a missing or invalid generation.
 - All tests run without paid services, external APIs, or production database credentials.
 - Feature branch is merged and returned to zero ahead/behind after PR completion.
+
+
+## Audit correction — existing implementation discovered on current main
+
+The first pass incorrectly treated persistence as not yet implemented. A broader current-main inspection found that the work was already completed and merged in PR #108. Do not create a second repository, migration, pointer table, or activation service.
+
+Existing implementation:
+- `db/migrations/0002_persistent_recommendation_catalogue.sql` creates immutable generation storage, a singleton active pointer, FK protection, payload metadata checks and an UPDATE/DELETE rejection trigger.
+- `db/migrations/0003_catalogue_coverage_manifest.sql` upgrades the persisted snapshot schema to v2.
+- `db/migrations/0004_catalogue_eligibility_metadata.sql` upgrades it to schema v3 and requires eligibility metadata to align with profile_count.
+- `lib/postgres-production-catalogue-repository.ts` implements persistence, read-time full snapshot/hash validation, repeatable-read active snapshot reads, identity-revision locking, active-pointer compare-and-swap and guarded rollback.
+- `lib/production-catalogue-orchestration.ts` implements build → persist → read current pointer → activate.
+- `lib/production-catalogue-runtime.ts` builds the recommendation runtime structures from one validated generation.
+- `lib/postgres-production-catalogue-repository.test.ts` covers idempotency, tampering, revision conflicts, CAS, stale state, rollback and missing generations.
+
+PR #108 was merged as `cac11aaf80da6613400c3adddd98f1747073213c`. Its domain/library workflow passed. Its quality workflow failed at the known unrelated `app/anime/[id]/page.tsx:83` ArtworkResolution type-check issue; the build was skipped. Later main validation recorded 452/452 library tests passing on PR #133's exact code/test head.
+
+## Live Neon schema audit — read-only
+
+Connected Neon project: `anime-nexus-core`, project ID `soft-frost-82308061`, default branch `main`, database `anime_nexus`.
+
+A read-only Neon branch description showed only these public tables:
+- `anime_identity_entities`
+- `anime_identity_provider_identifiers`
+- `anime_identity_repository_state`
+
+The catalogue generation and active-pointer tables are absent. Therefore migrations 0002, 0003 and 0004 are committed in Git but have not been applied to the connected Neon main branch. This agrees with PR #108's explicit safety note that its migration was not applied.
+
+No production schema or data was changed during this audit. The Neon migration tools require explicit user authorisation before applying schema changes to the parent branch. Do not attempt catalogue persistence, activation, or production ingestion until migrations 0002–0004 have been reviewed and explicitly authorised/applied.
+
+## Corrected next steps
+
+1. Stop duplicate implementation work: PR #108 already provides the persistence layer.
+2. Review the SQL migrations in order (0002 → 0003 → 0004) and verify their compatibility on a disposable Neon branch using the approved prepare/test workflow.
+3. Obtain explicit authorisation before applying the migrations to Neon main. The current user instruction to continue is not sufficient authorisation for a production database schema write.
+4. After authorised application, verify the three catalogue tables, constraints, trigger and singleton pointer exist; then run a read-only repository health check.
+5. Keep production ingestion and generation activation separate. Do not crawl, persist or activate a catalogue until the user explicitly approves that operation.
+6. Resume recommender evaluation on the latest main; do not base further feature work on this documentation-only branch unless a focused audit fix is identified.
+
+## Branch note
+
+This branch currently contains only this checkpoint document and is 1 commit ahead / 0 behind main. Its purpose is to preserve the audit correction and operational blocker, not to introduce duplicate persistence code.
