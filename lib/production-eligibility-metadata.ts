@@ -79,9 +79,10 @@ function parseReleaseYear(record: AnimeDetailRecord): {
   return { value: year, field: "startDate" };
 }
 
-export interface ProductionEligibilityMetadataBuildResult {
-  readonly recordsById: ReadonlyMap<CanonicalAnimeId, SourceAttributedEligibilityRecord>;
-  readonly diagnostics: {
+export type ProductionEligibilityMetadataContentRecord =
+  Omit<SourceAttributedEligibilityRecord, "catalogueSnapshotId">;
+
+export interface ProductionEligibilityMetadataDiagnostics {
     readonly inputRecordCount: number;
     readonly metadataRecordCount: number;
     readonly excludedAdultOrUnknownCount: number;
@@ -91,7 +92,16 @@ export interface ProductionEligibilityMetadataBuildResult {
     readonly knownEpisodeDurationCount: number;
     readonly knownReleaseYearCount: number;
     readonly intentionallyUnknownFieldCount: number;
-  };
+}
+
+export interface ProductionEligibilityMetadataContentBuildResult {
+  readonly contentById: ReadonlyMap<CanonicalAnimeId, ProductionEligibilityMetadataContentRecord>;
+  readonly diagnostics: ProductionEligibilityMetadataDiagnostics;
+}
+
+export interface ProductionEligibilityMetadataBuildResult {
+  readonly recordsById: ReadonlyMap<CanonicalAnimeId, SourceAttributedEligibilityRecord>;
+  readonly diagnostics: ProductionEligibilityMetadataDiagnostics;
 }
 
 /**
@@ -99,16 +109,14 @@ export interface ProductionEligibilityMetadataBuildResult {
  * warnings and streaming availability remain unknown because this adapter
  * does not retrieve authoritative evidence for them.
  */
-export function buildProductionEligibilityMetadata(input: {
+export function buildProductionEligibilityMetadataContent(input: {
   readonly records: readonly AnimeDetailRecord[];
   readonly canonicalIdByAniListId: ReadonlyMap<number, CanonicalAnimeId>;
-  readonly catalogueSnapshotId: string;
   readonly capturedAt: string;
-}): ProductionEligibilityMetadataBuildResult {
-  if (!input.catalogueSnapshotId.trim()) throw new TypeError("A catalogue generation ID is required");
+}): ProductionEligibilityMetadataContentBuildResult {
   canonicalTime(input.capturedAt, "Eligibility metadata capturedAt");
   const seenProviderIds = new Set<number>();
-  const records: Array<[CanonicalAnimeId, SourceAttributedEligibilityRecord]> = [];
+  const records: Array<[CanonicalAnimeId, ProductionEligibilityMetadataContentRecord]> = [];
   const seenCanonicalIds = new Set<CanonicalAnimeId>();
   let excludedAdultOrUnknownCount = 0;
   let excludedUnresolvedIdentityCount = 0;
@@ -178,7 +186,6 @@ export function buildProductionEligibilityMetadata(input: {
     records.push([canonicalId, {
       schemaVersion: 1,
       canonicalId,
-      catalogueSnapshotId: input.catalogueSnapshotId,
       capturedAt: input.capturedAt,
       facts: {
         format,
@@ -198,7 +205,7 @@ export function buildProductionEligibilityMetadata(input: {
 
   records.sort(([left], [right]) => left.localeCompare(right));
   return {
-    recordsById: new Map(records),
+    contentById: new Map(records),
     diagnostics: {
       inputRecordCount: input.records.length,
       metadataRecordCount: records.length,
@@ -211,5 +218,41 @@ export function buildProductionEligibilityMetadata(input: {
       // Four unsupported fields are intentionally unknown per retained record.
       intentionallyUnknownFieldCount: records.length * 4,
     },
+  };
+}
+
+
+/** Bind content-addressed metadata to the generation ID after its hash is known. */
+export function attachProductionEligibilityMetadataSnapshotId(
+  contentById: ReadonlyMap<CanonicalAnimeId, ProductionEligibilityMetadataContentRecord>,
+  catalogueSnapshotId: string,
+): ReadonlyMap<CanonicalAnimeId, SourceAttributedEligibilityRecord> {
+  if (!catalogueSnapshotId.trim()) throw new TypeError("A catalogue generation ID is required");
+  return new Map([...contentById].map(([canonicalId, record]) => {
+    if (record.canonicalId !== canonicalId) {
+      throw new TypeError("Eligibility metadata map key does not match its canonical ID");
+    }
+    return [canonicalId, { ...record, catalogueSnapshotId }] as const;
+  }));
+}
+
+/** Convenience wrapper for consumers that already know the catalogue generation ID. */
+export function buildProductionEligibilityMetadata(input: {
+  readonly records: readonly AnimeDetailRecord[];
+  readonly canonicalIdByAniListId: ReadonlyMap<number, CanonicalAnimeId>;
+  readonly catalogueSnapshotId: string;
+  readonly capturedAt: string;
+}): ProductionEligibilityMetadataBuildResult {
+  const built = buildProductionEligibilityMetadataContent({
+    records: input.records,
+    canonicalIdByAniListId: input.canonicalIdByAniListId,
+    capturedAt: input.capturedAt,
+  });
+  return {
+    recordsById: attachProductionEligibilityMetadataSnapshotId(
+      built.contentById,
+      input.catalogueSnapshotId,
+    ),
+    diagnostics: built.diagnostics,
   };
 }
