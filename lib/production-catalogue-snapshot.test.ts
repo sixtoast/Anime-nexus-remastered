@@ -4,6 +4,7 @@ import {
   buildProductionCatalogueSnapshot,
   createLocalAnimeIndexFromSnapshot,
   validateProductionCatalogueSnapshot,
+  type ProductionCatalogueCoverage,
 } from "./production-catalogue-snapshot.ts";
 import {
   createCanonicalAnimeId,
@@ -164,7 +165,7 @@ test("rejects incomplete, duplicated or inconsistent coverage manifests", () => 
   const item = record(1);
   const identities = new Map([[1, identity(1)]]);
   const base = coverageFor(1);
-  const buildWithCoverage = (coverage: typeof base) => buildProductionCatalogueSnapshot({
+  const buildWithCoverage = (coverage: ProductionCatalogueCoverage) => buildProductionCatalogueSnapshot({
     records: [item],
     identitiesByAniListId: identities,
     identityRevision: 7,
