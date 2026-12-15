@@ -111,6 +111,7 @@ function validMedia(value: unknown): value is AniListMedia {
   if (value.relations !== null) {
     if (!isObject(value.relations) || !Array.isArray(value.relations.edges)) return false;
     for (const edge of value.relations.edges) {
+      if (edge === null) continue;
       if (!isObject(edge) || typeof edge.relationType !== "string" || !("node" in edge)) return false;
       if (edge.node === null) continue;
       if (!isObject(edge.node) || !Number.isSafeInteger(edge.node.id) ||
@@ -121,6 +122,7 @@ function validMedia(value: unknown): value is AniListMedia {
   if (value.recommendations !== null) {
     if (!isObject(value.recommendations) || !Array.isArray(value.recommendations.nodes)) return false;
     for (const node of value.recommendations.nodes) {
+      if (node === null) continue;
       if (!isObject(node) || !nullableNumber(node.rating) || !("mediaRecommendation" in node)) return false;
       if (node.mediaRecommendation === null) continue;
       if (!isObject(node.mediaRecommendation) ||
