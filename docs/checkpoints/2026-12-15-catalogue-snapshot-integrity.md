@@ -20,10 +20,15 @@ The AniList snapshot validator verified the content fingerprint and per-item ide
 ## Validation status
 
 - Implementation and regression tests committed to the feature branch.
-- GitHub Actions validation has not yet completed.
-- The repository's existing unrelated typecheck error at `app/anime/[id]/page.tsx:83` remains out of scope.
-- Do not merge until the domain/library test workflow completes successfully.
+- Domain and library tests passed: **287 tests, 40 suites, 0 failures**.
+- Artwork-analysis tests and layout-selector tests passed.
+- Application typecheck still fails only at the pre-existing, out-of-scope `app/anime/[id]/page.tsx:83` artwork union mismatch; the application build was skipped.
+- PR #78 merged by squash as `d2b101b72bcc0027eee2487567e60f6a7c1b0ec7`.
+
+## Branch hygiene
+
+After merge, `backend/catalogue-snapshot-integrity` was reset to `main` and verified identical: 0 commits ahead, 0 behind.
 
 ## Next step
 
-Run CI for the pull request, verify the new snapshot tests, merge if domain/library tests pass, then reset this branch to `main` and verify zero ahead/behind. After that, benchmark dataset generation and reviewer annotation remain the next product milestone.
+Audit the benchmark catalogue export pipeline end-to-end: query coverage, provider pagination, retry behaviour, deduplication, adult-content filtering, provenance and deterministic snapshot identity. Then run the frozen snapshot and independent human annotation. Do not tune ranking weights until labels are available.
