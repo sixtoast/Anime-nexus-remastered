@@ -30,7 +30,7 @@ export interface AniListBenchmarkMedia {
   readonly episodes: number | null; readonly duration: number | null; readonly genres: readonly string[] | null;
   readonly averageScore: number | null; readonly popularity: number | null; readonly favourites: number | null; readonly isAdult: boolean | null;
   readonly tags: readonly { readonly id: number; readonly name: string; readonly category: string | null; readonly rank: number | null; readonly isGeneralSpoiler: boolean | null; readonly isMediaSpoiler: boolean | null; readonly isAdult: boolean | null }[] | null;
-  readonly relations: { readonly edges: readonly { readonly relationType: string; readonly node: { readonly id: number } }[] } | null;
+  readonly relations: { readonly edges: readonly ({ readonly relationType: string | null; readonly node: { readonly id: number } | null } | null)[] | null } | null;
   readonly siteUrl: string | null; readonly updatedAt: number | null;
 }
 export interface AniListBenchmarkSliceInput {
