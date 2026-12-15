@@ -106,6 +106,17 @@ function buildFacts(record: AnimeDetailRecord): ObservedCatalogueFact[] {
     Number.isFinite(tag.rank) && tag.rank >= 18,
   );
   addFact(facts, record, "tags", [...new Set(safeTags.map(tag => tag.name))].join(" ") || null, "Media.tags");
+  for (const tag of safeTags) {
+    facts.push({
+      field: "contentTag",
+      value: tag.name,
+      source: record.tags.provenance.source,
+      sourceRef: `anilist:${record.identity.anilistId}:tag:${tag.id}`,
+      observedAt: record.tags.provenance.fetchedAt,
+      retrievedAt: record.tags.provenance.fetchedAt,
+      freshness: "current",
+    });
+  }
   if (record.seasonYear.value !== null) addFact(facts, record, "releaseYear", record.seasonYear.value, "Media.seasonYear");
   else {
     const year = record.startDate.value ? Number(record.startDate.value.slice(0, 4)) : null;
