@@ -1,8 +1,10 @@
 # Frozen snapshot provenance checkpoint
 
 **Date:** 2026-12-15  
-**Branch:** `backend/snapshot-provenance-integrity`  
+**Branch:** `backend/snapshot-provenance-integrity` (merged; reset to `main`)  
 **Base:** `main` after PR #82  
+**PR:** #83 — Bind benchmark runs to complete frozen snapshot provenance  
+**Merge commit:** `742ce9fb2746d6a7b41e83a8669895afaf45c620`  
 **Scope:** Backend snapshot identity, prepared benchmark run binding and output manifest provenance only. No UI changes.
 
 ## Audit findings
@@ -22,13 +24,18 @@
 - Add regression tests for snapshot identity binding and for capture-time/page-budget changes even when the snapshot contains no media.
 - Document the identity and provenance contract in `docs/OFFLINE_RECOMMENDATION_BENCHMARK.md`.
 
-## Validation
+**Compatibility note:** Existing snapshot files and prepared run files created before this fingerprint/identity change must be regenerated. Do not manually edit their IDs to make them pass validation.
 
-- GitHub Actions checks pending.
+## Validation and merge
+
+- Corrected-head GitHub Actions library suite: **302 passed, 41 suites, 0 failures**.
+- Artwork analysis and artwork layout-selector checks passed.
+- Application typecheck still fails only at the pre-existing unrelated `app/anime/[id]/page.tsx:83` ArtworkResolution mismatch; build skipped after typecheck failed. No UI files were changed.
+- PR #83 merged by squash as `742ce9fb2746d6a7b41e83a8669895afaf45c620`.
+- Feature branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
 - No live export or benchmark run was performed.
-- No production catalogue, ranking weights, UI or paid services changed.
-- The known unrelated application typecheck issue at `app/anime/[id]/page.tsx:83` remains out of scope.
+- No production catalogue, ranking weights or paid services changed.
 
 ## Next step
 
-Run library and quality checks. Merge only after snapshot fingerprint and prepared-run binding tests pass. Then reset the branch to `main` and verify zero ahead/behind. With provider export, completeness, snapshot identity and run provenance secured, the next milestone is producing the first real frozen snapshot and beginning blinded annotation.
+With provider response validation, export completeness, snapshot identity and run provenance secured, the next milestone is producing the first real frozen snapshot and beginning blinded annotation. The benchmark workflow still requires a manual GitHub Actions dispatch; use the configured default of 10 pages per slice unless a deliberate coverage change is documented.
