@@ -63,4 +63,5 @@ describe("recommendation benchmark reviewer agreement",()=>{
     assert.throws(()=>evaluateRecommendationBenchmarkAgreement({
       benchmarkId:"agreement-v1",catalogueSnapshotId:"snapshot-v1",candidatePools:[...pools,...pools],ratings:[],
     }),/unique query IDs/);
-  });});
+  });
+});
