@@ -28,6 +28,7 @@ Each frozen snapshot slice records the actual `pagesRequested` and `pagesFetched
 - A slice cannot claim more pages requested than were fetched, and duplicate IDs within one slice are rejected as possible pagination overlap.
 - Discovery slices intentionally overlap. Because mutable AniList fields can change between requests, the exporter performs a canonical hydration pass after discovery: it collects the unique discovered IDs, re-fetches them in exact-ID batches of at most 50, verifies every batch contains exactly the requested IDs, and replaces every slice copy with that single canonical response for the ID.
 - The snapshot builder still rejects conflicting duplicates. Canonical hydration prevents time-separated discovery copies from reaching that guard as competing provider states; it does not weaken or bypass the guard.
+- This provides one consistent canonical response per AniList ID, not an atomic provider-wide point-in-time transaction; AniList's public GraphQL API does not expose a catalogue snapshot transaction. The snapshot capture timestamp is recorded after hydration completes.
 - Required-ID slices must contain exactly the requested unique IDs, with no extras and no further page.
 
 A truncated snapshot is still a valid bounded benchmark catalogue, but its slice metadata must remain visible in the run manifest and must not be described as a complete provider catalogue.
