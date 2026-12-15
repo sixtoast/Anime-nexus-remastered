@@ -65,6 +65,7 @@ export interface ProductionCatalogueCollectionInput {
   readonly hydrateBatch?: (ids: readonly number[]) => Promise<AnimeCatalogueBatchResult>;
   readonly batchOptions?: AnimeCatalogueBatchOptions;
   readonly sleep?: (milliseconds: number) => Promise<void>;
+  readonly now?: () => number;
   /** Delay between the discovery client and hydration client, and between bounded hydration calls. */
   readonly providerRequestIntervalMs?: number;
 }
@@ -150,6 +151,8 @@ export async function collectBoundedProductionCatalogue(
     });
   }
   const sleep = input.sleep ?? defaultSleep;
+  const now = input.now ?? Date.now;
+  let providerBlockedUntilMs = 0;
   const observations: number[] = [];
   const coverageSlices: ProductionCatalogueCoverageSlice[] = [];
 
@@ -184,6 +187,10 @@ export async function collectBoundedProductionCatalogue(
       }
       pagesFetched += 1;
       recordObservations += page.records.length;
+      if (page.rateLimit.remaining === 0 && page.rateLimit.resetAt !== null &&
+          page.rateLimit.resetAt > 0) {
+        providerBlockedUntilMs = Math.max(providerBlockedUntilMs, page.rateLimit.resetAt * 1_000);
+      }
       for (const record of page.records) {
         const id = record.identity.anilistId;
         if (!Number.isSafeInteger(id) || id <= 0) {
@@ -224,7 +231,9 @@ export async function collectBoundedProductionCatalogue(
     }));
   const hydratedRecords: AnimeDetailRecord[] = [];
   for (let offset = 0; offset < uniqueIds.length; offset += MAX_HYDRATION_BATCH_SIZE) {
-    if (providerRequestIntervalMs > 0) await sleep(providerRequestIntervalMs);
+    const resetDelay = Math.max(0, providerBlockedUntilMs - now());
+    const delay = Math.max(providerRequestIntervalMs, resetDelay);
+    if (delay > 0) await sleep(delay);
     const requestedIds = uniqueIds.slice(offset, offset + MAX_HYDRATION_BATCH_SIZE);
     const result = await hydrateBatch(requestedIds);
     if (result.status === "not-found") {
