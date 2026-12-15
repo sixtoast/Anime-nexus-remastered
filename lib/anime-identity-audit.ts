@@ -89,12 +89,10 @@ export function createAnimeIdentityAudit(input: {
   assertCanonicalTimestamp(input.generatedAt);
 
   const malGroups = new Map<number, typeof input.snapshot.items[number][]>();
-  const invalidMalItems = new Set<number>();
 
   for (const item of input.snapshot.items) {
     if (item.malId === null) continue;
     if (!Number.isSafeInteger(item.malId) || item.malId <= 0) {
-      invalidMalItems.add(item.providerIdentifier.id as unknown as number);
       continue;
     }
     const group = malGroups.get(item.malId) ?? [];
