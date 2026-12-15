@@ -147,16 +147,31 @@ export function createRecommendationFeedbackService(
     preferenceEvidence: currentPreferenceEvidence,
 
     async buildProfile(input) {
-      const snapshot = await store.read();
-      if (!hasRecommendationLearningConsent(snapshot.ledger)) return null;
-      const evidence = projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
-      return buildUserPreferenceProfile({
-        evidence,
-        itemProfiles: input.itemProfiles,
-        asOf: input.asOf,
-        aggregationPolicy: input.aggregationPolicy,
-        clusterPolicy: input.clusterPolicy,
-      });
+      // Profile construction can take long enough for another tab to withdraw
+      // consent or append newer evidence. Verify the ledger revision after
+      // projection so a stale snapshot is never returned as current.
+      const maximumSnapshotAttempts = 3;
+      for (let attempt = 0; attempt < maximumSnapshotAttempts; attempt += 1) {
+        const snapshot = await store.read();
+        if (!hasRecommendationLearningConsent(snapshot.ledger)) return null;
+
+        const evidence = projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
+        const profile = buildUserPreferenceProfile({
+          evidence,
+          itemProfiles: input.itemProfiles,
+          asOf: input.asOf,
+          aggregationPolicy: input.aggregationPolicy,
+          clusterPolicy: input.clusterPolicy,
+        });
+
+        const verified = await store.read();
+        if (verified.revision === snapshot.revision) return profile;
+        if (!hasRecommendationLearningConsent(verified.ledger)) return null;
+      }
+
+      // Under sustained cross-tab writes, fail closed rather than publish a
+      // profile whose consent/evidence revision could not be verified.
+      return null;
     },
 
     async exportLedger(exportedAt) {
