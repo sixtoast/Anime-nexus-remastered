@@ -98,7 +98,14 @@ test("rejects duplicate provider records and duplicate canonical assignments", (
   assert.throws(() => build([record(1), record(1)]), /Duplicate AniList record/);
   assert.throws(() => buildProductionCatalogueSnapshot({
     records: [record(1), record(2)],
-    identitiesByAniListId: new Map([[1, identity(1)], [2, identity(1)]]),
+    identitiesByAniListId: new Map([
+      [1, identity(1)],
+      [2, createResolvedAnimeIdentity({
+        canonicalId: identity(1).canonicalId,
+        identifiers: [createProviderIdentifier("anilist", 2)],
+        mappingStatus: "provider-only",
+      })],
+    ]),
     identityRevision: 7,
     createdAt: fetchedAt,
   }), /same canonical ID/);
