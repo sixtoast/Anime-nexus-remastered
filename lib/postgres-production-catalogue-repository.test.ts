@@ -390,4 +390,87 @@ describe("PostgreSQL persistent production catalogue generations", () => {
     }), error => error instanceof CatalogueGenerationNotFoundError);
     assert.equal(pool.client.active.generation_id, null);
   });
+
+  it("reads the active pointer and immutable generation in one repeatable-read transaction", async () => {
+    const pool = new FakePool();
+    const store = repository(pool);
+    const built = snapshot();
+    await store.persistGeneration(built);
+    await store.activateGeneration({
+      generationId: built.generationId,
+      expectedActiveGenerationId: null,
+      expectedIdentityRevision: 4,
+    });
+    pool.client.queries.length = 0;
+
+    const result = await store.readActiveGenerationSnapshot();
+    assert.equal(result.status, "ready");
+    if (result.status !== "ready") throw new Error("Expected a ready catalogue snapshot");
+    assert.equal(result.snapshot.generationId, built.generationId);
+    assert.equal(result.snapshot.contentSha256, built.contentSha256);
+    assert.equal(result.active.isCurrent, true);
+    assert.ok(pool.client.queries[0]?.startsWith("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"));
+    const identityRead = pool.client.queries.findIndex(query =>
+      query.includes("FROM ANIME_IDENTITY_REPOSITORY_STATE"),
+    );
+    const pointerRead = pool.client.queries.findIndex(query =>
+      query.includes("FROM RECOMMENDATION_CATALOGUE_ACTIVE_GENERATION"),
+    );
+    const generationRead = pool.client.queries.findIndex(query =>
+      query.includes("FROM RECOMMENDATION_CATALOGUE_GENERATIONS"),
+    );
+    assert.ok(identityRead > 0 && pointerRead > identityRead && generationRead > pointerRead);
+    assert.equal(pool.client.queries.at(-1), "COMMIT");
+  });
+
+  it("returns an explicit empty state when no production generation is active", async () => {
+    const pool = new FakePool();
+    const store = repository(pool);
+    const result = await store.readActiveGenerationSnapshot();
+    assert.equal(result.status, "empty");
+    assert.equal(result.snapshot, null);
+    assert.equal(result.active.generationId, null);
+    assert.equal(pool.client.queries.at(-1), "COMMIT");
+  });
+
+  it("does not expose a generation when the active pointer is stale", async () => {
+    const pool = new FakePool();
+    const store = repository(pool);
+    const built = snapshot();
+    await store.persistGeneration(built);
+    await store.activateGeneration({
+      generationId: built.generationId,
+      expectedActiveGenerationId: null,
+      expectedIdentityRevision: 4,
+    });
+    pool.client.identityRevision = 5;
+    pool.client.queries.length = 0;
+
+    const result = await store.readActiveGenerationSnapshot();
+    assert.equal(result.status, "stale");
+    assert.equal(result.snapshot, null);
+    assert.equal(result.active.isCurrent, false);
+    assert.equal(pool.client.queries.some(query =>
+      query.includes("FROM RECOMMENDATION_CATALOGUE_GENERATIONS"),
+    ), false);
+    assert.equal(pool.client.queries.at(-1), "COMMIT");
+  });
+
+  it("fails closed when an active pointer references a missing generation payload", async () => {
+    const pool = new FakePool();
+    const store = repository(pool);
+    pool.client.active = {
+      generation_id: "catalogue-aaaaaaaaaaaaaaaaaaaaaaaa",
+      identity_revision: "4",
+      activation_version: "1",
+      activated_at: fetchedAt,
+    };
+
+    await assert.rejects(
+      store.readActiveGenerationSnapshot(),
+      error => error instanceof CatalogueGenerationNotFoundError,
+    );
+    assert.equal(pool.client.queries.at(-1), "ROLLBACK");
+  });
+
 });
