@@ -63,3 +63,8 @@ Preference-profile lookup traverses the inverted posting list for each positive 
 ## Item-neighbour retrieval index efficiency
 
 Item-neighbour search uses the union of inverted feature postings for the known anchor profiles. Since weighted Jaccard similarity is zero for profiles with no shared indexed features, unrelated catalogue entries do not need a similarity calculation. The diagnostic form `searchSimilarWithDiagnostics` reports anchor count, posting visits, candidate profiles and total index profiles. The existing `searchSimilar` API remains a hits-only wrapper for callers that do not need diagnostics. Posting visits count repeated entries across anchor features and are not a relevance signal.
+
+
+## Lexical retrieval index efficiency
+
+The local BM25 lexical index maintains an inverted term-to-document posting map alongside document frequencies. Query evaluation unions the postings for normalised query terms and scores only documents containing at least one query term; document-frequency and average-document-length statistics still use the full indexed catalogue. `searchLexicalWithDiagnostics` reports query-term count, posting visits, candidate-document count and total indexed documents. The existing `searchLexical` method remains a hits-only compatibility wrapper. Posting visits count repeated document entries across query terms.

@@ -36,6 +36,17 @@ export interface LocalSimilarSearchResult {
   };
 }
 
+export interface LocalLexicalSearchResult {
+  readonly hits: readonly LocalIndexHit[];
+  readonly diagnostics: {
+    readonly queryTermCount: number;
+    /** Term-posting entries visited across query terms, including overlaps. */
+    readonly lexicalPostingVisitCount: number;
+    readonly candidateDocumentCount: number;
+    readonly indexDocumentCount: number;
+  };
+}
+
 export interface LocalPreferenceRetrievalChannel {
   readonly id: string;
   readonly kind: "taste-cluster" | "stable" | "recent" | "session" | "explicit-target";
@@ -248,6 +259,7 @@ export class LocalAnimeIndex {
   /** Inverted postings keep feature lookup proportional to matching candidates. */
   private readonly featurePostings = new Map<ItemFeatureKey, Set<CanonicalAnimeId>>();
   private readonly lexical = new Map<CanonicalAnimeId, LexicalDocument>();
+  private readonly lexicalPostings = new Map<string, Set<CanonicalAnimeId>>();
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageDocumentLength: number;
   private readonly policy: LocalAnimeIndexPolicy;
@@ -286,6 +298,9 @@ export class LocalAnimeIndex {
       totalLength += document.length;
       for (const term of document.termFrequency.keys()) {
         this.documentFrequency.set(term, (this.documentFrequency.get(term) ?? 0) + 1);
+        const posting = this.lexicalPostings.get(term) ?? new Set<CanonicalAnimeId>();
+        posting.add(profile.canonicalId);
+        this.lexicalPostings.set(term, posting);
       }
     }
     this.averageDocumentLength = this.profiles.size > 0
@@ -515,14 +530,42 @@ export class LocalAnimeIndex {
   }
 
   searchLexical(queryTerms: readonly string[], limit: number): LocalIndexHit[] {
+    return [...this.searchLexicalWithDiagnostics(queryTerms, limit).hits];
+  }
+
+  searchLexicalWithDiagnostics(
+    queryTerms: readonly string[],
+    limit: number,
+  ): LocalLexicalSearchResult {
     this.assertLimit(limit);
     const terms = [...new Set(queryTerms.flatMap(normaliseSearchTerms))];
-    if (!terms.length || this.averageDocumentLength <= 0) return [];
+    if (!terms.length || this.averageDocumentLength <= 0) {
+      return {
+        hits: [],
+        diagnostics: {
+          queryTermCount: terms.length,
+          lexicalPostingVisitCount: 0,
+          candidateDocumentCount: 0,
+          indexDocumentCount: this.lexical.size,
+        },
+      };
+    }
+
+    const candidateIds = new Set<CanonicalAnimeId>();
+    let lexicalPostingVisitCount = 0;
+    for (const term of terms) {
+      for (const canonicalId of this.lexicalPostings.get(term) ?? []) {
+        lexicalPostingVisitCount += 1;
+        candidateIds.add(canonicalId);
+      }
+    }
 
     const k1 = 1.2;
     const b = 0.75;
     const hits: LocalIndexHit[] = [];
-    for (const [canonicalId, document] of this.lexical) {
+    for (const canonicalId of candidateIds) {
+      const document = this.lexical.get(canonicalId);
+      if (!document) continue;
       let score = 0;
       const refs: string[] = [];
       for (const term of terms) {
@@ -536,7 +579,16 @@ export class LocalAnimeIndex {
       }
       if (score > 0) hits.push({ canonicalId, score, evidenceRefs: [...new Set(refs)] });
     }
-    return hits.sort((a, b) => b.score - a.score || a.canonicalId.localeCompare(b.canonicalId)).slice(0, limit);
+    hits.sort((a, b) => b.score - a.score || a.canonicalId.localeCompare(b.canonicalId));
+    return {
+      hits: hits.slice(0, limit),
+      diagnostics: {
+        queryTermCount: terms.length,
+        lexicalPostingVisitCount,
+        candidateDocumentCount: candidateIds.size,
+        indexDocumentCount: this.lexical.size,
+      },
+    };
   }
 
   searchRelated(
