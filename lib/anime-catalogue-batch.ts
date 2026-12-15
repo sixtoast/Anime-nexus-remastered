@@ -54,21 +54,6 @@ function nullableNumber(value: unknown): boolean {
 function nullableBoolean(value: unknown): boolean {
   return value === undefined || value === null || typeof value === "boolean";
 }
-function validDate(value: unknown): boolean {
-  return value === undefined || value === null || (isObject(value) &&
-    nullableNumber(value.year) && nullableNumber(value.month) && nullableNumber(value.day));
-}
-function validTitle(value: unknown): boolean {
-  return value === undefined || value === null || (isObject(value) &&
-    nullableString(value.userPreferred) && nullableString(value.english) &&
-    nullableString(value.romaji) && nullableString(value.native));
-}
-function validTag(value: unknown): boolean {
-  return isObject(value) && Number.isSafeInteger(value.id) && Number(value.id) > 0 &&
-    typeof value.name === "string" && nullableString(value.category) &&
-    nullableNumber(value.rank) && nullableBoolean(value.isGeneralSpoiler) &&
-    nullableBoolean(value.isMediaSpoiler) && nullableBoolean(value.isAdult);
-}
 function hasOwn(value: Record<string, unknown>, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(value, key);
 }
