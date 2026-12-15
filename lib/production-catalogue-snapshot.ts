@@ -8,8 +8,30 @@ import {
   type LocalAnimeIndexPolicy,
 } from "./local-anime-index.ts";
 
+export type ProductionCatalogueSort = "POPULARITY_DESC" | "SCORE_DESC" | "ID_DESC";
+
+export interface ProductionCatalogueCoverageSlice {
+  readonly sort: ProductionCatalogueSort;
+  readonly pageSize: number;
+  readonly maxPages: number;
+  readonly pagesFetched: number;
+  readonly recordObservations: number;
+  /** True when the configured 5,000-record window ended while more provider pages remained. */
+  readonly hasMoreBeyondWindow: boolean;
+}
+
+export interface ProductionCatalogueCoverage {
+  readonly provider: "anilist";
+  /** This is an intentionally bounded discovery cohort, not the entire AniList catalogue. */
+  readonly scope: "bounded-discovery-cohort";
+  readonly slices: readonly ProductionCatalogueCoverageSlice[];
+  readonly sourceRecordCount: number;
+  readonly uniqueRecordCount: number;
+  readonly duplicateObservationCount: number;
+}
+
 export interface ProductionCatalogueSnapshot {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly generationId: string;
   readonly createdAt: string;
   readonly identityRevision: number;
@@ -19,6 +41,7 @@ export interface ProductionCatalogueSnapshot {
     readonly profileSchemaVersion: 1;
   };
   readonly profileCount: number;
+  readonly coverage: ProductionCatalogueCoverage;
   readonly profiles: readonly ItemProfile[];
   readonly contentSha256: string;
 }
@@ -79,9 +102,10 @@ function canonicaliseProfile(profile: ItemProfile): ItemProfile {
 }
 
 function contentHash(input: {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly identityRevision: number;
   readonly profileCount: number;
+  readonly coverage: ProductionCatalogueCoverage;
   readonly profiles: readonly ItemProfile[];
 }): string {
   return createHash("sha256").update(stableJson(input)).digest("hex");
@@ -93,6 +117,60 @@ function deepFreeze<T>(value: T): T {
     for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
   }
   return value;
+}
+
+function validateProductionCatalogueCoverage(
+  coverage: ProductionCatalogueCoverage,
+  inputRecordCount: number,
+): ProductionCatalogueCoverage {
+  if (coverage.provider !== "anilist" || coverage.scope !== "bounded-discovery-cohort") {
+    throw new TypeError("Production catalogue coverage scope is invalid");
+  }
+  if (!Array.isArray(coverage.slices) || coverage.slices.length === 0) {
+    throw new TypeError("Production catalogue coverage must contain at least one completed slice");
+  }
+
+  const allowedSorts = new Set<ProductionCatalogueSort>([
+    "POPULARITY_DESC", "SCORE_DESC", "ID_DESC",
+  ]);
+  let previousSort = "";
+  let observedRecords = 0;
+  const seenSorts = new Set<string>();
+  for (const slice of coverage.slices) {
+    if (!allowedSorts.has(slice.sort) || seenSorts.has(slice.sort) ||
+        slice.sort <= previousSort) {
+      throw new TypeError("Production catalogue coverage slices must use unique, sorted AniList sort modes");
+    }
+    previousSort = slice.sort;
+    seenSorts.add(slice.sort);
+    if (!Number.isSafeInteger(slice.pageSize) || slice.pageSize < 1 || slice.pageSize > 50 ||
+        !Number.isSafeInteger(slice.maxPages) || slice.maxPages < 1 || slice.maxPages > 100 ||
+        slice.pageSize * slice.maxPages > 5_000 ||
+        !Number.isSafeInteger(slice.pagesFetched) || slice.pagesFetched < 1 ||
+        slice.pagesFetched > slice.maxPages ||
+        !Number.isSafeInteger(slice.recordObservations) || slice.recordObservations < 0 ||
+        slice.recordObservations > slice.pageSize * slice.pagesFetched ||
+        typeof slice.hasMoreBeyondWindow !== "boolean") {
+      throw new TypeError("Production catalogue coverage slice metadata is invalid");
+    }
+    if (slice.hasMoreBeyondWindow &&
+        (slice.pagesFetched !== slice.maxPages ||
+         slice.recordObservations !== slice.pageSize * slice.maxPages)) {
+      throw new TypeError("A bounded slice can report remaining provider pages only at its configured window limit");
+    }
+    observedRecords += slice.recordObservations;
+  }
+
+  if (!Number.isSafeInteger(coverage.sourceRecordCount) ||
+      coverage.sourceRecordCount !== observedRecords ||
+      !Number.isSafeInteger(coverage.uniqueRecordCount) ||
+      coverage.uniqueRecordCount !== inputRecordCount ||
+      !Number.isSafeInteger(coverage.duplicateObservationCount) ||
+      coverage.duplicateObservationCount !== coverage.sourceRecordCount - coverage.uniqueRecordCount ||
+      coverage.duplicateObservationCount < 0) {
+    throw new TypeError("Production catalogue coverage record counts do not reconcile");
+  }
+  return coverage;
 }
 
 /**
@@ -108,11 +186,13 @@ export function buildProductionCatalogueSnapshot(input: {
   readonly identitiesByAniListId: ReadonlyMap<number, ResolvedAnimeIdentity>;
   readonly identityRevision: number;
   readonly createdAt: string;
+  readonly coverage: ProductionCatalogueCoverage;
 }): ProductionCatalogueBuildResult {
   if (!Number.isSafeInteger(input.identityRevision) || input.identityRevision < 0) {
     throw new RangeError("identityRevision must be a non-negative safe integer");
   }
   assertTimestamp(input.createdAt, "createdAt");
+  const coverage = validateProductionCatalogueCoverage(input.coverage, input.records.length);
 
   const seenProviderIds = new Set<number>();
   const profiles: ItemProfile[] = [];
@@ -156,9 +236,10 @@ export function buildProductionCatalogueSnapshot(input: {
   }
 
   const hashInput = {
-    schemaVersion: 1 as const,
+    schemaVersion: 2 as const,
     identityRevision: input.identityRevision,
     profileCount: profiles.length,
+    coverage,
     profiles,
   };
   const contentSha256 = contentHash(hashInput);
@@ -189,7 +270,7 @@ export function buildProductionCatalogueSnapshot(input: {
 export function validateProductionCatalogueSnapshot(
   snapshot: ProductionCatalogueSnapshot,
 ): ProductionCatalogueSnapshot {
-  if (snapshot.schemaVersion !== 1) throw new TypeError("Unsupported production catalogue snapshot schema");
+  if (snapshot.schemaVersion !== 2) throw new TypeError("Unsupported production catalogue snapshot schema");
   if (!/^catalogue-[a-f0-9]{24}$/.test(snapshot.generationId)) {
     throw new TypeError("Production catalogue generation ID is invalid");
   }
@@ -207,6 +288,7 @@ export function validateProductionCatalogueSnapshot(
       snapshot.profileCount !== snapshot.profiles.length) {
     throw new TypeError("Production catalogue profile count does not match its payload");
   }
+  validateProductionCatalogueCoverage(snapshot.coverage, snapshot.coverage.uniqueRecordCount);
 
   let previousId = "";
   const ids = new Set<string>();
@@ -224,6 +306,7 @@ export function validateProductionCatalogueSnapshot(
     schemaVersion: snapshot.schemaVersion,
     identityRevision: snapshot.identityRevision,
     profileCount: snapshot.profileCount,
+    coverage: snapshot.coverage,
     profiles: snapshot.profiles,
   });
   if (snapshot.contentSha256 !== expectedHash ||
