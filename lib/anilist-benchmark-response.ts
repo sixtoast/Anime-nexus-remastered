@@ -74,13 +74,16 @@ function validateRelations(value: unknown, path: string): void {
   if (value === null) return;
   if (!isRecord(value)) throw new TypeError(`AniList response has an invalid ${path}; expected object or null`);
   const edges = requireField(value, "edges", path);
-  if (!Array.isArray(edges)) throw new TypeError(`AniList response has an invalid ${path}.edges; expected array`);
+  if (edges === null) return;
+  if (!Array.isArray(edges)) throw new TypeError(`AniList response has an invalid ${path}.edges; expected array or null`);
   edges.forEach((edge, index) => {
+    if (edge === null) return;
     const edgePath = `${path}.edges[${index}]`;
-    if (!isRecord(edge)) throw new TypeError(`AniList response has an invalid ${edgePath}; expected object`);
-    requireString(requireField(edge, "relationType", edgePath), `${edgePath}.relationType`);
+    if (!isRecord(edge)) throw new TypeError(`AniList response has an invalid ${edgePath}; expected object or null`);
+    requireNullableString(requireField(edge, "relationType", edgePath), `${edgePath}.relationType`);
     const node = requireField(edge, "node", edgePath);
-    if (!isRecord(node)) throw new TypeError(`AniList response has an invalid ${edgePath}.node; expected object`);
+    if (node === null) return;
+    if (!isRecord(node)) throw new TypeError(`AniList response has an invalid ${edgePath}.node; expected object or null`);
     requireInt(requireField(node, "id", `${edgePath}.node`), `${edgePath}.node.id`, 1);
   });
 }
