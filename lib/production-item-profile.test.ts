@@ -113,3 +113,20 @@ test("rejects adult or unknown adult-status records instead of silently indexing
     identity: identity(),
   }), /explicitly non-adult/);
 });
+
+
+test("unknown tag rank or safety flags never become production preference evidence", () => {
+  const unknownRank = record();
+  if (!unknownRank.tags.value) throw new Error("Expected fixture tag");
+  unknownRank.tags.value[0].rank = null;
+  const rankProfile = buildProductionItemProfile({ record: unknownRank, identity: identity() });
+  assert.equal(rankProfile.features.some(feature => feature.feature === "relationship-progression"), false);
+  assert.equal(rankProfile.facts.some(fact => fact.field === "tags"), false);
+
+  const unknownSafety = record();
+  if (!unknownSafety.tags.value) throw new Error("Expected fixture tag");
+  unknownSafety.tags.value[0].isAdult = null;
+  const safetyProfile = buildProductionItemProfile({ record: unknownSafety, identity: identity() });
+  assert.equal(safetyProfile.features.some(feature => feature.feature === "relationship-progression"), false);
+  assert.equal(safetyProfile.facts.some(fact => fact.field === "tags"), false);
+});
