@@ -509,12 +509,12 @@ export async function getAnimeDetail(id: number): Promise<AnimeCatalogueResult> 
     }
     const media = payload.data.Media;
     if (media === null) return { status: "not-found" };
-    if (!isObject(media) || typeof media.id !== "number") {
+    if (!isAniListMedia(media)) {
       return { status: "unavailable", reason: "invalid-response" };
     }
 
     const fetchedAt = new Date().toISOString();
-    return { status: "ok", record: mapMedia(media as unknown as AniListMedia, fetchedAt), cache: "provider-cache" };
+    return { status: "ok", record: mapMedia(media, fetchedAt), cache: "provider-cache" };
   } catch {
     return { status: "unavailable", reason: "provider-error" };
   }
