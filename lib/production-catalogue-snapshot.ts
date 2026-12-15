@@ -1,5 +1,14 @@
 import { createHash } from "node:crypto";
 import type { AnimeDetailRecord } from "./anime-catalogue.ts";
+import {
+  attachProductionEligibilityMetadataSnapshotId,
+  buildProductionEligibilityMetadataContent,
+  type ProductionEligibilityMetadataContentRecord,
+} from "./production-eligibility-metadata.ts";
+import {
+  hydrateCandidateEligibilityMetadata,
+  type EligibilityFactField,
+} from "./eligibility-metadata.ts";
 import { buildProductionItemProfile } from "./production-item-profile.ts";
 import type { ResolvedAnimeIdentity } from "./domain/anime-identity.ts";
 import { validateItemProfile, type ItemProfile } from "./domain/recommendation.ts";
@@ -31,7 +40,7 @@ export interface ProductionCatalogueCoverage {
 }
 
 export interface ProductionCatalogueSnapshot {
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   readonly generationId: string;
   readonly createdAt: string;
   readonly identityRevision: number;
@@ -43,6 +52,8 @@ export interface ProductionCatalogueSnapshot {
   readonly profileCount: number;
   readonly coverage: ProductionCatalogueCoverage;
   readonly profiles: readonly ItemProfile[];
+  /** Source-attributed hard-eligibility facts, committed by the generation hash. */
+  readonly eligibilityMetadata: readonly ProductionEligibilityMetadataContentRecord[];
   readonly contentSha256: string;
 }
 
@@ -102,11 +113,12 @@ function canonicaliseProfile(profile: ItemProfile): ItemProfile {
 }
 
 function contentHash(input: {
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   readonly identityRevision: number;
   readonly profileCount: number;
   readonly coverage: ProductionCatalogueCoverage;
   readonly profiles: readonly ItemProfile[];
+  readonly eligibilityMetadata: readonly ProductionEligibilityMetadataContentRecord[];
 }): string {
   return createHash("sha256").update(stableJson(input)).digest("hex");
 }
@@ -239,12 +251,31 @@ export function buildProductionCatalogueSnapshot(input: {
     throw new TypeError("Cannot create an empty production catalogue generation");
   }
 
+  const canonicalIdByAniListId = new Map(
+    [...input.identitiesByAniListId].map(([providerId, identity]) =>
+      [providerId, identity.canonicalId] as const,
+    ),
+  );
+  const eligibilityBuild = buildProductionEligibilityMetadataContent({
+    records: input.records,
+    canonicalIdByAniListId,
+    capturedAt: input.createdAt,
+  });
+  const eligibilityMetadata = [...eligibilityBuild.contentById.values()]
+    .sort((left, right) => compareStableText(left.canonicalId, right.canonicalId));
+
+  if (eligibilityMetadata.length !== profiles.length ||
+      eligibilityMetadata.some((item, index) => item.canonicalId !== profiles[index]?.canonicalId)) {
+    throw new TypeError("Production eligibility metadata must cover every indexed profile exactly once");
+  }
+
   const hashInput = {
-    schemaVersion: 2 as const,
+    schemaVersion: 3 as const,
     identityRevision: input.identityRevision,
     profileCount: profiles.length,
     coverage,
     profiles,
+    eligibilityMetadata,
   };
   const contentSha256 = contentHash(hashInput);
   const snapshot: ProductionCatalogueSnapshot = {
@@ -274,7 +305,7 @@ export function buildProductionCatalogueSnapshot(input: {
 export function validateProductionCatalogueSnapshot(
   snapshot: ProductionCatalogueSnapshot,
 ): ProductionCatalogueSnapshot {
-  if (snapshot.schemaVersion !== 2) throw new TypeError("Unsupported production catalogue snapshot schema");
+  if (snapshot.schemaVersion !== 3) throw new TypeError("Unsupported production catalogue snapshot schema");
   if (!/^catalogue-[a-f0-9]{24}$/.test(snapshot.generationId)) {
     throw new TypeError("Production catalogue generation ID is invalid");
   }
@@ -307,12 +338,61 @@ export function validateProductionCatalogueSnapshot(
     ids.add(profile.canonicalId);
   }
 
+  const expectedCanonicalIds = snapshot.profiles.map(profile => profile.canonicalId);
+  const metadataCanonicalIds = snapshot.eligibilityMetadata.map(item => item.canonicalId);
+  if (metadataCanonicalIds.some((id, index) =>
+      id !== expectedCanonicalIds[index] ||
+      (index > 0 && id <= metadataCanonicalIds[index - 1]))) {
+    throw new TypeError("Production eligibility metadata must be uniquely sorted and align with profile identities");
+  }
+
+  const recordsById = attachProductionEligibilityMetadataSnapshotId(
+    new Map(snapshot.eligibilityMetadata.map(item => [item.canonicalId, item] as const)),
+    snapshot.generationId,
+  );
+  const fields: readonly EligibilityFactField[] = [
+    "format", "episodes", "episodeDurationMinutes", "totalRuntimeMinutes",
+    "releaseYear", "audioLanguages", "hasDub", "contentTags", "availability",
+  ];
+  for (const record of snapshot.eligibilityMetadata) {
+    if (record.schemaVersion !== 1 || record.capturedAt !== snapshot.createdAt) {
+      throw new TypeError("Production eligibility metadata schema or capture timestamp is invalid");
+    }
+    for (const field of fields) {
+      if (record.facts[field] !== null && record.facts[field] !== undefined &&
+          !record.provenance[field]) {
+        throw new TypeError(`Production eligibility fact ${field} is missing source provenance`);
+      }
+    }
+  }
+  hydrateCandidateEligibilityMetadata({
+    candidateIds: expectedCanonicalIds,
+    recordsById,
+    catalogueSnapshotId: snapshot.generationId,
+    freshnessPolicy: {
+      policyVersion: "production-snapshot-validation-v1",
+      maxAgeMsByField: {
+        format: Number.MAX_SAFE_INTEGER,
+        episodes: Number.MAX_SAFE_INTEGER,
+        episodeDurationMinutes: Number.MAX_SAFE_INTEGER,
+        totalRuntimeMinutes: Number.MAX_SAFE_INTEGER,
+        releaseYear: Number.MAX_SAFE_INTEGER,
+        audioLanguages: Number.MAX_SAFE_INTEGER,
+        hasDub: Number.MAX_SAFE_INTEGER,
+        contentTags: Number.MAX_SAFE_INTEGER,
+        availability: Number.MAX_SAFE_INTEGER,
+      },
+    },
+    now: snapshot.createdAt,
+  });
+
   const expectedHash = contentHash({
     schemaVersion: snapshot.schemaVersion,
     identityRevision: snapshot.identityRevision,
     profileCount: snapshot.profileCount,
     coverage: snapshot.coverage,
     profiles: snapshot.profiles,
+    eligibilityMetadata: snapshot.eligibilityMetadata,
   });
   if (snapshot.contentSha256 !== expectedHash ||
       snapshot.generationId !== `catalogue-${expectedHash.slice(0, 24)}`) {
