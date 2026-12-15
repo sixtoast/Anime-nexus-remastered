@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { assertExactAniListIdSet, parseAniListPagePayload, type AniListPagePayload } from "../lib/anilist-benchmark-response.ts";
 import {
   ANILIST_BENCHMARK_ENDPOINT,
-  ANILIST_BENCHMARK_QUERY,
+  buildAniListBenchmarkRequest,
   createAniListBenchmarkSnapshot,
   type AniListBenchmarkMedia,
   type AniListBenchmarkSliceInput,
@@ -43,7 +43,12 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
       response = await fetch(ANILIST_BENCHMARK_ENDPOINT, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json", "user-agent": "Anime-Nexus-Remastered-Benchmark/1.0" },
-        body: JSON.stringify({ query: ANILIST_BENCHMARK_QUERY, variables: { page, perPage: PER_PAGE, sort: [sort], ids: ids ?? null } }),
+        body: JSON.stringify(buildAniListBenchmarkRequest({
+          page,
+          perPage: PER_PAGE,
+          sort,
+          ...(ids === undefined ? {} : { ids }),
+        })),
         signal: AbortSignal.timeout(15_000),
       });
       if (!response.ok) {

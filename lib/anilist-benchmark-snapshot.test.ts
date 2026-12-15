@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ANILIST_BENCHMARK_QUERY, createAniListBenchmarkSnapshot, createBenchmarkEntityId, validateAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
+import {
+  ANILIST_BENCHMARK_QUERY,
+  ANILIST_BENCHMARK_QUERY_WITH_IDS,
+  ANILIST_BENCHMARK_QUERY_SHA256,
+  buildAniListBenchmarkRequest,
+  createAniListBenchmarkSnapshot,
+  createBenchmarkEntityId,
+  validateAniListBenchmarkSnapshot,
+  type AniListBenchmarkMedia,
+} from "./anilist-benchmark-snapshot.ts";
 function media(overrides: Partial<AniListBenchmarkMedia> = {}): AniListBenchmarkMedia {
   return { id:1,idMal:2,title:{userPreferred:"Example",english:"Example",romaji:"Example",native:null},
     format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},episodes:12,duration:24,genres:["Action"],
@@ -50,7 +59,19 @@ describe("AniList benchmark catalogue snapshots", () => {
   });
 
   it("supports exact required-ID slices and deduplicates them into the frozen catalogue", () => {
-    assert.match(ANILIST_BENCHMARK_QUERY,/id_in:\s*\$ids/);
+    assert.doesNotMatch(ANILIST_BENCHMARK_QUERY,/id_in:/);
+    assert.match(ANILIST_BENCHMARK_QUERY_WITH_IDS,/id_in:\s*\$ids/);
+    const unfiltered = buildAniListBenchmarkRequest({ page: 1, perPage: 50, sort: "POPULARITY_DESC" });
+    assert.equal(unfiltered.query, ANILIST_BENCHMARK_QUERY);
+    assert.equal("ids" in unfiltered.variables, false);
+    const filtered = buildAniListBenchmarkRequest({ page: 1, perPage: 50, sort: "ID_DESC", ids: [171018, 20464] });
+    assert.equal(filtered.query, ANILIST_BENCHMARK_QUERY_WITH_IDS);
+    assert.deepEqual(filtered.variables.ids, [171018, 20464]);
+    assert.throws(() => buildAniListBenchmarkRequest({ page: 1, perPage: 50, sort: "ID_DESC", ids: [] }), /1 to 50 unique positive IDs/);
+    assert.throws(() => buildAniListBenchmarkRequest({ page: 1, perPage: 50, sort: "ID_DESC", ids: [1, 1] }), /1 to 50 unique positive IDs/);
+    assert.throws(() => buildAniListBenchmarkRequest({ page: 0, perPage: 50, sort: "ID_DESC" }), /positive safe integer/);
+    assert.throws(() => buildAniListBenchmarkRequest({ page: 1, perPage: 51, sort: "ID_DESC" }), /integer from 1 to 50/);
+    assert.equal(snapshot().source.querySha256, ANILIST_BENCHMARK_QUERY_SHA256);
     const value=createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
       {id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
       {id:"required-ids",sort:"ID_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media({id:8,idMal:null})]},
