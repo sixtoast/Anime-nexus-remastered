@@ -2,8 +2,8 @@ import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
   attachProductionEligibilityMetadataSnapshotId,
   type ProductionEligibilityMetadataContentRecord,
-  type SourceAttributedEligibilityRecord,
 } from "./production-eligibility-metadata.ts";
+import type { SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
 import {
   createLocalAnimeIndexFromSnapshot,
   validateProductionCatalogueSnapshot,
