@@ -53,3 +53,11 @@ Reason: the current generation ID is content-addressed from the catalogue snapsh
 - Exact-head CI is pending. Migration `0004` is committed only; it has not been applied.
 
 - Eligibility content records retain each provider record's own retrieval/capture timestamp, not the later catalogue build time. This keeps content-addressed generation IDs stable when identical source evidence is rebuilt at a different wall-clock time; snapshot validation only requires each record capture to be no later than generation creation.
+
+
+## CI feedback and fixes
+
+- Initial library runs exposed two test issues, not snapshot implementation failures:
+  - The pre-existing idempotent-generation test expected equal generation IDs across different build times. Eligibility content now uses each source record's own capture/retrieval timestamp rather than the later build timestamp; the latest run confirmed this idempotency test now passes.
+  - The persisted-tamper test attempted to mutate the deeply frozen object returned by the fake repository's first validation read. It now deep-clones the JSON payload before simulating database tampering.
+- The earlier quality workflow stopped at its artwork-layout selector because the shared library test command included the failing tamper test. The next exact-head run must confirm the test fix and continue through type-check.
