@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { AnimeDetailRecord } from "./anime-catalogue.ts";
 import { buildProductionItemProfile } from "./production-item-profile.ts";
 import type { ResolvedAnimeIdentity } from "./domain/anime-identity.ts";
-import type { ItemProfile } from "./domain/recommendation.ts";
+import { validateItemProfile, type ItemProfile } from "./domain/recommendation.ts";
 import {
   LocalAnimeIndex,
   type LocalAnimeIndexPolicy,
@@ -211,6 +211,7 @@ export function validateProductionCatalogueSnapshot(
   let previousId = "";
   const ids = new Set<string>();
   for (const profile of snapshot.profiles) {
+    validateItemProfile(profile);
     if (profile.canonicalId <= previousId) {
       throw new TypeError("Production catalogue profiles must be uniquely sorted by canonical ID");
     }
@@ -229,7 +230,7 @@ export function validateProductionCatalogueSnapshot(
       snapshot.generationId !== `catalogue-${expectedHash.slice(0, 24)}`) {
     throw new TypeError("Production catalogue content hash or generation ID does not match its payload");
   }
-  return snapshot;
+  return deepFreeze(snapshot);
 }
 
 /** Construct a fresh query index from a validated immutable generation. */
