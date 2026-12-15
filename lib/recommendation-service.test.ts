@@ -6,7 +6,10 @@ import { LocalAnimeIndex } from "./local-anime-index.ts";
 import { aggregatePreferenceEvidence } from "./recommendation-preferences.ts";
 import { buildUserPreferenceProfile } from "./user-preference-profile.ts";
 import type { CandidateEligibilityFacts, RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
-import type { SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
+import type {
+  EligibilityMetadataFreshnessPolicy,
+  SourceAttributedEligibilityRecord,
+} from "./eligibility-metadata.ts";
 import {
   recommendAnime,
   type RecommendationScoringPolicy,
@@ -16,6 +19,16 @@ import type { RecommendationExplanationPolicy } from "./recommendation-explanati
 
 const now = "2026-12-15T12:00:00.000Z";
 const snapshotId = "catalogue-service-v1";
+const eligibilityFreshnessPolicy: EligibilityMetadataFreshnessPolicy = {
+  policyVersion: "service-freshness-v1",
+  maxAgeMsByField: {
+    format: 30 * 86_400_000, episodes: 30 * 86_400_000,
+    episodeDurationMinutes: 30 * 86_400_000, totalRuntimeMinutes: 30 * 86_400_000,
+    releaseYear: 365 * 86_400_000, audioLanguages: 7 * 86_400_000,
+    hasDub: 7 * 86_400_000, contentTags: 30 * 86_400_000,
+    availability: 86_400_000,
+  },
+};
 const ids = [1, 2, 3].map(value => createCanonicalAnimeId(`01JSERVICE000${value}`));
 const facts: CandidateEligibilityFacts = {
   format: "TV",
@@ -146,6 +159,7 @@ function run(input: {
     aggregates,
     eligibilityMetadataById: input.records ?? new Map(itemProfiles.map(item => [item.canonicalId, metadata(item.canonicalId)])),
     catalogueSnapshotId: snapshotId,
+    eligibilityFreshnessPolicy,
     userState,
     itemProfilesById: input.profiles ?? new Map(itemProfiles.map(item => [item.canonicalId, item])),
     ...options,
@@ -195,6 +209,7 @@ describe("unified recommendation orchestration service", () => {
       aggregates: aggregatePreferenceEvidence({ evidence: [], asOf: now }),
       eligibilityMetadataById: new Map([[ids[0]!, metadata(ids[0]!)] ]),
       catalogueSnapshotId: snapshotId,
+      eligibilityFreshnessPolicy,
       userState,
       itemProfilesById: new Map([[ids[0]!, profile(ids[0]!, 0.9)]]),
       ...original,
@@ -204,4 +219,30 @@ describe("unified recommendation orchestration service", () => {
       },
     }), /between 0 and 1/);
   });
+
+  it("does not score candidates whose source facts have expired", () => {
+    const staleRecord = metadata(ids[0]!);
+    const old = "2026-10-01T12:00:00.000Z";
+    const stale: SourceAttributedEligibilityRecord = {
+      ...staleRecord,
+      provenance: {
+        format: {
+          ...staleRecord.provenance.format!,
+          observedAt: old,
+          retrievedAt: old,
+        },
+      },
+    };
+    const result = run({ records: new Map([
+      [ids[0]!, stale],
+      [ids[1]!, metadata(ids[1]!)],
+      [ids[2]!, metadata(ids[2]!)],
+    ]) });
+    assert.equal(result.diagnostics.retrievedCount, 3);
+    assert.equal(result.diagnostics.needsEvidenceCount, 1);
+    assert.equal(result.diagnostics.scoredCount, 2);
+    assert.equal(result.retrievalEligibility.needsEvidenceCandidates[0]?.candidate.canonicalId, ids[0]);
+    assert.equal(result.retrievalEligibility.diagnostics.metadataHydration.freshnessPolicyVersion, "service-freshness-v1");
+  });
+
 });
