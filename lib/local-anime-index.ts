@@ -523,10 +523,12 @@ export class LocalAnimeIndex {
     }
     const anchorIdSet = new Set(uniqueAnchorIds);
     const hits: LocalIndexHit[] = [];
+    let candidateProfileCount = 0;
     for (const canonicalId of candidateIds) {
       if (anchorIdSet.has(canonicalId)) continue;
       const features = this.features.get(canonicalId);
       if (!features) continue;
+      candidateProfileCount += 1;
       const scores = anchors.map((anchor) => weightedJaccard(anchor, features));
       const score = Math.max(...scores);
       if (score > 0) {
@@ -543,7 +545,7 @@ export class LocalAnimeIndex {
       diagnostics: {
         anchorCount: anchors.length,
         featurePostingVisitCount,
-        candidateProfileCount: candidateIds.size,
+        candidateProfileCount,
         indexProfileCount: this.profiles.size,
       },
     };
