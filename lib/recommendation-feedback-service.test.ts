@@ -60,6 +60,7 @@ describe("recommendation feedback service", () => {
     const service = createRecommendationFeedbackService(store);
     try {
       assert.equal(await service.buildProfile({ asOf: t3, itemProfiles: [] }), null);
+      assert.equal(await service.buildPreferenceContext({ asOf: t3, itemProfiles: [] }), null);
       await service.setConsent({
         eventId: "consent-granted", action: "granted",
         policyVersion: "recommendation-learning-v1",
@@ -80,6 +81,7 @@ describe("recommendation feedback service", () => {
         occurredAt: t3, recordedAt: t3,
       });
       assert.equal(await service.buildProfile({ asOf: t3, itemProfiles: [] }), null);
+      assert.equal(await service.buildPreferenceContext({ asOf: t3, itemProfiles: [] }), null);
       assert.deepEqual(await service.preferenceEvidence(), []);
     } finally {
       store.close();
