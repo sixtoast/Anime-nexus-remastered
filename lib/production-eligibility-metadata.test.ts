@@ -87,8 +87,8 @@ describe("production eligibility metadata adapter", () => {
     assert.throws(() => build([record({ format: "UNKNOWN" })]), /Unsupported AniList anime format/);
     assert.throws(() => build([record({ episodes: 0 })]), /positive safe integer/);
     assert.throws(() => build([record({ duration: -1 })]), /positive finite number/);
-    assert.throws(() => build([record({ startDate: { year: 1800, month: null, day: null }, seasonYear: null })]), /date is outside/);
-    assert.throws(() => build([record({ startDate: { year: 2024, month: 13, day: null }, seasonYear: null })]), /date is outside/);
+    assert.throws(() => build([record({ startDate: { year: 1800, month: null, day: null }, seasonYear: null })]), /outside supported date bounds/);
+    assert.throws(() => build([record({ startDate: { year: 2024, month: 13, day: null }, seasonYear: null })]), /outside supported date bounds/);
   });
 
   it("rejects duplicate provider IDs and canonical identity collisions", () => {
