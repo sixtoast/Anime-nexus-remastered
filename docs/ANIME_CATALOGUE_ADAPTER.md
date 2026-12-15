@@ -89,4 +89,12 @@ The current AniList adapter does not establish audio language, English dub statu
 
 A source's `freshness: "current"` label is not trusted indefinitely. `hydrateCandidateEligibilityMetadata` now requires a caller-supplied, versioned `EligibilityMetadataFreshnessPolicy` with a positive maximum age for every eligibility field. Retrieval older than that field's configured age is downgraded to unknown before hard-constraint evaluation. There is deliberately no hidden default TTL: the production caller must choose and version the policy appropriate to its refresh cadence. Expiring availability evidence is also checked against its own `expiresAt` value.
 
-The freshness-policy version and stale/unknown counts are retained in hydration diagnostics. The adapter and freshness policy are pure deterministic code; they do not persist metadata or activate catalogue generations.
+The freshness-policy version and stale/unknown counts are retained in hydration diagnostics. Production catalogue snapshot schema v3 embeds the sorted eligibility records in the same immutable JSONB generation payload as the ItemProfiles. The eligibility records are included in the SHA-256 content hash and generation ID, so a change to hard-eligibility facts necessarily creates a different catalogue generation. The stored content omits the generation ID while hashing to avoid a circular dependency; the ID is attached when records are hydrated for request-time eligibility checks. Migration `0004_catalogue_eligibility_metadata.sql` upgrades the schema constraint to v3 and requires one eligibility record per indexed profile. The migration is not applied automatically.
+
+
+### Immutable snapshot binding
+
+- Every indexed profile must have exactly one eligibility metadata record with the same canonical ID.
+- Records are sorted by canonical ID and validated for field types, provenance and timestamp chronology before the snapshot hash is accepted.
+- Metadata is committed in the same immutable generation payload; it is not stored in a separately mutable table.
+- Changing an eligibility fact changes the generation hash/ID, even if the interpreted ItemProfile features remain unchanged.
