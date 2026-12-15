@@ -42,6 +42,6 @@ The canonical pass adds one exact-ID request per 50 unique discovered records. W
 ## Branch hygiene
 
 - Feature branch `backend/anilist-canonical-record-hydration` was reset to the merge commit after PR #87.
-- Branch comparison against `main` is to be verified after reset.
+- Branch `backend/anilist-canonical-record-hydration` was reset again after the checkpoint update; comparison against `main` verified **0 ahead / 0 behind**.
 
 No ranking weights, production profiles, paid services or UI files changed.
