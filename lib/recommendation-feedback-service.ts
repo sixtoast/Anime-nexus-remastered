@@ -24,6 +24,10 @@ import {
 } from "./user-preference-profile.ts";
 import type { PreferenceAggregationPolicy } from "./recommendation-preferences.ts";
 import type { TasteClusterPolicy } from "./preference-clusters.ts";
+import {
+  buildRecommendationOutcomeAttribution,
+  type RecommendationOutcomeAttribution,
+} from "./recommendation-outcome-attribution.ts";
 
 const PREFERENCE_EVIDENCE_CACHE_KEY = "preference-evidence:v1";
 
@@ -48,6 +52,10 @@ export interface RecommendationFeedbackService {
   record(event: Exclude<RecommendationLedgerEvent, RecommendationConsentEvent>, expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
   recordBatch(events: readonly Exclude<RecommendationLedgerEvent, RecommendationConsentEvent>[], expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
   preferenceEvidence(): Promise<readonly PreferenceEvidence[]>;
+  outcomeAttribution(): Promise<{
+    readonly snapshotRevision: number;
+    readonly attribution: RecommendationOutcomeAttribution | null;
+  }>;
   buildProfile(input: {
     readonly asOf: string;
     readonly itemProfiles: readonly ItemProfile[];
@@ -156,6 +164,25 @@ export function createRecommendationFeedbackService(
     },
 
     preferenceEvidence: currentPreferenceEvidence,
+
+    async outcomeAttribution() {
+      const maximumSnapshotAttempts = 3;
+      for (let attempt = 0; attempt < maximumSnapshotAttempts; attempt += 1) {
+        const snapshot = await store.read();
+        const attribution = buildRecommendationOutcomeAttribution(snapshot.ledger);
+        const verified = await store.read();
+        if (verified.revision === snapshot.revision) {
+          return { snapshotRevision: snapshot.revision, attribution };
+        }
+        if (!hasRecommendationLearningConsent(verified.ledger)) {
+          return {
+            snapshotRevision: verified.revision,
+            attribution: buildRecommendationOutcomeAttribution(verified.ledger),
+          };
+        }
+      }
+      return { snapshotRevision: (await store.read()).revision, attribution: null };
+    },
 
     async buildProfile(input) {
       // Profile construction can take long enough for another tab to withdraw
