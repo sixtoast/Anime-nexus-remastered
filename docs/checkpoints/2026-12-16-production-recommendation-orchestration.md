@@ -49,3 +49,13 @@ Connect the validated active catalogue runtime context and the coherent consente
 ## Validation
 
 Pending exact-head CI. No database, catalogue or production operation has been performed.
+
+
+## Final validation and merge
+
+- PR #132 merged by squash into `main` as `2da508534c131c748589e2d1299c1f96933d4143`.
+- Exact tested PR head: `f7af59bac2696c3b7c817d20fb326ba559d3dc3e`.
+- Domain/library workflow run `49664900762`: **452/452 passed**, 0 failed.
+- Quality workflow run `49664900793`: artwork analysis and artwork layout selector passed; type-check failed only on the known unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing). No new backend TypeScript errors were reported; application build skipped because the type-check failed.
+- Vercel deployment status remains rate-limited for 24 hours; this is separate from GitHub Actions validation.
+- No UI, route, DB migration application, database write, catalogue persistence/activation or scheduled job occurred.
