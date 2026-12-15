@@ -33,3 +33,15 @@ Reason: the current generation ID is content-addressed from the catalogue snapsh
 - The generation ID cannot be reused for changed eligibility content.
 - Existing 405+ library tests pass; quality has no new backend TypeScript errors beyond the known unrelated UI baseline issue.
 - Branch merges only after exact-head CI inspection, then resets to `main` and compares 0 ahead / 0 behind.
+
+
+## Implementation progress
+
+- Refactored `production-eligibility-metadata.ts` to produce hashable content records without `catalogueSnapshotId`, then attach the generation ID after hashing. The existing full-record wrapper remains available for callers that already know the generation ID.
+- Bumped `ProductionCatalogueSnapshot` to schema v3 and added sorted eligibility metadata content to the immutable payload and SHA-256 hash.
+- Snapshot building now uses the same live records and resolved identity map as ItemProfile construction, and requires a one-to-one match between profiles and eligibility records.
+- Snapshot validation checks metadata count/order/identity, capture timestamp, source provenance for every known fact, fact schemas and provenance chronology. It binds the computed generation ID only after the content hash is verified.
+- Added `db/migrations/0004_catalogue_eligibility_metadata.sql`: updates the schema-version constraint to 3 and requires an eligibility JSON array whose length matches profile_count. Migration remains unapplied.
+- Updated adapter documentation to describe schema-v3 immutable binding.
+- Added tests for eligibility-only provenance changes changing the generation ID even when ItemProfile content is unchanged, exact metadata/profile identity alignment, missing provenance rejection, no circular generation-ID field in the hashed content, and request-time freshness downgrade after persistence.
+- Pending exact-head CI. No DB migration or production catalogue activation has been performed.
