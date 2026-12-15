@@ -53,4 +53,12 @@ it("rejects duplicate candidates and invalid hard-constraint ranges",()=>{
 assert.throws(()=>filterRecommendationCandidates({request:request(undefined),candidates:[candidate(0),candidate(0)],userState:emptyState,now}),/unique/);
 assert.throws(()=>filterRecommendationCandidates({request:request({releaseYearFrom:2030,releaseYearTo:2020}),candidates:[],userState:emptyState,now}),/inverted/);
 });
+it("does not infer total movie runtime from episode duration",()=>{
+const movie=candidate(0,{format:"MOVIE",episodes:1,episodeDurationMinutes:110,totalRuntimeMinutes:null});
+const unknown=filterRecommendationCandidates({request:request({maxRuntimeMinutes:120}),candidates:[movie],userState:emptyState,now});
+assert.equal(unknown.needsEvidence.length,1);
+assert.ok(unknown.needsEvidence[0].reasons.includes("runtime-unknown"));
+const verified=filterRecommendationCandidates({request:request({maxRuntimeMinutes:120}),candidates:[candidate(1,{format:"MOVIE",episodes:1,episodeDurationMinutes:110,totalRuntimeMinutes:110})],userState:emptyState,now});
+assert.equal(verified.eligible.length,1);
+});
 });
