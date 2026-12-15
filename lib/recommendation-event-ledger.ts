@@ -1,6 +1,5 @@
 import {
   createPreferenceEvidence,
-  parseCanonicalAnimeId,
   type CanonicalAnimeId,
   type ItemFeatureKey,
   type PreferenceEvidence,
@@ -9,6 +8,7 @@ import {
   type RecommendationTask,
   type ExplicitRatingValue,
 } from "./domain/recommendation.ts";
+import { parseCanonicalAnimeId } from "./domain/anime-identity.ts";
 
 export interface RecommendationLedgerEventBase {
   readonly schemaVersion: 1;
@@ -195,7 +195,7 @@ export function validateRecommendationLedgerEvent(
     return event;
   }
 
-  if (!Object.hasOwn(INTERACTION_TO_PREFERENCE_EVENT, event.action)) {
+  if (!Object.prototype.hasOwnProperty.call(INTERACTION_TO_PREFERENCE_EVENT, event.action)) {
     throw new TypeError("Unsupported recommendation interaction action");
   }
   if (event.impressionId !== undefined) assertNonEmpty(event.impressionId, "impressionId", 128);
@@ -235,7 +235,7 @@ function canonicalJson(value: unknown): string {
       .sort(([left], [right]) => left.localeCompare(right));
     return `{${entries.map(([key, child]) => `${JSON.stringify(key)}:${canonicalJson(child)}`).join(",")}}`;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? "undefined";
 }
 
 function latestConsent(
@@ -291,11 +291,27 @@ export function appendRecommendationLedgerEvent(
     if (ledger.events.some(event => event.kind === "impression" && event.impressionId === input.impressionId)) {
       throw new TypeError("impressionId must be unique; repeated exposures need new impression IDs");
     }
+    const sameSet = ledger.events.filter(event =>
+      event.kind === "impression" && event.recommendationSetId === input.recommendationSetId,
+    );
+    if (sameSet.some(event =>
+      event.kind === "impression" &&
+      (event.requestId !== input.requestId || event.task !== input.task || event.engineVersion !== input.engineVersion),
+    )) {
+      throw new TypeError("A recommendation set cannot mix requests, tasks or engine versions");
+    }
+    if (sameSet.some(event => event.kind === "impression" &&
+      (event.position === input.position || event.rank === input.rank))) {
+      throw new TypeError("Recommendation set positions and pre-optimisation ranks must be unique");
+    }
   } else if (input.kind === "interaction" && input.impressionId) {
     const impression = ledger.events.find(event =>
       event.kind === "impression" && event.impressionId === input.impressionId,
     );
     if (!impression) throw new TypeError("Linked impression does not exist in this ledger");
+    if (ledger.events.some(event =>
+      event.kind === "retraction" && event.targetEventId === impression.eventId,
+    )) throw new TypeError("Cannot link an interaction to a retracted impression");
     if (impression.itemId !== input.itemId) throw new TypeError("Interaction item does not match its linked impression");
     if (Date.parse(input.occurredAt) < Date.parse(impression.occurredAt)) {
       throw new TypeError("Interaction cannot occur before its linked impression");
@@ -304,6 +320,9 @@ export function appendRecommendationLedgerEvent(
     const target = ledger.events.find(event => event.eventId === input.targetEventId);
     if (!target || target.kind === "consent" || target.kind === "retraction") {
       throw new TypeError("Retraction target must be an existing recommendation or interaction event");
+    }
+    if (Date.parse(input.occurredAt) < Date.parse(target.occurredAt)) {
+      throw new TypeError("Retraction cannot occur before its target event");
     }
     if (ledger.events.some(event => event.kind === "retraction" && event.targetEventId === input.targetEventId)) {
       throw new TypeError("Target event has already been retracted");
@@ -332,14 +351,24 @@ export function getEffectiveRecommendationEvents(
       .filter((event): event is RecommendationEventRetraction => event.kind === "retraction")
       .map(event => event.targetEventId),
   );
+  const retractedImpressions = new Set(
+    ledger.events
+      .filter((event): event is RecommendationImpressionEvent =>
+        event.kind === "impression" && retracted.has(event.eventId),
+      )
+      .map(event => event.impressionId),
+  );
   return ledger.events.filter((event): event is Exclude<
     RecommendationLedgerEvent, RecommendationEventRetraction
-  > => event.kind !== "retraction" && !retracted.has(event.eventId));
+  > => event.kind !== "retraction" &&
+    !retracted.has(event.eventId) &&
+    !(event.kind === "interaction" && event.impressionId && retractedImpressions.has(event.impressionId)));
 }
 
 export function projectRecommendationLedgerToPreferenceEvidence(
   ledger: RecommendationEventLedger,
 ): readonly PreferenceEvidence[] {
+  if (!hasRecommendationLearningConsent(ledger)) return [];
   return getEffectiveRecommendationEvents(ledger).flatMap(event => {
     if (event.kind === "consent") return [];
     if (event.kind === "impression") {
