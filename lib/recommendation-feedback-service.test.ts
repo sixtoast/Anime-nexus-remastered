@@ -87,6 +87,82 @@ describe("recommendation feedback service", () => {
     }
   });
 
+  it("fails closed when consent is withdrawn during profile construction", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await service.record(impression());
+      await service.record(like());
+
+      const originalRead = store.read.bind(store);
+      let readCount = 0;
+      store.read = async () => {
+        readCount += 1;
+        if (readCount === 2) {
+          await store.append({
+            schemaVersion: 1, kind: "consent", eventId: "consent-withdrawn",
+            scope: "recommendation-learning", action: "withdrawn",
+            policyVersion: "recommendation-learning-v1",
+            occurredAt: t3, recordedAt: t3,
+          });
+        }
+        return originalRead();
+      };
+
+      const profile = await service.buildProfile({ asOf: t3, itemProfiles: [] });
+      assert.equal(profile, null);
+      assert.equal(readCount, 2);
+      assert.deepEqual(await service.preferenceEvidence(), []);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
+  it("rebuilds from the latest ledger revision when new evidence arrives mid-build", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await service.record(impression());
+      await service.record(like());
+
+      const originalRead = store.read.bind(store);
+      let readCount = 0;
+      store.read = async () => {
+        readCount += 1;
+        if (readCount === 2) {
+          await store.append({
+            schemaVersion: 1, kind: "interaction", eventId: "save-during-build",
+            action: "save", itemId, occurredAt: t3, recordedAt: t3,
+          });
+        }
+        return originalRead();
+      };
+
+      const profile = await service.buildProfile({ asOf: t3, itemProfiles: [] });
+      assert.ok(profile);
+      assert.equal(profile.stableEvidence.length, 3);
+      assert.equal(readCount, 4);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
   it("caches preference evidence by ledger revision and clears it after new events", async () => {
     const factory = new IDBFactory();
     const databaseName = name();
