@@ -68,3 +68,12 @@ Pending CI on the exact feature branch head. Do not merge until the library work
 - The first quality run exposed that the offline benchmark runner and impression tests also call the unified recommendation service. Both now supply an explicit versioned freshness policy; the offline benchmark input contract requires it whenever the injected recommendation service is enabled.
 - Corrected two date-validation test expectations to match the adapter's explicit error.
 - The next exact-head run must confirm all affected callers and test suites pass.
+
+
+## Validation result (code head `f365b23cb98e0aa4ac7b336feabf009a43b6cc10`)
+
+- Domain/library tests: **404/404 passed**, 0 failed (run `49659333022`).
+- Quality workflow: artwork analysis and artwork layout selector passed.
+- Type-check failed only on the existing unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing). No new backend TypeScript errors were reported. Application build was skipped because type-check failed (run `49659333163`).
+- The only commit after the tested code head is a documentation-only checkpoint update; no source or test files changed after `f365b23...`.
+- PR #115 remains draft and unmerged pending final exact-head confirmation and review of the integration boundary.
