@@ -79,7 +79,8 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
       return parsePagePayload(payload, page);
     } catch (error) {
       lastError = error;
-      const retryable = response === null || response.status === 429 || response.status >= 500 ||
+      const retryable = response === null || response.status === 408 || response.status === 425 ||
+        response.status === 429 || response.status >= 500 ||
         (error instanceof DOMException && error.name === "TimeoutError");
       if (!retryable || attempt === MAX_ATTEMPTS - 1) break;
       const wait = retryDelay(response, attempt);
