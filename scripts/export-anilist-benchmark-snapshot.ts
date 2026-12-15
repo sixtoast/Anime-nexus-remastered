@@ -34,7 +34,7 @@ function retryDelay(response: Response | null, attempt: number): number {
 }
 const sleep = (ms: number) => new Promise<void>(resolvePromise => setTimeout(resolvePromise, ms));
 
-async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonly number[]): Promise<PagePayload> {
+async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonly number[]): Promise<AniListPagePayload> {
   let lastError: unknown;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     let response: Response | null = null;
