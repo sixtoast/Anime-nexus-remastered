@@ -677,7 +677,7 @@ export class LocalAnimeIndex {
       diagnostics: {
         anchorCount: uniqueAnchorIds.length,
         relationshipEdgeVisitCount,
-        candidateProfileCount: hits.size,
+        candidateProfileCount: hitsList.length,
         indexProfileCount: this.profiles.size,
       },
     };
