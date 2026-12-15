@@ -82,7 +82,7 @@ export type AnimeCatalogueResult =
   | { status: "not-found" }
   | { status: "unavailable"; reason: "rate-limited" | "provider-error" | "invalid-response" };
 
-interface AniListMedia {
+export interface AniListMedia {
   id: number;
   idMal: number | null;
   title?: { userPreferred?: string | null; english?: string | null; romaji?: string | null; native?: string | null } | null;
@@ -166,7 +166,7 @@ function fact<T>(value: T | null | undefined, sourceField: string, fetchedAt: st
   };
 }
 
-function mapMedia(media: AniListMedia, fetchedAt: string): AnimeDetailRecord {
+export function mapAniListMediaRecord(media: AniListMedia, fetchedAt: string): AnimeDetailRecord {
   const preferred = media.title?.userPreferred ?? media.title?.english ?? media.title?.romaji ?? null;
   const identityObservation = mapAniListIdentityObservation({
     anilistId: media.id,
@@ -258,7 +258,7 @@ export async function getAnimeDetail(id: number): Promise<AnimeCatalogueResult> 
     }
 
     const fetchedAt = new Date().toISOString();
-    return { status: "ok", record: mapMedia(media as unknown as AniListMedia, fetchedAt), cache: "provider-cache" };
+    return { status: "ok", record: mapAniListMediaRecord(media as unknown as AniListMedia, fetchedAt), cache: "provider-cache" };
   } catch {
     return { status: "unavailable", reason: "provider-error" };
   }
