@@ -4,14 +4,10 @@ import {
   createLocalAnimeIndexFromSnapshot,
   type ProductionCatalogueSnapshot,
 } from "./production-catalogue-snapshot.ts";
-import {
-  attachProductionEligibilityMetadataSnapshotId,
-  type ProductionEligibilityMetadataContentRecord,
-} from "./production-eligibility-metadata.ts";
+import { attachProductionEligibilityMetadataSnapshotId } from "./production-eligibility-metadata.ts";
 import type { SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
 import type {
   ActiveProductionCatalogueGeneration,
-  ActiveProductionCatalogueSnapshotReadResult,
   PostgresProductionCatalogueRepository,
 } from "./postgres-production-catalogue-repository.ts";
 import type { ItemProfile } from "./domain/recommendation.ts";
@@ -33,7 +29,8 @@ export interface ActiveProductionRecommendationRuntime {
 }
 
 export type ProductionRecommendationRuntimeResult =
-  | ActiveProductionCatalogueSnapshotReadResult
+  | { readonly status: "empty"; readonly active: ActiveProductionCatalogueGeneration }
+  | { readonly status: "stale"; readonly active: ActiveProductionCatalogueGeneration }
   | ActiveProductionRecommendationRuntime;
 
 /**
@@ -60,7 +57,7 @@ export async function loadActiveProductionRecommendationRuntime(input: {
     snapshot.eligibilityMetadata.map(record => [record.canonicalId, record] as const),
   );
   const eligibilityMetadataById = attachProductionEligibilityMetadataSnapshotId(
-    eligibilityContentById as ReadonlyMap<CanonicalAnimeId, ProductionEligibilityMetadataContentRecord>,
+    eligibilityContentById,
     snapshot.generationId,
   );
 
