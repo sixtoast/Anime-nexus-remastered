@@ -36,6 +36,8 @@ Added `lib/recommendation-event-ledger-store.test.ts` covering:
 
 The test runner uses the Apache-2.0 `fake-indexeddb@6.2.9` development dependency because Node 22 does not expose a built-in IndexedDB global. It is test-only and does not enter the browser runtime bundle. The in-memory implementation exercises transaction behaviour but does not replace a real-browser integration pass.
 
+Latest CI on commit `f718172d2da564c153f8e10e0b78f127fe2955b7`: 219 tests passed, 0 failed. The quality workflow also passed the artwork analysis and layout tests (219/219), then stopped at the known unrelated type error in untouched `app/anime/[id]/page.tsx:83` (`ArtworkResolution` mismatch). No UI files were changed.
+
 ## Boundaries and limitations
 
 - This is browser-origin-local storage, not cross-device sync or a cloud database.
