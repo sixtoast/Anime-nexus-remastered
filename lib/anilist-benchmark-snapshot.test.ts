@@ -10,7 +10,7 @@ function media(overrides: Partial<AniListBenchmarkMedia> = {}): AniListBenchmark
 }
 function snapshot(records: readonly AniListBenchmarkMedia[] = [media()]) {
   return createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:2,
-    slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:2,pagesFetched:1,hasNextPage:true,records}]});
+    slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records}]});
 }
 describe("AniList benchmark catalogue snapshots", () => {
   it("creates deterministic benchmark-only identities without exposing provider IDs", () => {
@@ -54,6 +54,40 @@ describe("AniList benchmark catalogue snapshots", () => {
     assert.throws(()=>createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
       {id:"same",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
       {id:"same",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]}]}),/unique and non-empty/);
+  });
+
+  it("records a page-limit-truncated slice explicitly and rejects early termination claims", () => {
+    const truncated = createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:00:00.000Z",
+      pagesPerSliceLimit:2,
+      slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:2,pagesFetched:2,hasNextPage:true,records:[media(),media({id:4,idMal:null})]}],
+    });
+    assert.equal(truncated.selection.slices[0].pagesRequested,2);
+    assert.equal(truncated.selection.slices[0].pagesFetched,2);
+    assert.equal(truncated.selection.slices[0].hasNextPage,true);
+    assert.throws(() => createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:00:00.000Z",
+      pagesPerSliceLimit:2,
+      slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:true,records:[media()]}],
+    }),/only when its configured page limit was reached/);
+    assert.throws(() => createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:00:00.000Z",
+      pagesPerSliceLimit:2,
+      slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:2,pagesFetched:1,hasNextPage:false,records:[media()]}],
+    }),/pagesRequested must equal/);
+  });
+
+  it("rejects duplicate records within a slice and records beyond fetched page capacity", () => {
+    assert.throws(() => createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:00:00.000Z",
+      pagesPerSliceLimit:1,
+      slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media()]}],
+    }),/more than once within slice/);
+    assert.throws(() => createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:00:00.000Z",
+      pagesPerSliceLimit:1,
+      slices:[{id:"popular",sort:"POPULARITY_DESC",perPage:1,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media({id:4,idMal:null})]}],
+    }),/exceeds the fetched page capacity/);
   });
 
   it("rejects corrupted catalogue slice metadata", () => {

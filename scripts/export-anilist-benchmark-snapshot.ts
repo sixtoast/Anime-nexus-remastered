@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { parseAniListPagePayload, type AniListPagePayload } from "../lib/anilist-benchmark-response.ts";
+import { assertExactAniListIdSet, parseAniListPagePayload, type AniListPagePayload } from "../lib/anilist-benchmark-response.ts";
 import {
   ANILIST_BENCHMARK_ENDPOINT,
   ANILIST_BENCHMARK_QUERY,
@@ -47,7 +47,7 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
         signal: AbortSignal.timeout(15_000),
       });
       if (!response.ok) {
-        const detail = (await response.text()).replace(/\\s+/g, " ").slice(0, 500);
+        const detail = (await response.text()).replace(/\s+/g, " ").slice(0, 500);
         const suffix = detail ? `: ${detail}` : "";
         if (response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500) {
           throw new Error(`AniList transient HTTP status ${response.status}${suffix}`);
@@ -55,7 +55,7 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
         throw new Error(`AniList request failed with HTTP status ${response.status}${suffix}`);
       }
       const payload: unknown = await response.json();
-      return parseAniListPagePayload(payload, page);
+      return parseAniListPagePayload(payload, page, PER_PAGE);
     } catch (error) {
       lastError = error;
       const retryable = response === null || response.status === 408 || response.status === 425 ||
@@ -116,18 +116,14 @@ async function main(): Promise<void> {
       records.push(...result.media);
       process.stdout.write(`[${slice.id}] page ${page}: ${result.media.length} records; hasNextPage=${hasNextPage}\n`);
     }
-    collected.push({ id: slice.id, sort: slice.sort, perPage: PER_PAGE, pagesRequested: pagesPerSliceLimit, pagesFetched, hasNextPage, records });
+    collected.push({ id: slice.id, sort: slice.sort, perPage: PER_PAGE, pagesRequested: pagesFetched, pagesFetched, hasNextPage, records });
   }
   if (includeIds.length) {
     const elapsed = Date.now() - lastRequestAt;
     if (lastRequestAt && elapsed < REQUEST_DELAY_MS) await sleep(REQUEST_DELAY_MS - elapsed);
     const result = await fetchPage(1, "ID_DESC", includeIds);
     lastRequestAt = Date.now();
-    const returnedIds = new Set(result.media.map(item => item.id));
-    const missingIds = includeIds.filter(id => !returnedIds.has(id));
-    if (missingIds.length) {
-      throw new Error(`AniList did not return requested include IDs: ${missingIds.join(", ")}`);
-    }
+    assertExactAniListIdSet(result.media, includeIds, result.pageInfo.hasNextPage);
     collected.push({
       id: "required-ids",
       sort: "ID_DESC",

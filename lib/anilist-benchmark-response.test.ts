@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseAniListPagePayload } from "./anilist-benchmark-response.ts";
+import { assertExactAniListIdSet, parseAniListPagePayload } from "./anilist-benchmark-response.ts";
 
 function validMedia() {
   return {
@@ -64,6 +64,32 @@ describe("AniList GraphQL page response validation", () => {
     assert.throws(() => parseAniListPagePayload(payload([media]), 1), /relations.edges\[0\].node.id/);
     const invalidGenres = { ...validMedia(), genres: ["Action", 3] };
     assert.throws(() => parseAniListPagePayload(payload([invalidGenres]), 1), /genres/);
+  });
+
+  it("rejects oversized, empty-continuation and duplicate-ID pages", () => {
+    const oversized = [validMedia(), { ...validMedia(), id: 2 }];
+    assert.throws(() => parseAniListPagePayload(payload(oversized), 1, 1), /more media records than the requested page size/);
+    assert.throws(() => parseAniListPagePayload({
+      data: { Page: { pageInfo: { currentPage: 1, hasNextPage: true }, media: [] } },
+    }, 1), /without returning any media records/);
+    assert.throws(() => parseAniListPagePayload(payload([validMedia(), validMedia()]), 1), /duplicate media ID/);
+  });
+
+  it("rejects page-size requests outside AniList's documented bounds", () => {
+    assert.throws(() => parseAniListPagePayload(payload(), 1, 51), /requestedPerPage must be an integer from 1 to 50/);
+  });
+
+  it("requires exact requested IDs with no missing, extra, duplicate or paginated results", () => {
+    const first = validMedia();
+    const second = { ...validMedia(), id: 2 };
+    const parsed = parseAniListPagePayload(payload([first, second]), 1);
+    assert.doesNotThrow(() => assertExactAniListIdSet(parsed.media, [1, 2], false));
+    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 3], false), /did not match the requested set/);
+    assert.throws(() => assertExactAniListIdSet([parsed.media[0]!], [1, 2], false), /missing IDs: 2/);
+    assert.throws(() => assertExactAniListIdSet([parsed.media[0]!, parsed.media[0]!], [1, 2], false), /duplicate records/);
+    assert.throws(() => assertExactAniListIdSet(parsed.media, [1], false), /did not match the requested set/);
+    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 2], true), /unexpected additional page/);
+    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 1], false), /unique positive safe integers/);
   });
 
   it("rejects wrong page numbers and missing pagination metadata", () => {
