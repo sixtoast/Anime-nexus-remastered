@@ -50,6 +50,7 @@ export interface RecommendationLedgerRetentionPolicy {
 export interface RecommendationLedgerRetentionReceipt {
   readonly removedEventCount: number;
   readonly retainedEventCount: number;
+  readonly removedDerivedProfileCount: number;
   readonly olderThan: string;
   readonly prunedAt: string;
 }
@@ -227,11 +228,12 @@ class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
     expectedRevision?: number,
   ): Promise<RecommendationLedgerSnapshot> {
     if (expectedRevision !== undefined) assertRevision(expectedRevision, "expectedRevision");
-    const transaction = this.database.transaction([EVENTS_STORE, META_STORE], "readwrite");
+    const transaction = this.database.transaction([EVENTS_STORE, META_STORE, DERIVED_STORE], "readwrite");
     const done = transactionCompletion(transaction);
     try {
       const eventStore = transaction.objectStore(EVENTS_STORE);
       const metadataStore = transaction.objectStore(META_STORE);
+      const derivedStore = transaction.objectStore(DERIVED_STORE);
       const [records, metadata] = await Promise.all([
         requestResult(eventStore.getAll() as IDBRequest<LedgerEventRecord[]>),
         requestResult(metadataStore.get(META_KEY) as IDBRequest<LedgerMetadataRecord>),
@@ -257,6 +259,7 @@ class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
           eventCount: metadata.eventCount + 1,
           lastUpdatedAt: appendedEvent.recordedAt,
         } satisfies LedgerMetadataRecord)),
+        requestResult(derivedStore.clear()),
       ]);
       await done;
       return {
@@ -277,14 +280,16 @@ class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
     expectedRevision?: number,
   ): Promise<{ readonly snapshot: RecommendationLedgerSnapshot; readonly receipt: RecommendationLedgerRetentionReceipt }> {
     if (expectedRevision !== undefined) assertRevision(expectedRevision, "expectedRevision");
-    const transaction = this.database.transaction([EVENTS_STORE, META_STORE], "readwrite");
+    const transaction = this.database.transaction([EVENTS_STORE, META_STORE, DERIVED_STORE], "readwrite");
     const done = transactionCompletion(transaction);
     try {
       const eventStore = transaction.objectStore(EVENTS_STORE);
       const metadataStore = transaction.objectStore(META_STORE);
-      const [records, metadata] = await Promise.all([
+      const derivedStore = transaction.objectStore(DERIVED_STORE);
+      const [records, metadata, derivedRecords] = await Promise.all([
         requestResult(eventStore.getAll() as IDBRequest<LedgerEventRecord[]>),
         requestResult(metadataStore.get(META_KEY) as IDBRequest<LedgerMetadataRecord>),
+        requestResult(derivedStore.getAll() as IDBRequest<DerivedProfileRecord[]>),
       ]);
       if (!metadata) throw new Error("Recommendation ledger metadata is missing");
       if (expectedRevision !== undefined && expectedRevision !== metadata.revision) {
@@ -298,12 +303,15 @@ class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
         for (const record of retained) {
           await requestResult(eventStore.add({ eventId: record.eventId, event: record.event }));
         }
-        await requestResult(metadataStore.put({
-          ...metadata,
-          revision: metadata.revision + 1,
-          eventCount: retained.length,
-          lastUpdatedAt: policy.prunedAt,
-        } satisfies LedgerMetadataRecord));
+        await Promise.all([
+          requestResult(metadataStore.put({
+            ...metadata,
+            revision: metadata.revision + 1,
+            eventCount: retained.length,
+            lastUpdatedAt: policy.prunedAt,
+          } satisfies LedgerMetadataRecord)),
+          requestResult(derivedStore.clear()),
+        ]);
       }
       await done;
 
@@ -319,6 +327,7 @@ class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
         receipt: {
           removedEventCount,
           retainedEventCount: retained.length,
+          removedDerivedProfileCount: removedEventCount > 0 ? derivedRecords.length : 0,
           olderThan: policy.olderThan,
           prunedAt: policy.prunedAt,
         },
