@@ -31,3 +31,19 @@ Provide one atomic, revision-verified preference context for the recommendation 
 - Consent withdrawal returns null, including during computation.
 - Concurrent ledger mutation retries; repeated mutation returns null.
 - Existing feedback/profile tests and full library suite pass.
+
+
+## Implementation on feature branch
+
+- Added `ConsentedPreferenceSnapshot` and `RecommendationFeedbackService.buildPreferenceSnapshot()`.
+- The method reads one ledger snapshot, checks active learning consent, projects evidence once, and builds both `UserPreferenceProfile` and `AggregatedPreferenceProfile` from the same exact evidence array and `asOf`.
+- Both projections receive the same optional aggregation policy; the profile's cluster policy remains separately injectable.
+- It returns the verified `snapshotRevision` and canonical `asOf`.
+- It re-reads the ledger after projection. Concurrent mutation retries up to three snapshots; withdrawal returns null; sustained writes return null.
+- Existing `buildProfile()` now delegates to this shared operation, avoiding two separate implementations.
+- Added tests for evidence/policy coherence, no-consent abstention, withdrawal during projection, retry after concurrent append and sustained-write abstention.
+- Updated `docs/RECOMMENDATION_ENGINE_SPEC.md` with the caller contract.
+
+## Validation
+
+Pending exact-head CI. No merge or production operation has been performed.
