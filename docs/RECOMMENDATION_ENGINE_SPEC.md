@@ -216,6 +216,8 @@ The event ledger has a separate descriptive evaluator. It consumes only the cons
 
 This is an observational report, not the human relevance benchmark. It does not create relevance labels, infer satisfaction from completion, convert silence or drop into dislike, average ratings from unlike scales, estimate causal effects, or calibrate ranking weights. The current ledger has no cross-user cohort identity, so results describe the consenting local ledger only and cannot establish population-level effects or statistical significance. Group rates and reason details are withheld below a configurable exposure floor (default 20); this is a reporting guard, not a claim of statistical power. Retrieval-source groups overlap when an impression has multiple contributing channels and must not be summed.
 
+Consumers that already hold the feedback service should prefer `evaluateRecommendationOutcomesFromService({ reader: service })`. It uses the service's revision-verified `outcomeAttribution()` read model and returns the exact source revision alongside the report. If concurrent writes prevent revision verification, it returns `status: "revision-unverified"` with no report rather than evaluating stale data. The local export CLI remains available for explicit, offline file-based analysis.
+
 To evaluate a local ledger export, place the JSON export produced by the feedback service in the git-ignored `data/recommendation-outcomes/` directory and run:
 
 ```bash
