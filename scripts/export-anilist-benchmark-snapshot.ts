@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { assertExactAniListIdSet, parseAniListPagePayload, type AniListPagePayload } from "../lib/anilist-benchmark-response.ts";
 import {
   ANILIST_BENCHMARK_ENDPOINT,
+  applyCanonicalAniListBenchmarkRecords,
   buildAniListBenchmarkRequest,
   createAniListBenchmarkSnapshot,
   type AniListBenchmarkMedia,
@@ -138,10 +139,27 @@ async function main(): Promise<void> {
       hasNextPage: false,
       records: result.media,
     });
-    process.stdout.write(`[required-ids] fetched ${result.media.length} explicitly requested records\\n`);
+    process.stdout.write(`[required-ids] fetched ${result.media.length} explicitly requested records\n`);
   }
+  // Discovery slices intentionally overlap and may observe mutable AniList fields at different
+  // times. Re-fetch every discovered ID once in bounded exact-ID batches, then use only these
+  // canonical responses in all overlapping slices before constructing the frozen snapshot.
+  const discoveredIds = [...new Set(collected.flatMap(slice => slice.records.map(record => record.id)))].sort((a, b) => a - b);
+  const canonicalRecords: AniListBenchmarkMedia[] = [];
+  const batchCount = Math.ceil(discoveredIds.length / PER_PAGE);
+  for (let offset = 0; offset < discoveredIds.length; offset += PER_PAGE) {
+    const ids = discoveredIds.slice(offset, offset + PER_PAGE);
+    const elapsed = Date.now() - lastRequestAt;
+    if (lastRequestAt && elapsed < REQUEST_DELAY_MS) await sleep(REQUEST_DELAY_MS - elapsed);
+    const result = await fetchPage(1, "ID_DESC", ids);
+    lastRequestAt = Date.now();
+    assertExactAniListIdSet(result.media, ids, result.pageInfo.hasNextPage);
+    canonicalRecords.push(...result.media);
+    process.stdout.write(`[canonical-records] batch ${Math.floor(offset / PER_PAGE) + 1}/${batchCount}: ${result.media.length} records\n`);
+  }
+  const canonicalSlices = applyCanonicalAniListBenchmarkRecords(collected, canonicalRecords);
   const capturedAt = new Date().toISOString();
-  const snapshot = createAniListBenchmarkSnapshot({ capturedAt, pagesPerSliceLimit, slices: collected });
+  const snapshot = createAniListBenchmarkSnapshot({ capturedAt, pagesPerSliceLimit, slices: canonicalSlices });
   const outputPath = parseOutputPath(argv, capturedAt.slice(0, 10));
   await mkdir(dirname(outputPath), { recursive: true });
   // Immutable snapshots: never silently overwrite an earlier capture.

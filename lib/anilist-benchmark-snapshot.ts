@@ -166,6 +166,45 @@ function mapMedia(media: AniListBenchmarkMedia, capturedAt: string): AniListBenc
     sourceUrl: media.siteUrl ?? `https://anilist.co/anime/${media.id}`, providerUpdatedAt: media.updatedAt, capturedAt,
   };
 }
+/**
+ * Replaces discovery-slice copies with one canonical provider response per AniList ID.
+ * This prevents mutable fields returned at different times by overlapping sort queries
+ * from being mixed into a single frozen snapshot.
+ */
+export function applyCanonicalAniListBenchmarkRecords(
+  slices: readonly AniListBenchmarkSliceInput[],
+  canonicalRecords: readonly AniListBenchmarkMedia[],
+): AniListBenchmarkSliceInput[] {
+  const expectedIds = new Set(slices.flatMap(slice => slice.records.map(record => record.id)));
+  const canonicalById = new Map<number, AniListBenchmarkMedia>();
+  for (const record of canonicalRecords) {
+    if (!Number.isSafeInteger(record.id) || record.id <= 0) {
+      throw new TypeError("Canonical AniList records must have positive safe integer IDs");
+    }
+    if (canonicalById.has(record.id)) {
+      throw new TypeError(`Canonical AniList hydration returned duplicate ID ${record.id}`);
+    }
+    canonicalById.set(record.id, record);
+  }
+  const missingIds = [...expectedIds].filter(id => !canonicalById.has(id));
+  const unexpectedIds = [...canonicalById.keys()].filter(id => !expectedIds.has(id));
+  if (missingIds.length || unexpectedIds.length || canonicalById.size !== expectedIds.size) {
+    throw new TypeError([
+      "Canonical AniList hydration did not match the discovered catalogue IDs",
+      missingIds.length ? `missing IDs: ${missingIds.join(", ")}` : "",
+      unexpectedIds.length ? `unexpected IDs: ${unexpectedIds.join(", ")}` : "",
+    ].filter(Boolean).join("; "));
+  }
+  return slices.map(slice => ({
+    ...slice,
+    records: slice.records.map(record => {
+      const canonical = canonicalById.get(record.id);
+      if (!canonical) throw new Error(`Canonical AniList record ${record.id} was not hydrated`);
+      return canonical;
+    }),
+  }));
+}
+
 export function createAniListBenchmarkSnapshot(input: {
   readonly capturedAt: string; readonly pagesPerSliceLimit: number; readonly slices: readonly AniListBenchmarkSliceInput[];
 }): AniListBenchmarkSnapshot {
