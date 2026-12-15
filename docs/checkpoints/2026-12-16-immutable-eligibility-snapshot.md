@@ -51,3 +51,5 @@ Reason: the current generation ID is content-addressed from the catalogue snapsh
 
 - Draft PR #118: https://github.com/sixtoast/Anime-nexus-remustered/pull/118
 - Exact-head CI is pending. Migration `0004` is committed only; it has not been applied.
+
+- Eligibility content records retain each provider record's own retrieval/capture timestamp, not the later catalogue build time. This keeps content-addressed generation IDs stable when identical source evidence is rebuilt at a different wall-clock time; snapshot validation only requires each record capture to be no later than generation creation.
