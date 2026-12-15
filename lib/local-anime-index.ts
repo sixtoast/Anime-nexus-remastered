@@ -278,6 +278,8 @@ export class LocalAnimeIndex {
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageDocumentLength: number;
   private readonly policy: LocalAnimeIndexPolicy;
+  /** Maintained during construction so diagnostics are constant-time. */
+  private featurePostingCount = 0;
   private acceptedFeatureObservationCount = 0;
   private multiSourceFeatureCount = 0;
   private deduplicatedObservationCount = 0;
@@ -310,7 +312,10 @@ export class LocalAnimeIndex {
       this.deduplicatedObservationCount += indexedFeatures.deduplicatedObservationCount;
       for (const feature of indexedFeatures.features.keys()) {
         const posting = this.featurePostings.get(feature) ?? new Set<CanonicalAnimeId>();
-        posting.add(profile.canonicalId);
+        if (!posting.has(profile.canonicalId)) {
+          posting.add(profile.canonicalId);
+          this.featurePostingCount += 1;
+        }
         this.featurePostings.set(feature, posting);
       }
       const document = this.indexLexical(profile);
@@ -336,7 +341,7 @@ export class LocalAnimeIndex {
     return {
       profileCount: this.profiles.size,
       indexedFeatureCount: this.featurePostings.size,
-      postingCount: [...this.featurePostings.values()].reduce((sum, ids) => sum + ids.size, 0),
+      postingCount: this.featurePostingCount,
       acceptedFeatureObservationCount: this.acceptedFeatureObservationCount,
       multiSourceFeatureCount: this.multiSourceFeatureCount,
       deduplicatedObservationCount: this.deduplicatedObservationCount,
