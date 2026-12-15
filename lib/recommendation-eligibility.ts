@@ -118,7 +118,7 @@ function evaluateHardConstraints(
   }
   if (constraints.maxRuntimeMinutes !== undefined) {
     const runtime = facts.totalRuntimeMinutes ??
-      (facts.episodes !== null && facts.episodeDurationMinutes !== null
+      (facts.format !== "MOVIE" && facts.episodes !== null && facts.episodeDurationMinutes !== null
         ? facts.episodes * facts.episodeDurationMinutes
         : null);
     if (runtime === null || !Number.isFinite(runtime) || runtime <= 0) addUnknown(reasons, "runtime-unknown");
