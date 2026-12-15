@@ -26,6 +26,8 @@ const unsafeTags = [
     isGeneralSpoiler: true, isMediaSpoiler: false, isAdult: false },
   { id: 104, name: "Unknown Safety", category: "Theme", rank: 90,
     isGeneralSpoiler: false, isMediaSpoiler: false, isAdult: null },
+  { id: 105, name: "Found Family", category: "Theme", rank: 10,
+    isGeneralSpoiler: false, isMediaSpoiler: false, isAdult: false },
 ];
 
 function fact<T>(value: T | null) {
@@ -140,7 +142,7 @@ describe("production recommendation catalogue context", () => {
     assert.equal(tv.episodes, 12);
     assert.equal(tv.episodeDurationMinutes, 24);
     assert.equal(tv.releaseYear, 2024);
-    assert.deepEqual(tv.contentTags, ["Friends to Lovers"]);
+    assert.deepEqual(tv.contentTags, ["Found Family", "Friends to Lovers"]);
     const tvMetadata = context.eligibilityMetadataById.get(identity(1).canonicalId)!;
     assert.equal(tvMetadata.provenance.format?.sourceField, "Media.format");
     assert.equal(tvMetadata.provenance.episodes?.sourceField, "Media.episodes");
@@ -156,7 +158,7 @@ describe("production recommendation catalogue context", () => {
     assert.equal(movie.episodeDurationMinutes, 110);
     assert.equal(movie.totalRuntimeMinutes, null);
     assert.equal(hydrated.diagnostics.currentFieldCount, 10);
-    assert.equal(context.diagnostics.eligibilityMetadata.contentTagCount, 2);
+    assert.equal(context.diagnostics.eligibilityMetadata.contentTagCount, 3);
     assert.equal(context.diagnostics.eligibilityHydration.currentFieldCount, 10);
     assert.equal(context.diagnostics.eligibilityHydration.unknownFieldCount, 8);
   });
@@ -165,9 +167,9 @@ describe("production recommendation catalogue context", () => {
     const context = createProductionRecommendationCatalogueContext(snapshot());
     const profile = context.itemProfilesById.get(identity(1).canonicalId)!;
     const tagFacts = profile.facts.filter(item => item.field === "contentTag");
-    assert.deepEqual(tagFacts.map(item => item.value), ["Friends to Lovers"]);
+    assert.deepEqual(tagFacts.map(item => item.value).sort(), ["Found Family", "Friends to Lovers"]);
     const metadata = context.eligibilityMetadataById.get(identity(1).canonicalId)!;
-    assert.deepEqual(metadata.facts.contentTags, ["Friends to Lovers"]);
+    assert.deepEqual(metadata.facts.contentTags, ["Found Family", "Friends to Lovers"]);
     assert.equal(metadata.provenance.contentTags?.sourceField, "Media.tags[].name");
   });
 
