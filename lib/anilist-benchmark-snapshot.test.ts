@@ -21,6 +21,21 @@ describe("AniList benchmark catalogue snapshots", () => {
     assert.equal(value.items[0].providerIdentifier.id,"1"); assert.equal(value.items[0].malId,2); assert.equal(value.items[0].tags?.[0]?.rank,80);
     assert.equal(value.items[0].relations?.[0].relatedProviderIdentifier.id,"3"); assert.equal(value.items[0].titles.preferred,"Example"); validateAniListBenchmarkSnapshot(value);
   });
+  it("fingerprints capture time and the configured page budget even for empty snapshots", () => {
+    const slices=[{id:"popular",sort:"POPULARITY_DESC" as const,perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[]}];
+    const first=createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices,
+    });
+    const laterCapture=createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:01:00.000Z",pagesPerSliceLimit:1,slices,
+    });
+    const largerBudget=createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:2,slices,
+    });
+    assert.notEqual(first.snapshotId,laterCapture.snapshotId);
+    assert.notEqual(first.snapshotId,largerBudget.snapshotId);
+  });
+
   it("deduplicates provider records across slices", () => {
     const value=createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
       {id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
