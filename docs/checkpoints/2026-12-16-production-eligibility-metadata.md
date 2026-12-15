@@ -100,4 +100,4 @@ Pending CI on the exact feature branch head. Do not merge until the library work
 
 - PR #115 merged by squash into `main` as `477318a2e432414662c8bc39c5bec9a8db486fc5`.
 - The merge was performed only after the latest library suite passed 405/405 and quality logs confirmed no new backend TypeScript errors beyond the existing UI baseline failure.
-- Feature branch cleanup is pending: reset `backend/production-eligibility-metadata` to the new `main` head and verify 0 ahead / 0 behind.
+- Reset `backend/production-eligibility-metadata` to `main` and verified the branch compares identical (0 ahead / 0 behind).
