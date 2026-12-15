@@ -29,4 +29,7 @@ The lookup traversal changes from repeatedly scanning all profiles for each chan
 
 ## Validation
 
-Pending pull-request CI.
+- PR #91 library test workflow `49603510746`: **307 tests / 41 suites / 0 failures**.
+- PR #91 quality workflow `49603510638`: artwork-layout tests passed; TypeScript check then failed on the pre-existing unrelated UI error `app/anime/[id]/page.tsx:83` (`ArtworkResolution` union not narrowed to the approved-artwork shape). The UI file was not changed as part of this PR.
+- Merged squash commit: `6e3bcf287e22aa690c990b5e1f77c0257d909e6a`.
+- Branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
