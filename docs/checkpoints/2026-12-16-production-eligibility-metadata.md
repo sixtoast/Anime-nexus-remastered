@@ -84,3 +84,5 @@ Pending CI on the exact feature branch head. Do not merge until the library work
 - Added a chronology invariant to generic eligibility hydration: an observed fact cannot post-date the retrieval that recorded it.
 - Added a regression test where both timestamps are otherwise valid and within the snapshot, but observation occurs after retrieval.
 - This is a source change after the earlier 404/404 run; rerun CI on the new head before merge.
+
+- Post-hardening validation is pending on the latest branch head; the previous 404/404 result predates the chronology invariant.
