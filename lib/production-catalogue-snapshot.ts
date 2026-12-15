@@ -164,8 +164,10 @@ function validateProductionCatalogueCoverage(
   }
 
   if (!Number.isSafeInteger(coverage.sourceRecordCount) ||
+      coverage.sourceRecordCount < 1 ||
       coverage.sourceRecordCount !== observedRecords ||
       !Number.isSafeInteger(coverage.uniqueRecordCount) ||
+      coverage.uniqueRecordCount < 1 ||
       coverage.uniqueRecordCount !== inputRecordCount ||
       !Number.isSafeInteger(coverage.duplicateObservationCount) ||
       coverage.duplicateObservationCount !== coverage.sourceRecordCount - coverage.uniqueRecordCount ||
@@ -290,6 +292,7 @@ export function validateProductionCatalogueSnapshot(
       snapshot.profileCount !== snapshot.profiles.length) {
     throw new TypeError("Production catalogue profile count does not match its payload");
   }
+  if (!snapshot.coverage) throw new TypeError("Production catalogue coverage manifest is missing");
   validateProductionCatalogueCoverage(snapshot.coverage, snapshot.coverage.uniqueRecordCount);
 
   let previousId = "";
