@@ -168,7 +168,11 @@ export function buildTasteClusters(input: {
       if (weight <= 0) continue;
       const previous = positiveLikes.get(evidence.itemId);
       if (!previous || weight > previous.weight ||
-          (weight === previous.weight && Date.parse(evidence.occurredAt) > Date.parse(previous.occurredAt))) {
+          (weight === previous.weight && (
+            Date.parse(evidence.occurredAt) > Date.parse(previous.occurredAt) ||
+            (evidence.occurredAt === previous.occurredAt &&
+              evidence.sourceEventId.localeCompare(previous.sourceEventId) < 0)
+          ))) {
         positiveLikes.set(evidence.itemId, {
           weight,
           occurredAt: evidence.occurredAt,
