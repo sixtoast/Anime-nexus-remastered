@@ -222,10 +222,22 @@ describe("provider-neutral local anime index", () => {
   });
 
   it("retrieves item neighbours with weighted feature overlap", () => {
-    const index = new LocalAnimeIndex(profiles);
-    const hits = index.searchSimilar([ids[0]], 10);
-    assert.deepEqual(hits.map((hit) => hit.canonicalId), [ids[2]]);
-    assert.ok(hits[0].score > 0);
+    const unrelatedProfiles = Array.from({ length: 24 }, (_, index) =>
+      makeProfile(
+        createCanonicalAnimeId(`01JINDEX${String(index + 100).padStart(4, "0")}`),
+        `Unrelated Action ${index}`,
+        "An unrelated tactical action story.",
+        ["action-intensity"],
+      ),
+    );
+    const index = new LocalAnimeIndex([...profiles, ...unrelatedProfiles]);
+    const result = index.searchSimilarWithDiagnostics([ids[0]], 10);
+    assert.deepEqual(result.hits.map((hit) => hit.canonicalId), [ids[2]]);
+    assert.ok(result.hits[0].score > 0);
+    assert.equal(result.diagnostics.indexProfileCount, 27);
+    assert.equal(result.diagnostics.featurePostingVisitCount, 4);
+    assert.equal(result.diagnostics.candidateProfileCount, 2);
+    assert.deepEqual(index.searchSimilar([ids[0]], 10), result.hits);
   });
 
   it("rejects heuristic-only and categorical feature evidence", () => {
