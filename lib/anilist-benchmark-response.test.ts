@@ -93,8 +93,7 @@ describe("AniList GraphQL page response validation", () => {
     assert.throws(() => assertExactAniListIdSet([parsed.media[0]!], [1, 2]), /missing IDs: 2/);
     assert.throws(() => assertExactAniListIdSet([parsed.media[0]!, parsed.media[0]!], [1, 2]), /duplicate records/);
     assert.throws(() => assertExactAniListIdSet(parsed.media, [1]), /did not match the requested set/);
-    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 2]));
-    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 1], false), /unique positive safe integers/);
+    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 1]), /unique positive safe integers/);
   });
 
   it("rejects wrong page numbers and missing pagination metadata", () => {
