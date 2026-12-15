@@ -152,6 +152,8 @@ describe("production recommendation catalogue context", () => {
     assert.equal(movie.totalRuntimeMinutes, null);
     assert.equal(hydrated.diagnostics.currentFieldCount, 10);
     assert.equal(context.diagnostics.eligibilityMetadata.contentTagCount, 2);
+    assert.equal(context.diagnostics.eligibilityHydration.currentFieldCount, 10);
+    assert.equal(context.diagnostics.eligibilityHydration.unknownFieldCount, 8);
   });
 
   it("never maps adult, spoiler or unknown-safety AniList tags into content exclusions", () => {
