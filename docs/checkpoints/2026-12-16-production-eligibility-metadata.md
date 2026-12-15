@@ -38,3 +38,20 @@ Connect the live AniList catalogue boundary to the existing hard-eligibility pip
 - Current facts require explicit source provenance and a caller-supplied freshness policy.
 - All existing library tests pass; quality workflow has no new backend TypeScript failures beyond the known unrelated UI baseline issue.
 - Branch is merged only after exact-head CI inspection, then reset to `main` and verified 0 ahead / 0 behind.
+
+
+## Implementation completed on the feature branch
+
+- Added `lib/production-eligibility-metadata.ts`: maps only AniList format, episodes, episode duration and release year into source-attributed eligibility records linked to the supplied catalogue generation ID.
+- It derives release year from `seasonYear`, falling back to the year component of `startDate` only when needed. Total runtime remains derived by the existing evaluator from episode count × duration.
+- Adult/unknown-adult and unresolved-identity records are excluded; duplicate provider IDs and canonical identity collisions fail closed.
+- Invalid non-null provider format, episode count, duration, date and timestamp values are rejected.
+- Audio language, dub status, content-warning tags and availability remain null and have no provenance. General AniList themes/genres are not treated as content warnings.
+- Added `EligibilityMetadataFreshnessPolicy`, requiring a versioned positive max age for every eligibility field. Hydration now downgrades old retrieval evidence to stale/unknown using the request timestamp.
+- Threaded the policy through `retrieveAndFilterRecommendationCandidates` and `recommendAnime`; there is no implicit freshness default.
+- Added tests for the provider adapter, unknown-field handling, adult/identity exclusions, malformed values, policy validation, field-specific expiry and no-scoring when hard-constraint evidence expires.
+- Updated `docs/ANIME_CATALOGUE_ADAPTER.md` with the source and freshness contract.
+
+## Validation
+
+Pending CI on the exact feature branch head. Do not merge until the library workflow passes and the quality workflow is inspected for new backend TypeScript errors.
