@@ -47,3 +47,13 @@ Provide one atomic, revision-verified preference context for the recommendation 
 ## Validation
 
 Pending exact-head CI. No merge or production operation has been performed.
+
+
+## Final validation and merge
+
+- PR #119 merged by squash into `main` as `795adca682145152be4c288738f647c9be50df2a`.
+- Exact tested PR head: `d316ff548b85d15b64fae057aefbd95a49e515dd`.
+- Domain/library workflow run `49661507845`: **416/416 passed**, 0 failed.
+- Quality workflow run `49661507786`: artwork analysis and artwork layout selector passed; type-check failed only on the known unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing). No new backend TypeScript errors were reported; application build skipped because the type-check failed.
+- Feature branch `backend/coherent-preference-snapshot` reset to the merge commit with a force-with-lease update. Verify final comparison against main before next work.
+- No UI, database migration/write, catalogue activation, ingestion scheduling or scoring-weight changes occurred.
