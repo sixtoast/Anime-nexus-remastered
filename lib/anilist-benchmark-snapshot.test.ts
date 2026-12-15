@@ -18,7 +18,7 @@ describe("AniList benchmark catalogue snapshots", () => {
   });
   it("records provider provenance, selection policy and source facts", () => {
     const value=snapshot(); assert.equal(value.source.provider,"anilist"); assert.equal(value.selection.adultPolicy,"exclude-true-and-unknown");
-    assert.equal(value.items[0].providerIdentifier.id,"1"); assert.equal(value.items[0].malId,2); assert.equal(value.items[0].tags?.[0].rank,80);
+    assert.equal(value.items[0].providerIdentifier.id,"1"); assert.equal(value.items[0].malId,2); assert.equal(value.items[0].tags?.[0]?.rank,80);
     assert.equal(value.items[0].relations?.[0].relatedProviderIdentifier.id,"3"); assert.equal(value.items[0].titles.preferred,"Example"); validateAniListBenchmarkSnapshot(value);
   });
   it("deduplicates provider records across slices", () => {

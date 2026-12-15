@@ -27,10 +27,10 @@ export interface AniListBenchmarkMedia {
   readonly id: number; readonly idMal: number | null;
   readonly title: { readonly userPreferred?: string | null; readonly english?: string | null; readonly romaji?: string | null; readonly native?: string | null } | null;
   readonly format: string | null; readonly status: string | null; readonly season: string | null; readonly seasonYear: number | null; readonly startDate: { readonly year: number | null } | null;
-  readonly episodes: number | null; readonly duration: number | null; readonly genres: readonly string[] | null;
+  readonly episodes: number | null; readonly duration: number | null; readonly genres: readonly (string | null)[] | null;
   readonly averageScore: number | null; readonly popularity: number | null; readonly favourites: number | null; readonly isAdult: boolean | null;
-  readonly tags: readonly { readonly id: number; readonly name: string; readonly category: string | null; readonly rank: number | null; readonly isGeneralSpoiler: boolean | null; readonly isMediaSpoiler: boolean | null; readonly isAdult: boolean | null }[] | null;
-  readonly relations: { readonly edges: readonly { readonly relationType: string; readonly node: { readonly id: number } }[] } | null;
+  readonly tags: readonly ({ readonly id: number; readonly name: string; readonly category: string | null; readonly rank: number | null; readonly isGeneralSpoiler: boolean | null; readonly isMediaSpoiler: boolean | null; readonly isAdult: boolean | null } | null)[] | null;
+  readonly relations: { readonly edges: readonly ({ readonly relationType: string | null; readonly node: { readonly id: number } | null } | null)[] | null } | null;
   readonly siteUrl: string | null; readonly updatedAt: number | null;
 }
 export interface AniListBenchmarkSliceInput {
@@ -73,12 +73,14 @@ function mapMedia(media: AniListBenchmarkMedia, capturedAt: string): AniListBenc
     providerIdentifier: createProviderIdentifier("anilist", media.id), malId: media.idMal,
     titles: { preferred, english: media.title?.english ?? null, romaji: media.title?.romaji ?? null, native: media.title?.native ?? null },
     format: media.format, status: media.status, season: media.season, seasonYear: media.seasonYear, releaseYear: media.startDate?.year ?? null,
-    episodes: media.episodes, episodeDurationMinutes: media.duration, genres: media.genres ? [...media.genres] : null,
+    episodes: media.episodes, episodeDurationMinutes: media.duration, genres: media.genres ? media.genres.filter((genre): genre is string => typeof genre === "string") : null,
     averageScore: media.averageScore, popularity: media.popularity, favourites: media.favourites,
-    tags: media.tags ? media.tags.map(tag => ({ ...tag })) : null,
-    relations: media.relations ? media.relations.edges.map(edge => ({
-      relationType: edge.relationType, relatedProviderIdentifier: createProviderIdentifier("anilist", edge.node.id),
-    })) : null,
+    tags: media.tags ? media.tags.filter((tag): tag is NonNullable<typeof tag> => tag !== null).map(tag => ({ ...tag })) : null,
+    relations: media.relations?.edges ? media.relations.edges.flatMap(edge =>
+      edge?.relationType && edge.node
+        ? [{ relationType: edge.relationType, relatedProviderIdentifier: createProviderIdentifier("anilist", edge.node.id) }]
+        : [],
+    ) : media.relations ? [] : null,
     sourceUrl: media.siteUrl ?? `https://anilist.co/anime/${media.id}`, providerUpdatedAt: media.updatedAt, capturedAt,
   };
 }

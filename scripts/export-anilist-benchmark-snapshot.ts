@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { parseAniListPagePayload, type AniListPagePayload } from "../lib/anilist-benchmark-response.ts";
 import {
   ANILIST_BENCHMARK_ENDPOINT,
   ANILIST_BENCHMARK_QUERY,
@@ -18,25 +19,6 @@ const SLICES: readonly { id: string; sort: AniListBenchmarkSort }[] = [
   { id: "newer-catalogue-ids", sort: "ID_DESC" },
 ];
 
-interface PagePayload {
-  readonly pageInfo: { readonly currentPage: number; readonly hasNextPage: boolean };
-  readonly media: readonly AniListBenchmarkMedia[];
-}
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function parsePagePayload(value: unknown, requestedPage: number): PagePayload {
-  if (!isRecord(value) || !isRecord(value.data) || !isRecord(value.data.Page)) {
-    throw new TypeError("AniList returned an invalid Page response");
-  }
-  const page = value.data.Page;
-  if (!isRecord(page.pageInfo) || !Array.isArray(page.media)) throw new TypeError("AniList Page response is missing pageInfo or media");
-  if (typeof page.pageInfo.currentPage !== "number" || page.pageInfo.currentPage !== requestedPage ||
-      typeof page.pageInfo.hasNextPage !== "boolean") {
-    throw new TypeError("AniList returned inconsistent pagination metadata");
-  }
-  return { pageInfo: { currentPage: page.pageInfo.currentPage, hasNextPage: page.pageInfo.hasNextPage }, media: page.media as AniListBenchmarkMedia[] };
-}
 function retryDelay(response: Response | null, attempt: number): number {
   const retryAfter = response?.headers.get("retry-after");
   if (retryAfter) {
@@ -53,7 +35,7 @@ function retryDelay(response: Response | null, attempt: number): number {
 }
 const sleep = (ms: number) => new Promise<void>(resolvePromise => setTimeout(resolvePromise, ms));
 
-async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonly number[]): Promise<PagePayload> {
+async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonly number[]): Promise<AniListPagePayload> {
   let lastError: unknown;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     let response: Response | null = null;
@@ -73,10 +55,7 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
         throw new Error(`AniList request failed with HTTP status ${response.status}${suffix}`);
       }
       const payload: unknown = await response.json();
-      if (isRecord(payload) && Array.isArray(payload.errors) && payload.errors.length) {
-        throw new Error(`AniList GraphQL error: ${JSON.stringify(payload.errors).slice(0, 1_000)}`);
-      }
-      return parsePagePayload(payload, page);
+      return parseAniListPagePayload(payload, page);
     } catch (error) {
       lastError = error;
       const retryable = response === null || response.status === 408 || response.status === 425 ||

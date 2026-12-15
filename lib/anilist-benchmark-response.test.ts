@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { parseAniListPagePayload } from "./anilist-benchmark-response.ts";
+
+function validMedia() {
+  return {
+    id: 1, idMal: null,
+    title: { userPreferred: "Example", english: null, romaji: "Example", native: null },
+    format: "TV", status: "FINISHED", season: null, seasonYear: null, startDate: { year: 2024 },
+    episodes: 12, duration: 24, genres: ["Action"], averageScore: 80, popularity: 100,
+    favourites: 10, isAdult: false,
+    tags: [{ id: 1, name: "Found Family", category: null, rank: null, isGeneralSpoiler: null, isMediaSpoiler: false, isAdult: false }],
+    relations: { edges: [{ relationType: "SEQUEL", node: { id: 2 } }] },
+    siteUrl: "https://anilist.co/anime/1", updatedAt: 123,
+  };
+}
+function payload(media: unknown[] = [validMedia()]) {
+  return { data: { Page: { pageInfo: { currentPage: 1, hasNextPage: false }, media } } };
+}
+
+describe("AniList GraphQL page response validation", () => {
+  it("accepts valid records and documented nullable metadata", () => {
+    const parsed = parseAniListPagePayload(payload(), 1);
+    assert.equal(parsed.media.length, 1);
+    assert.equal(parsed.media[0].tags?.[0]?.rank, null);
+    assert.equal(parsed.media[0].tags?.[0]?.isGeneralSpoiler, null);
+  });
+
+  it("accepts nullable list entries and nullable relation targets without inventing metadata", () => {
+    const base = validMedia();
+    const media = {
+      ...base,
+      genres: ["Action", null],
+      tags: [null, ...base.tags],
+      relations: { edges: [null, { relationType: null, node: null }] },
+    };
+    const parsed = parseAniListPagePayload(payload([media]), 1);
+    assert.deepEqual(parsed.media[0].genres, ["Action", null]);
+    assert.equal(parsed.media[0].tags?.length, 2);
+  });
+
+  it("rejects a response with GraphQL errors even when data is present", () => {
+    assert.throws(
+      () => parseAniListPagePayload({ ...payload(), errors: [{ message: "partial result" }] }, 1),
+      /AniList GraphQL error/,
+    );
+  });
+
+  it("rejects missing selected fields rather than silently casting them", () => {
+    const media = validMedia() as Record<string, unknown>;
+    delete media.isAdult;
+    assert.throws(() => parseAniListPagePayload(payload([media]), 1), /isAdult/);
+  });
+
+  it("rejects malformed nested tag safety metadata", () => {
+    const media = validMedia();
+    media.tags[0].isAdult = "false" as unknown as boolean;
+    assert.throws(() => parseAniListPagePayload(payload([media]), 1), /tags\[0\].isAdult/);
+  });
+
+  it("rejects malformed relations and media field types", () => {
+    const media = validMedia();
+    media.relations.edges[0].node.id = "2" as unknown as number;
+    assert.throws(() => parseAniListPagePayload(payload([media]), 1), /relations.edges\[0\].node.id/);
+    const invalidGenres = { ...validMedia(), genres: ["Action", 3] };
+    assert.throws(() => parseAniListPagePayload(payload([invalidGenres]), 1), /genres/);
+  });
+
+  it("rejects wrong page numbers and missing pagination metadata", () => {
+    assert.throws(() => parseAniListPagePayload(payload(), 2), /pagination metadata/);
+    assert.throws(() => parseAniListPagePayload({ data: { Page: { media: [] } } }, 1), /pageInfo/);
+  });
+});
