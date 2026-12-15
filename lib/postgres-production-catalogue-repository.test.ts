@@ -246,6 +246,29 @@ describe("PostgreSQL persistent production catalogue generations", () => {
     ));
   });
 
+  it("marks an active generation stale when the identity repository advances", async () => {
+    const pool = new FakePool();
+    const store = repository(pool);
+    const built = snapshot();
+    await store.persistGeneration(built);
+    await store.activateGeneration({
+      generationId: built.generationId,
+      expectedActiveGenerationId: null,
+      expectedIdentityRevision: 4,
+    });
+
+    const current = await store.readActiveGeneration();
+    assert.equal(current.isCurrent, true);
+    assert.equal(current.currentIdentityRevision, 4);
+
+    pool.client.identityRevision = 5;
+    const stale = await store.readActiveGeneration();
+    assert.equal(stale.generationId, built.generationId);
+    assert.equal(stale.identityRevision, 4);
+    assert.equal(stale.currentIdentityRevision, 5);
+    assert.equal(stale.isCurrent, false);
+  });
+
   it("rejects activation when the caller's expected identity revision is stale", async () => {
     const pool = new FakePool();
     const store = repository(pool);
