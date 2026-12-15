@@ -42,7 +42,11 @@ function assertTimestamp(value: string, label: string): void {
 }
 
 function stableJson(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (value === null || typeof value !== "object") {
+    const serialised = JSON.stringify(value);
+    if (serialised === undefined) throw new TypeError("Snapshot payload contains a non-serialisable value");
+    return serialised;
+  }
   if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record).sort().map(key =>
