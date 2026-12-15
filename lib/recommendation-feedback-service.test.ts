@@ -143,11 +143,17 @@ describe("recommendation feedback service", () => {
 
   it("rejects duplicate event IDs and invalid event sequences in exports", () => {
     const event = impression();
+    const consentEvent = {
+      schemaVersion: 1 as const, kind: "consent" as const,
+      eventId: "consent-granted", scope: "recommendation-learning" as const,
+      action: "granted" as const, policyVersion: "recommendation-learning-v1",
+      occurredAt: t0, recordedAt: t0,
+    };
     const invalid = {
       schemaVersion: 1,
       exportedAt: t3,
-      sourceRevision: 2,
-      ledger: { schemaVersion: 1, events: [event, event] },
+      sourceRevision: 3,
+      ledger: { schemaVersion: 1, events: [consentEvent, event, event] },
     };
     assert.throws(() => validateRecommendationLedgerExport(invalid), /duplicate recommendation event IDs/i);
   });
