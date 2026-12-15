@@ -17,16 +17,19 @@ Remove the recurring TypeScript quality-workflow failure at `app/anime/[id]/page
 
 ## Validation
 
-Pending exact-head GitHub Actions checks:
-- Typecheck / quality workflow must pass the previously failing detail-page assignment.
-- Library/domain test suite must pass.
-- Artwork analysis and layout tests must remain green.
-- Production build should run after typecheck succeeds.
+Exact-head CI for PR #137:
+- Quality workflow run `49675450338`: **passed**. Local artwork analysis, artwork layout selector, application typecheck and production build all completed successfully.
+- Library/domain workflow run `49675450281`: **passed**, **456/456 tests**, 0 failures.
+- The previously recurring `ArtworkResolution` TypeScript error is resolved by the corrected loader contract.
+- Vercel's separate deployment status remained rate-limited for 24 hours; this did not affect GitHub Actions validation or the merge.
+
+## Merge record
+
+- PR #137: https://github.com/sixtoast/Anime-nexus-remustered/pull/137
+- Merged by squash into `main`.
+- Merge commit: `c50807a73c6101ee1f86a71a3ab3a22101e9468c`.
+- Feature branch `fix/approved-artwork-loader-return-type` was reset to the merged `main` commit and verified for zero ahead/behind divergence.
 
 ## Safety and scope
 
 This is a type-contract correction, not a relaxation of artwork review. Unapproved, unknown, stale, malformed or spoiler-unreviewed assets remain unavailable. No paid service, external image fallback, database write or migration is involved.
-
-## Merge record
-
-Pending review and exact-head CI.
