@@ -96,8 +96,13 @@ export function createAniListBenchmarkSnapshot(input: {
     seenSlices.add(slice.id);
     if (!Number.isInteger(slice.perPage) || slice.perPage < 1 || slice.perPage > 50) throw new RangeError("AniList perPage must be between 1 and 50");
     if (!Number.isInteger(slice.pagesRequested) || slice.pagesRequested < 1 || slice.pagesRequested > input.pagesPerSliceLimit) throw new RangeError("pagesRequested is outside the configured slice limit");
-    if (!Number.isInteger(slice.pagesFetched) || slice.pagesFetched < 1 || slice.pagesFetched > slice.pagesRequested) throw new RangeError("pagesFetched must be between one and pagesRequested");
+    if (!Number.isInteger(slice.pagesFetched) || slice.pagesFetched < 1 || slice.pagesFetched !== slice.pagesRequested) throw new RangeError("pagesRequested must equal the number of pagesFetched");
+    if (slice.records.length > slice.pagesFetched * slice.perPage) throw new RangeError("Slice record count exceeds the fetched page capacity");
+    if (slice.hasNextPage && slice.pagesFetched !== input.pagesPerSliceLimit) throw new TypeError("A slice may report hasNextPage only when its configured page limit was reached");
+    const sliceProviderIds = new Set<number>();
     for (const record of slice.records) {
+      if (sliceProviderIds.has(record.id)) throw new TypeError(`AniList ID ${record.id} appeared more than once within slice ${slice.id}`);
+      sliceProviderIds.add(record.id);
       const mapped = mapMedia(record, input.capturedAt);
       const existing = itemsById.get(record.id);
       if (existing && JSON.stringify(existing) !== JSON.stringify(mapped)) {
@@ -111,9 +116,17 @@ export function createAniListBenchmarkSnapshot(input: {
   const items = [...itemsById.values()].sort((a,b) => Number(a.providerIdentifier.id)-Number(b.providerIdentifier.id));
   const asOfDate = input.capturedAt.slice(0,10); const querySha256 = sha256(ANILIST_BENCHMARK_QUERY);
   const descriptor = JSON.stringify({ asOfDate, querySha256, slices, items });
-  return { schemaVersion: 1, snapshotId: `anilist-${asOfDate}-${sha256(descriptor).slice(0,16)}`, capturedAt: input.capturedAt, asOfDate,
+  const snapshot: AniListBenchmarkSnapshot = {
+    schemaVersion: 1,
+    snapshotId: `anilist-${asOfDate}-${sha256(descriptor).slice(0,16)}`,
+    capturedAt: input.capturedAt,
+    asOfDate,
     source: { provider: "anilist", endpoint: ANILIST_BENCHMARK_ENDPOINT, querySha256, documentation: ANILIST_BENCHMARK_DOCUMENTATION },
-    selection: { mediaType: "ANIME", adultPolicy: "exclude-true-and-unknown", pagesPerSliceLimit: input.pagesPerSliceLimit, slices }, items };
+    selection: { mediaType: "ANIME", adultPolicy: "exclude-true-and-unknown", pagesPerSliceLimit: input.pagesPerSliceLimit, slices },
+    items,
+  };
+  validateAniListBenchmarkSnapshot(snapshot);
+  return snapshot;
 }
 export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnapshot): void {
   if (!snapshot || typeof snapshot !== "object") throw new TypeError("Snapshot must be an object");
@@ -148,7 +161,9 @@ export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnaps
         !Number.isInteger(slice.pagesRequested) || slice.pagesRequested < 1 ||
         slice.pagesRequested > snapshot.selection.pagesPerSliceLimit ||
         !Number.isInteger(slice.pagesFetched) || slice.pagesFetched < 1 ||
-        slice.pagesFetched > slice.pagesRequested || typeof slice.hasNextPage !== "boolean" ||
+        slice.pagesFetched !== slice.pagesRequested || slice.pagesRequested > snapshot.selection.pagesPerSliceLimit ||
+        typeof slice.hasNextPage !== "boolean" ||
+        (slice.hasNextPage && slice.pagesFetched !== snapshot.selection.pagesPerSliceLimit) ||
         !Number.isSafeInteger(slice.itemCount) || slice.itemCount < 0 ||
         slice.itemCount > slice.pagesFetched * slice.perPage) {
       throw new TypeError("Snapshot slice pagination or item-count metadata is invalid");
