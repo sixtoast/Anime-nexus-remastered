@@ -2,8 +2,17 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
 import { runOfflineRecommendationBenchmark } from "./offline-recommendation-benchmark.ts";
+import type { EligibilityMetadataFreshnessPolicy } from "./eligibility-metadata.ts";
 
 const capturedAt="2026-12-13T12:00:00.000Z";
+const eligibilityFreshnessPolicy:EligibilityMetadataFreshnessPolicy={
+policyVersion:"offline-benchmark-freshness-v1",
+maxAgeMsByField:{
+format:365*86_400_000,episodes:365*86_400_000,episodeDurationMinutes:365*86_400_000,
+totalRuntimeMinutes:365*86_400_000,releaseYear:365*86_400_000,audioLanguages:365*86_400_000,
+hasDub:365*86_400_000,contentTags:365*86_400_000,availability:365*86_400_000
+}
+};
 function media(id:number,genres:readonly string[],popularity:number,relations:AniListBenchmarkMedia["relations"]=null):AniListBenchmarkMedia {
   return {
     id,idMal:null,
@@ -241,6 +250,7 @@ describe("offline recommendation benchmark runner",()=>{
           minimumPreferenceCoverage:0,horizons:["stable","recent","session"],
           includeClusters:true,includeExplicitIntent:true,maxReasons:5,
         },
+        eligibilityFreshnessPolicy,
       },
       queries:[{query,request,lexicalTerms:["romance"]}],
     });
@@ -287,6 +297,7 @@ describe("offline recommendation benchmark runner",()=>{
           minimumPreferenceCoverage:0,horizons:["stable","recent","session"],
           includeClusters:true,includeExplicitIntent:true,maxReasons:5,
         },
+        eligibilityFreshnessPolicy,
       },
       queries:[{query,request:{...request,hardConstraints:{dubRequired:true}}}],
     });
