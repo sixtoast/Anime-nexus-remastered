@@ -26,4 +26,4 @@ When a request supplied both a user preference profile and explicit feature targ
 
 ## Validation
 
-Pending pull-request CI.
+PR library CI passed 307 tests across 41 suites, 0 failures. Quality CI also passed all 307 tests, then failed at the same known pre-existing untouched UI type error in `app/anime/[id]/page.tsx:83` (`ArtworkResolution` incompatible with the approved-artwork shape). No UI files were changed.
