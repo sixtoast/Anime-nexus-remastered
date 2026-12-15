@@ -19,6 +19,7 @@ export type { FeatureObservationSummary } from "./feature-evidence-summary.ts";
 
 export interface FeatureMatchSummary {
   readonly feature: ItemFeatureKey;
+  readonly direction: "prefer" | "avoid";
   readonly fit: number;
   readonly preferenceWeight: number;
   readonly candidateConfidence: number;
@@ -90,6 +91,7 @@ export function summariseCandidateFeatures(
 function buildMatch(
   targets: readonly {
     feature: ItemFeatureKey;
+    direction: "prefer" | "avoid";
     targetValue: number;
     preferenceWeight: number;
     preferenceConfidence: number;
@@ -116,6 +118,7 @@ function buildMatch(
     const fit = 1 - Math.abs(candidate.value - target.targetValue);
     featureResults.push({
       feature: target.feature,
+      direction: target.direction,
       fit,
       preferenceWeight: target.preferenceWeight,
       candidateConfidence: candidate.confidence,
@@ -156,6 +159,7 @@ function buildMatch(
 function clusterTargets(cluster: PreferenceCluster) {
   return cluster.features.map((feature) => ({
     feature: feature.feature,
+    direction: feature.direction,
     targetValue: feature.direction === "prefer" ? feature.strength : 1 - feature.strength,
     preferenceWeight: feature.confidence,
     preferenceConfidence: feature.confidence,
@@ -203,6 +207,7 @@ function windowTargets(window: PreferenceWindowAggregate) {
     if (magnitude <= 0) return [];
     return [{
       feature: feature.feature,
+      direction: feature.balance > 0 ? "prefer" : "avoid",
       targetValue: feature.balance > 0 ? 1 : 0,
       preferenceWeight: magnitude * feature.meanEvidenceConfidence,
       preferenceConfidence: feature.meanEvidenceConfidence,
