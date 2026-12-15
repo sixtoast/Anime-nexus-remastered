@@ -32,4 +32,4 @@ The backend now has independent contracts for multi-channel retrieval, hard elig
 
 ## Validation
 
-Pending CI after the branch commit. The existing application-wide typecheck issue in untouched UI code is known and remains out of scope.
+Library CI passed: 250 tests across 36 suites, 0 failures. The quality workflow's artwork-analysis and layout-selector checks passed. Application typecheck then failed only on the pre-existing, untouched UI mismatch at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` versus the approved-artwork shape); the build was skipped after that failure. No orchestration-service type errors remained on the final run.
