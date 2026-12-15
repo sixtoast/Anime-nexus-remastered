@@ -169,7 +169,7 @@ Use:
 - minimum relevance thresholds for exploration;
 - user intent exceptions (e.g. a franchise-next request may deliberately include several related entries).
 
-Use a transparent method such as maximal marginal relevance or a constrained greedy optimiser. Preserve the original relevance score and record every list-level adjustment. Do not use title-prefix heuristics to infer franchise membership.
+Use a transparent method such as maximal marginal relevance or a constrained greedy optimiser. Preserve the original relevance score and record every list-level adjustment. Do not use title-prefix heuristics to infer franchise membership. The first deterministic MMR implementation now uses confidence/coverage-weighted shared feature evidence, optional graph-based franchise caps and explicit caller-supplied policy values; it does not set or calibrate production diversity weights.
 
 ### 3.8 Explanation contract
 
