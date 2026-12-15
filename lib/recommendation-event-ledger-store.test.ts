@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { IDBFactory } from "fake-indexeddb";
 import { createCanonicalAnimeId } from "./domain/anime-identity.ts";
 import {
   openRecommendationLedgerStore,
@@ -62,9 +63,9 @@ function databaseName(): string {
   return `anime-nexus-ledger-test-${databaseSequence}`;
 }
 
-async function deleteDatabase(name: string): Promise<void> {
+async function deleteDatabase(factory: IDBFactory, name: string): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const request = globalThis.indexedDB.deleteDatabase(name);
+    const request = factory.deleteDatabase(name);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error ?? new Error("Unable to delete test database"));
     request.onblocked = () => reject(new Error("Test database deletion was blocked"));
@@ -75,16 +76,16 @@ async function withStores<T>(
   callback: (name: string, first: Awaited<ReturnType<typeof openRecommendationLedgerStore>>,
     second: Awaited<ReturnType<typeof openRecommendationLedgerStore>>) => Promise<T>,
 ): Promise<T> {
-  if (!globalThis.indexedDB) throw new Error("Node 22 IndexedDB support is required for this test suite");
   const name = databaseName();
-  const first = await openRecommendationLedgerStore(globalThis.indexedDB, { databaseName: name });
-  const second = await openRecommendationLedgerStore(globalThis.indexedDB, { databaseName: name });
+  const factory = new IDBFactory();
+  const first = await openRecommendationLedgerStore(factory, { databaseName: name });
+  const second = await openRecommendationLedgerStore(factory, { databaseName: name });
   try {
     return await callback(name, first, second);
   } finally {
     first.close();
     second.close();
-    await deleteDatabase(name);
+    await deleteDatabase(factory, name);
   }
 }
 
