@@ -74,7 +74,7 @@ function mapContentTags(
 ): { readonly value: readonly string[] | null; readonly provenance: EligibilityFactProvenance | null; readonly count: number; readonly conflict: boolean } {
   const tagFacts = profileFacts.filter(fact => fact.field === "contentTag");
   if (tagFacts.length === 0) return { value: null, provenance: null, count: 0, conflict: false };
-  const aggregate = selectFact(profileFacts, "tags");
+  const aggregate = selectFact(profileFacts, "contentTags");
   if (aggregate.conflict) return { value: null, provenance: null, count: 0, conflict: true };
   if (!aggregate.fact || typeof aggregate.fact.value !== "string" || !aggregate.fact.value.trim()) {
     return { value: null, provenance: null, count: 0, conflict: false };
