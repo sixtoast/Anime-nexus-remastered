@@ -108,8 +108,8 @@ function buildFacts(item: AniListBenchmarkItem, snapshot: AniListBenchmarkSnapsh
   const genres = [...new Set(item.genres ?? [])];
   addFact(facts, item, snapshot, "genres", genres.join(" "));
   const safeTags = (item.tags ?? []).filter(tag =>
-    !tag.isAdult && !tag.isGeneralSpoiler && !tag.isMediaSpoiler &&
-    tag.rank >= 18 && tag.name.trim().length > 0,
+    tag.isAdult === false && tag.isGeneralSpoiler === false && tag.isMediaSpoiler === false &&
+    tag.rank !== null && tag.rank >= 18 && tag.name.trim().length > 0,
   );
   addFact(facts, item, snapshot, "tags", [...new Set(safeTags.map(tag => tag.name))].join(" "));
   addFact(facts, item, snapshot, "format", item.format);
@@ -140,8 +140,8 @@ function buildFeatures(item: AniListBenchmarkItem, snapshot: AniListBenchmarkSna
     }
   }
   for (const tag of item.tags ?? []) {
-    if (tag.isAdult || tag.isGeneralSpoiler || tag.isMediaSpoiler) continue;
-    if (!Number.isFinite(tag.rank)) continue;
+    if (tag.isAdult !== false || tag.isGeneralSpoiler !== false || tag.isMediaSpoiler !== false) continue;
+    if (tag.rank === null || !Number.isFinite(tag.rank)) continue;
     const relevance = Math.max(0, Math.min(100, tag.rank)) / 100;
     const mappings = TAG_FEATURES[normaliseLabel(tag.name)] ?? [];
     for (const mapping of mappings) {
