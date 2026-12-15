@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createCanonicalAnimeId } from "./domain/anime-identity.ts";
-import type { ItemProfile, RecommendationRequest } from "./domain/recommendation.ts";
+import type { ItemProfile, PreferenceEvidence, RecommendationRequest } from "./domain/recommendation.ts";
 import { LocalAnimeIndex } from "./local-anime-index.ts";
 import { aggregatePreferenceEvidence } from "./recommendation-preferences.ts";
 import { buildUserPreferenceProfile } from "./user-preference-profile.ts";
@@ -129,7 +129,7 @@ function run(input: {
   readonly limit?: number;
 } = {}) {
   const itemProfiles = [profile(ids[0]!, 0.9), profile(ids[1]!, 0.7), profile(ids[2]!, 0.4)];
-  const evidence = [];
+  const evidence: PreferenceEvidence[] = [];
   const preferences = buildUserPreferenceProfile({
     evidence,
     itemProfiles: [],

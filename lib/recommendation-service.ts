@@ -11,9 +11,9 @@ import type { SourceAttributedEligibilityRecord } from "./eligibility-metadata.t
 import type { RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
 import {
   retrieveAndFilterRecommendationCandidates,
-  type CandidateRetrievalPolicy,
   type RecommendationRetrievalEligibilityResult,
 } from "./recommendation-retrieval-eligibility.ts";
+import type { CandidateRetrievalPolicy } from "./recommendation-retrieval.ts";
 import {
   matchCandidateToPreferences,
   type PreferenceMatchingResult,
