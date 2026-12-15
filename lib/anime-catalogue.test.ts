@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { CatalogueFact } from "./anime-catalogue.ts";
+import { getAnimeDetailsBatch, type CatalogueFact } from "./anime-catalogue.ts";
 
 function fact<T>(value: T | null, sourceField: string): CatalogueFact<T> {
   return {
@@ -29,8 +29,6 @@ test("catalogue provenance identifies the provider field and retrieval time", ()
   });
 });
 
-
-import { getAnimeDetailsBatch } from "./anime-catalogue.ts";
 
 const fetchedAt = "2026-12-15T12:00:00.000Z";
 function media(id: number): Record<string, unknown> {
@@ -185,4 +183,22 @@ test("batch hydration rejects invalid and duplicate requested IDs before network
   await assert.rejects(getAnimeDetailsBatch([], { fetcher }), /1–500 unique positive AniList IDs/);
   await assert.rejects(getAnimeDetailsBatch(Array.from({ length: 501 }, (_, index) => index + 1), { fetcher }), /1–500 unique positive AniList IDs/);
   assert.equal(calls, 0);
+});
+
+test("batch hydration rejects unexpected IDs and incomplete pagination", async () => {
+  const unexpected = await getAnimeDetailsBatch([1], {
+    fetcher: async () => page([media(2)]),
+    now: fixedNow,
+    sleep: async () => undefined,
+    requestDelayMs: 0,
+  });
+  assert.deepEqual(unexpected, { status: "unavailable", reason: "invalid-response" });
+
+  const incomplete = await getAnimeDetailsBatch([1], {
+    fetcher: async () => page([media(1)], true),
+    now: fixedNow,
+    sleep: async () => undefined,
+    requestDelayMs: 0,
+  });
+  assert.deepEqual(incomplete, { status: "unavailable", reason: "invalid-response" });
 });
