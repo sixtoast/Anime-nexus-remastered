@@ -1,8 +1,10 @@
 # Catalogue export completeness checkpoint
 
 **Date:** 2026-12-15  
-**Branch:** `backend/catalogue-export-completeness`  
+**Branch:** `backend/catalogue-export-completeness` (merged; reset to `main`)  
 **Base:** `main` after PR #81  
+**PR:** #82 — Enforce explicit AniList catalogue slice completeness  
+**Merge commit:** `653f5676d3f15a61d96071398832689a9fd08fb4`  
 **Scope:** Backend AniList benchmark export completeness and snapshot validation only. No UI changes.
 
 ## Audit findings
@@ -25,6 +27,7 @@
 - Enforce the requested page size and reject duplicate IDs and empty pages that claim another page.
 - Extract exact required-ID set validation: the returned records must match the requested IDs exactly, uniquely, with no missing/extra IDs and no additional page.
 - Add regression tests for truncated/exhausted pagination semantics, page bounds, repeated IDs, page capacity and exact required-ID responses.
+- Document the completeness semantics in `docs/OFFLINE_RECOMMENDATION_BENCHMARK.md`.
 
 ## Official provider references
 
@@ -32,13 +35,16 @@
 - AniList Page pagination uses page information: https://docs.anilist.co/guide/graphql/pagination
 - AniList Page query documents a maximum perPage of 50: https://docs.anilist.co/reference/query
 
-## Validation
+## Validation and merge
 
-- GitHub Actions checks pending.
+- Corrected-head GitHub Actions library suite: **301 passed, 41 suites, 0 failures**.
+- Artwork analysis and artwork layout-selector checks passed.
+- Application typecheck still fails only at the pre-existing unrelated `app/anime/[id]/page.tsx:83` ArtworkResolution mismatch; build skipped after typecheck failed. No UI files were changed.
+- PR #82 merged by squash as `653f5676d3f15a61d96071398832689a9fd08fb4`.
+- Feature branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
 - No live AniList export was triggered and no catalogue file was written.
-- No ranking weights, production catalogue, UI or paid services changed.
-- The known unrelated application typecheck issue at `app/anime/[id]/page.tsx:83` remains out of scope.
+- No ranking weights, production catalogue or paid services changed.
 
 ## Next step
 
-Run library tests and quality checks. Merge only after the new completeness tests pass, then reset the feature branch to `main` and verify zero ahead/behind. A future benchmark run should retain the per-slice `hasNextPage` values so reviewers can distinguish page-limit-truncated slices from slices that reported exhaustion.
+Continue the frozen-snapshot provenance audit, especially timestamp and query-fingerprint consistency between the exporter, benchmark manifest and annotation compiler. Then prepare the real frozen snapshot and blinded human annotations before any ranking-weight changes.
