@@ -61,3 +61,10 @@ Pending CI on the exact feature branch head. Do not merge until the library work
 
 - Draft PR #115: https://github.com/sixtoast/Anime-nexus-remustered/pull/115
 - CI is pending on the exact branch head. No merge or production operation has been performed.
+
+
+## First CI feedback and integration fixes
+
+- The first quality run exposed that the offline benchmark runner and impression tests also call the unified recommendation service. Both now supply an explicit versioned freshness policy; the offline benchmark input contract requires it whenever the injected recommendation service is enabled.
+- Corrected two date-validation test expectations to match the adapter's explicit error.
+- The next exact-head run must confirm all affected callers and test suites pass.
