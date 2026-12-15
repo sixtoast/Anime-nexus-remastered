@@ -36,7 +36,7 @@ No UI, API route, catalogue discovery policy, scheduled job, Neon write, product
 - Type-check failed only on the already-known, unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` assignability). No new backend TypeScript errors were reported. The build step was skipped because type-check failed.
 - Vercel preview deployment is separately rate-limited by the free daily deployment cap; this is not a code test result.
 
-The superseded PR #112 is closed and its branch has been reset to `main` (0 ahead / 0 behind). PR #114 is ready for review; no production database changes or activation have occurred.
+The superseded PR #112 is closed and its branch has been reset to `main` (0 ahead / 0 behind). PR #114 has merged into `main` as `564ef15a7402b47fc02d37bf5e95f5baf7f8346a`; post-merge validation is recorded below. No production database changes or activation have occurred.
 
 
 ## Final merged validation (merge commit `564ef15a7402b47fc02d37bf5e95f5baf7f8346a`)
