@@ -47,6 +47,8 @@ export interface LocalPreferenceFeatureSearchResult {
     readonly queryFeatureCount: number;
     readonly queriedChannelCount: number;
     readonly candidateCount: number;
+    /** Total feature-posting entries visited across all preference channels. */
+    readonly featurePostingVisitCount: number;
     readonly truncated: boolean;
     readonly indexProfileCount: number;
     readonly indexPostingCount: number;
@@ -375,9 +377,13 @@ export class LocalAnimeIndex {
 
     const channels = buildPreferenceChannels(input);
     const candidates = new Map<CanonicalAnimeId, Map<string, LocalPreferenceRetrievalChannel>>();
+    let featurePostingVisitCount = 0;
     for (const channel of channels) {
-      for (const [canonicalId, features] of this.features) {
-        if (!features.has(channel.feature)) continue;
+      // Use the inverted posting list rather than scanning every catalogue
+      // profile for each preference channel. This keeps lookup work tied to
+      // matching feature postings as the catalogue grows.
+      for (const canonicalId of this.featurePostings.get(channel.feature) ?? []) {
+        featurePostingVisitCount += 1;
         const itemChannels = candidates.get(canonicalId) ?? new Map();
         itemChannels.set(channel.id, channel);
         candidates.set(canonicalId, itemChannels);
@@ -420,6 +426,7 @@ export class LocalAnimeIndex {
         queryFeatureCount: new Set(channels.map((channel) => channel.feature)).size,
         queriedChannelCount: channels.length,
         candidateCount: hits.length,
+        featurePostingVisitCount,
         truncated,
         indexProfileCount: this.profiles.size,
         indexPostingCount,
