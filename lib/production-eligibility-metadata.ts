@@ -186,7 +186,7 @@ export function buildProductionEligibilityMetadataContent(input: {
     records.push([canonicalId, {
       schemaVersion: 1,
       canonicalId,
-      capturedAt: input.capturedAt,
+      capturedAt: record.fetchedAt,
       facts: {
         format,
         episodes,
