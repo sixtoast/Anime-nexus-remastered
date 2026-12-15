@@ -49,8 +49,8 @@ Reason: the current generation ID is content-addressed from the catalogue snapsh
 
 ## Pull request
 
-- Draft PR #118: https://github.com/sixtoast/Anime-nexus-remustered/pull/118
-- Exact-head CI is pending. Migration `0004` is committed only; it has not been applied.
+- PR #118 merged into `main` as `bd273280c8c3cce2b72926c7228fec27e8cff373`.
+- Migration `0004` is committed only; it has not been applied.
 
 - Eligibility content records retain each provider record's own retrieval/capture timestamp, not the later catalogue build time. This keeps content-addressed generation IDs stable when identical source evidence is rebuilt at a different wall-clock time; snapshot validation only requires each record capture to be no later than generation creation.
 
@@ -69,3 +69,11 @@ Reason: the current generation ID is content-addressed from the catalogue snapsh
 - Quality workflow: artwork analysis and artwork layout selector passed. Type-check failed only on the existing unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing); no new backend TypeScript errors were reported. Build was skipped because type-check failed (run `49661141013`).
 - The only commit after the tested source/test head is a documentation-only checkpoint update; implementation and tests are unchanged.
 - Migration `0004_catalogue_eligibility_metadata.sql` is committed but remains unapplied. No production DB writes or catalogue activation occurred.
+
+
+## Merge and branch cleanup
+
+- PR #118 merged by squash into `main` as `bd273280c8c3cce2b72926c7228fec27e8cff373`.
+- Merge followed 411/411 passing library tests and quality logs showing no new backend TypeScript errors beyond the known unrelated UI baseline failure.
+- Reset `backend/immutable-eligibility-snapshot` to the new `main` head and verify 0 ahead / 0 behind.
+- Migration `0004_catalogue_eligibility_metadata.sql` remains unapplied; no Neon writes or production catalogue activation occurred.
