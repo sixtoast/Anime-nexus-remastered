@@ -83,3 +83,8 @@ The feature posting total is maintained incrementally as unique profile-feature 
 ## Preference breadth ordering efficiency
 
 Preference candidate breadth metadata (the number of distinct positive preference features matched) is computed once per candidate before sorting. The sort comparator then reads the precomputed count instead of rebuilding a `Set` for both candidates on every comparison. Ordering remains: distinct matched feature count descending, matched channel count descending, then canonical ID ascending.
+
+
+## Weighted-Jaccard comparison allocation
+
+The item-neighbour similarity calculation now iterates the left feature map for shared and left-only terms, then the right map only for right-only terms. It no longer allocates a temporary union `Set` for every anchor/candidate pair. The weighted min/max sums and resulting similarity are unchanged; regression coverage checks equal one-sided feature contributions.

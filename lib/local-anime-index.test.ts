@@ -270,6 +270,17 @@ describe("provider-neutral local anime index", () => {
     assert.deepEqual(index.searchSimilar([ids[0]], 10), result.hits);
   });
 
+  it("preserves weighted Jaccard scores for shared and one-sided features", () => {
+    const anchor = makeProfile(ids[0], "Anchor", "Anchor synopsis.", ["romance", "humour"]);
+    const romanceOnly = makeProfile(ids[1], "Romance", "Romance synopsis.", ["romance"]);
+    const humourOnly = makeProfile(ids[2], "Humour", "Humour synopsis.", ["humour"]);
+    const index = new LocalAnimeIndex([anchor, romanceOnly, humourOnly]);
+    const hits = index.searchSimilar([ids[0]], 10);
+    assert.deepEqual(hits.map(hit => hit.canonicalId), [ids[1], ids[2]]);
+    assert.ok(Math.abs(hits[0].score - 0.5) < 1e-12);
+    assert.ok(Math.abs(hits[1].score - 0.5) < 1e-12);
+  });
+
   it("rejects heuristic-only and categorical feature evidence", () => {
     const heuristic = makeProfile(ids[0], "Title", "Synopsis", ["romance"]);
     const lowTrust: ItemProfile = {
