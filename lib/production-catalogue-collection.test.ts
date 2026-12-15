@@ -294,4 +294,29 @@ describe("bounded production catalogue collection", () => {
       /Invalid bounded window/,
     );
   });
+
+  it("honours the provider reset header before switching from discovery to exact hydration", async () => {
+    const sleeps: number[] = [];
+    const source = {
+      async fetchPage(input: { page: number; perPage: number; sort: "ID_DESC" | "POPULARITY_DESC" | "SCORE_DESC" }) {
+        return {
+          status: "ok" as const,
+          page: {
+            ...page({ page: input.page, sort: input.sort, ids: [1] }),
+            rateLimit: { limit: 30, remaining: 0, resetAt: 10 },
+          },
+        };
+      },
+    };
+    await collectBoundedProductionCatalogue({
+      source,
+      slices: [{ sort: "ID_DESC", pageSize: 2, maxPages: 1 }],
+      hydrateBatch: async ids => okBatch(ids),
+      providerRequestIntervalMs: 2_100,
+      now: () => 1_000,
+      sleep: async milliseconds => { sleeps.push(milliseconds); },
+    });
+    assert.deepEqual(sleeps, [9_000]);
+  });
+
 });
