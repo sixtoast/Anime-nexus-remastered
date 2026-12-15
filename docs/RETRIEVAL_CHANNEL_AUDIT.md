@@ -58,3 +58,8 @@ Backend-only. No UI, ranking weights, cross-channel score blending or live provi
 ## Preference retrieval index efficiency
 
 Preference-profile lookup traverses the inverted posting list for each positive preference channel instead of scanning every catalogue profile repeatedly. Its diagnostics expose `featurePostingVisitCount`, the total posting entries visited across channels. This is an operational work counter, not a relevance or ranking signal. It makes sparse-query behaviour observable and allows future catalogue-scale benchmarks to compare work against the total profile count without relying on wall-clock timing.
+
+
+## Item-neighbour retrieval index efficiency
+
+Item-neighbour search uses the union of inverted feature postings for the known anchor profiles. Since weighted Jaccard similarity is zero for profiles with no shared indexed features, unrelated catalogue entries do not need a similarity calculation. The diagnostic form `searchSimilarWithDiagnostics` reports anchor count, posting visits, candidate profiles and total index profiles. The existing `searchSimilar` API remains a hits-only wrapper for callers that do not need diagnostics. Posting visits count repeated entries across anchor features and are not a relevance signal.
