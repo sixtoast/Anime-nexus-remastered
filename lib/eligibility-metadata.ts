@@ -66,6 +66,9 @@ function validateProvenance(value: EligibilityFactProvenance, now: string, captu
   if (observedAt > Date.parse(now) || retrievedAt > Date.parse(now)) {
     throw new TypeError("Eligibility provenance cannot be observed or retrieved in the future");
   }
+  if (observedAt > retrievedAt) {
+    throw new TypeError("Eligibility observation cannot post-date its retrieval");
+  }
   if (observedAt > Date.parse(capturedAt) || retrievedAt > Date.parse(capturedAt)) {
     throw new TypeError("Eligibility provenance cannot post-date its catalogue snapshot capture");
   }
