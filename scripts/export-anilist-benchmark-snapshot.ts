@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { parseAniListPagePayload, type AniListPagePayload } from "../lib/anilist-benchmark-response.ts";
 import {
   ANILIST_BENCHMARK_ENDPOINT,
   ANILIST_BENCHMARK_QUERY,
