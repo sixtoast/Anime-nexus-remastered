@@ -155,7 +155,7 @@ async function main(): Promise<void> {
     lastRequestAt = Date.now();
     assertExactAniListIdSet(result.media, ids, result.pageInfo.hasNextPage);
     canonicalRecords.push(...result.media);
-    process.stdout.write(`[canonical-records] batch ${Math.floor(offset / PER_PAGE) + 1}/${batchCount}: ${result.media.length} records\\n`);
+    process.stdout.write(`[canonical-records] batch ${Math.floor(offset / PER_PAGE) + 1}/${batchCount}: ${result.media.length} records\n`);
   }
   const canonicalSlices = applyCanonicalAniListBenchmarkRecords(collected, canonicalRecords);
   const capturedAt = new Date().toISOString();
