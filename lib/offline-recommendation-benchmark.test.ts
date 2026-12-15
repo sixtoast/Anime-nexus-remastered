@@ -258,7 +258,7 @@ describe("offline recommendation benchmark runner",()=>{
         : b.relevanceScore-a.relevanceScore).map(item=>item.candidateId),
     );
     assert.equal("relevanceScore" in output.retrievalEligibility.retrieval.candidates[0]!,false);
-    assert.equal("relevanceScore" in output.reviewerPacket.candidates[0]!,false);
+    assert.equal("relevanceScore" in result.queries[0].reviewerPacket.candidates[0]!,false);
   });
 
   it("keeps candidates with unknown hard-constraint evidence out of the injected scorer",()=>{
