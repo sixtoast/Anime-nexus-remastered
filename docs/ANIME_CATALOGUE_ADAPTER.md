@@ -74,7 +74,7 @@ Official provider references:
 
 ## Production recommendation eligibility context
 
-Production ItemProfiles retain one structured `contentTag` fact per AniList tag that passes the explicit non-adult, non-spoiler and known-rank checks. The existing joined `tags` fact remains for lexical retrieval; eligibility does not parse that display/search string back into tag names.
+Production ItemProfiles retain one structured `contentTag` fact per AniList tag with a non-empty name and explicitly false adult/spoiler flags. A known high rank is required for feature interpretation, but not for a user's explicit content exclusion. The existing joined `tags` fact remains limited to higher-rank feature/search evidence; eligibility does not parse that display/search string back into tag names.
 
 - `buildProductionEligibilityMetadata` maps source-attributed facts from a validated `ProductionCatalogueSnapshot`, keyed only by verified Nexus canonical IDs.
 - `createProductionRecommendationCatalogueContext` builds the local index, canonical ItemProfile map, eligibility metadata map and generation ID from the same immutable snapshot.
