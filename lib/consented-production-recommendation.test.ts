@@ -132,7 +132,10 @@ function feedbackService(options: {
         ? options.initial ?? ledgerSnapshot(1)
         : options.afterScoring ?? options.initial ?? ledgerSnapshot(1);
     },
-    async buildPreferenceSnapshot(input) {
+    async buildPreferenceSnapshot(input: {
+      readonly asOf: string;
+      readonly itemProfiles: readonly ItemProfile[];
+    }) {
       if (options.snapshotUnavailable) return null;
       return preferenceSnapshot(input.asOf, options.initial?.revision ?? 1);
     },
