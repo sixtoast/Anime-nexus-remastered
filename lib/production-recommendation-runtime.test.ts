@@ -10,6 +10,7 @@ import type { PreferenceEvidence, RecommendationRequest } from "./domain/recomme
 import { buildUserPreferenceProfile } from "./user-preference-profile.ts";
 import { aggregatePreferenceEvidence } from "./recommendation-preferences.ts";
 import type { RecommendationFeedbackService, ConsentedPreferenceSnapshot } from "./recommendation-feedback-service.ts";
+import type { RecommendationEventLedger, RecommendationLedgerEvent } from "./recommendation-event-ledger.ts";
 import { buildProductionCatalogueSnapshot, type ProductionCatalogueSnapshot } from "./production-catalogue-snapshot.ts";
 import type { EligibilityMetadataFreshnessPolicy } from "./eligibility-metadata.ts";
 import type { RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
@@ -164,13 +165,30 @@ const explanationPolicy: RecommendationExplanationPolicy = {
   maxReasons: 5,
 };
 
+function ledgerSnapshot(revision: number, action: "granted" | "withdrawn") {
+  const event: RecommendationLedgerEvent = {
+    schemaVersion: 1,
+    kind: "consent",
+    scope: "recommendation-learning",
+    action,
+    policyVersion: "runtime-test-consent-v1",
+    eventId: `runtime-consent-${revision}-${action}`,
+    occurredAt: now,
+    recordedAt: now,
+  };
+  const ledger: RecommendationEventLedger = { schemaVersion: 1, events: [event] };
+  return { ledger, revision, eventCount: 1, lastUpdatedAt: now };
+}
+
 async function run(input: {
   readonly learningConsent?: "granted" | "withdrawn";
+  readonly afterScoringConsent?: "granted" | "withdrawn";
+  readonly afterScoringRevision?: number;
   readonly preferenceEvidence?: readonly PreferenceEvidence[];
   readonly freshness?: EligibilityMetadataFreshnessPolicy;
   readonly snapshot?: ProductionCatalogueSnapshot;
   readonly score?: (input: Parameters<RecommendationScoringPolicy["score"]>[0]) => number;
-  readonly feedbackService?: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot">;
+  readonly feedbackService?: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot" | "snapshot">;
 } = {}) {
   let scoreCalls = 0;
   const scoringPolicy: RecommendationScoringPolicy = {
@@ -181,7 +199,13 @@ async function run(input: {
     },
   };
   const evidence = input.preferenceEvidence ?? [];
-  const feedbackService: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot"> = input.feedbackService ?? {
+  const feedbackService: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot" | "snapshot"> = input.feedbackService ?? {
+    async snapshot() {
+      return ledgerSnapshot(
+        input.afterScoringRevision ?? 17,
+        input.afterScoringConsent ?? input.learningConsent ?? "granted",
+      );
+    },
     async buildPreferenceSnapshot(args): Promise<ConsentedPreferenceSnapshot | null> {
       assert.equal(args.asOf, now);
       assert.deepEqual(args.itemProfiles.map(profile => profile.canonicalId), [canonicalId]);
@@ -221,6 +245,8 @@ async function run(input: {
 describe("production recommendation runtime", () => {
   it("composes a validated catalogue snapshot into the unified recommendation service", async () => {
     const { result, scoreCalls } = await run();
+    assert.equal(result.status, "ready");
+    if (result.status !== "ready") return;
     assert.equal(result.runtime.catalogueGenerationId, snapshot().generationId);
     assert.equal(result.runtime.identityRevision, 9);
     assert.equal(result.runtime.indexedProfileCount, 1);
@@ -248,6 +274,8 @@ describe("production recommendation runtime", () => {
       learningConsent: "withdrawn",
       preferenceEvidence: [evidence],
     });
+    assert.equal(result.status, "ready");
+    if (result.status !== "ready") return;
     assert.equal(result.runtime.preferenceSnapshotRevision, null);
     assert.equal(result.runtime.preferenceEvidenceUsedCount, 0);
     assert.equal(result.runtime.hasConsentedPreferenceSnapshot, false);
@@ -266,6 +294,8 @@ describe("production recommendation runtime", () => {
       sourceEventId: "granted-consent-event",
     };
     const { result } = await run({ learningConsent: "granted", preferenceEvidence: [evidence] });
+    assert.equal(result.status, "ready");
+    if (result.status !== "ready") return;
     assert.equal(result.runtime.preferenceSnapshotRevision, 17);
     assert.equal(result.runtime.preferenceEvidenceUsedCount, 1);
     assert.equal(result.runtime.hasConsentedPreferenceSnapshot, true);
@@ -278,6 +308,8 @@ describe("production recommendation runtime", () => {
       maxAgeMsByField: { ...freshnessPolicy.maxAgeMsByField, format: 1 },
     };
     const { result, scoreCalls } = await run({ freshness: stalePolicy });
+    assert.equal(result.status, "ready");
+    if (result.status !== "ready") return;
     assert.equal(result.recommendation.diagnostics.scoredCount, 0);
     assert.equal(result.recommendation.diagnostics.needsEvidenceCount, 1);
     assert.equal(scoreCalls, 0);
@@ -296,7 +328,8 @@ describe("production recommendation runtime", () => {
   });
 
   it("rejects a preference snapshot built for a different request timestamp", async () => {
-    const mismatchedService: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot"> = {
+    const mismatchedService: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot" | "snapshot"> = {
+      async snapshot() { return ledgerSnapshot(18, "granted"); },
       async buildPreferenceSnapshot(args) {
         return {
           snapshotRevision: 18,
@@ -317,6 +350,37 @@ describe("production recommendation runtime", () => {
       () => run({ feedbackService: mismatchedService }),
       /Preference snapshot revision or timestamp is invalid/,
     );
+  });
+
+
+  it("discards a personalised result if learning consent is withdrawn during scoring", async () => {
+    const { result, scoreCalls } = await run({
+      learningConsent: "granted",
+      afterScoringConsent: "withdrawn",
+      afterScoringRevision: 18,
+    });
+    assert.equal(result.status, "discarded");
+    if (result.status !== "discarded") return;
+    assert.equal(result.reason, "consent-withdrawn");
+    assert.equal(result.preferenceSnapshotRevision, 17);
+    assert.equal(result.currentLedgerRevision, 18);
+    assert.equal("recommendation" in result, false);
+    assert.equal(scoreCalls, 1);
+  });
+
+  it("discards a personalised result if the preference ledger changes during scoring", async () => {
+    const { result, scoreCalls } = await run({
+      learningConsent: "granted",
+      afterScoringConsent: "granted",
+      afterScoringRevision: 18,
+    });
+    assert.equal(result.status, "discarded");
+    if (result.status !== "discarded") return;
+    assert.equal(result.reason, "ledger-revision-changed");
+    assert.equal(result.preferenceSnapshotRevision, 17);
+    assert.equal(result.currentLedgerRevision, 18);
+    assert.equal("recommendation" in result, false);
+    assert.equal(scoreCalls, 1);
   });
 
 });
