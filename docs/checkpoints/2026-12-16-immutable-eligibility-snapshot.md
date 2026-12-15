@@ -75,5 +75,5 @@ Reason: the current generation ID is content-addressed from the catalogue snapsh
 
 - PR #118 merged by squash into `main` as `bd273280c8c3cce2b72926c7228fec27e8cff373`.
 - Merge followed 411/411 passing library tests and quality logs showing no new backend TypeScript errors beyond the known unrelated UI baseline failure.
-- Reset `backend/immutable-eligibility-snapshot` to the new `main` head and verify 0 ahead / 0 behind.
+- Reset `backend/immutable-eligibility-snapshot` to `main` and verified identical comparison (0 ahead / 0 behind).
 - Migration `0004_catalogue_eligibility_metadata.sql` remains unapplied; no Neon writes or production catalogue activation occurred.
