@@ -27,12 +27,13 @@ No UI, API route, catalogue discovery policy, scheduled job, Neon write, product
 - The next test run exposed nullable Studio connection entries reaching the shared mapper. The production mapper now safely skips null studio/relation/recommendation connection entries, and the batch tests exercise those cases.
 - The following run exposed a malformed nullable relation-edge type annotation; corrected the union placement and reran both workflows.
 - Added a production ItemProfile regression test proving that unknown tag rank or safety flags do not create feature or tag evidence.
+- Added malformed JSON coverage proving that a non-JSON 200 response is rejected immediately as `invalid-response`, not retried as a transient provider error.
 
-## Validation result (head `060175f3f3e2afe63267c43c9384007f3a9b36c9`)
+## Validation result (code head `795680daf2275b76b04ccd780b2a230e42ab6c39`)
 
-- Domain/library tests: **392/392 passed**.
+- Domain/library tests: **393/393 passed**.
 - Quality workflow: Python artwork analysis and artwork layout selector passed.
-- Type-check then failed only on the already-known, unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` assignability). No new backend TypeScript errors were reported. The build step was skipped because type-check failed.
+- Type-check failed only on the already-known, unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` assignability). No new backend TypeScript errors were reported. The build step was skipped because type-check failed.
 - Vercel preview deployment is separately rate-limited by the free daily deployment cap; this is not a code test result.
 
-The superseded PR #112 is closed and its branch has been reset to `main` (0 ahead / 0 behind). PR #114 remains draft pending one final CI pass on the checkpoint-updated head.
+The superseded PR #112 is closed and its branch has been reset to `main` (0 ahead / 0 behind). PR #114 is ready for review; no production database changes or activation have occurred.
