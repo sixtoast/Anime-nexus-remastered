@@ -109,7 +109,7 @@ describe("AniList production identity dry-run audit", () => {
       canonicalIdsMinted: 0,
       benchmarkEntityIdsUsed: false,
     });
-    assert.equal(JSON.stringify(audit).includes("benchmarkEntityId"), false);
+    assert.equal(JSON.stringify(audit).includes("\"benchmarkEntityId\""), false);
     assert.equal(audit.auditId, createAnimeIdentityAudit({
       snapshot: snapshot([media(10, 100, "Alpha")]),
       generatedAt: "2026-12-16T01:00:00.000Z",
