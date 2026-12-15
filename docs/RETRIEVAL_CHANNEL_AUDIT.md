@@ -73,3 +73,8 @@ The local BM25 lexical index maintains an inverted term-to-document posting map 
 ## Relationship-graph retrieval index efficiency
 
 The local index maintains reverse relationship adjacency keyed by target canonical ID. Graph retrieval reads each anchor's outgoing relationships and the incoming relationships indexed for that anchor, rather than scanning every catalogue profile for reverse edges. `searchRelatedWithDiagnostics` reports unique anchor count, relationship-edge visits, non-anchor candidate-profile count and total indexed profiles. The existing `searchRelated` method remains a hits-only compatibility wrapper. Edge visits include conflicted or relation-filtered edges because those edges are still inspected before eligibility filtering.
+
+
+## Constant-time index posting diagnostics
+
+The feature posting total is maintained incrementally as unique profile-feature memberships are inserted during index construction. Reading `index.diagnostics.postingCount` therefore does not traverse every feature posting list. This matters because preference retrieval includes the total posting count in its request diagnostics; computing it by reduction on each request would reintroduce a catalogue-wide scan on the retrieval path.
