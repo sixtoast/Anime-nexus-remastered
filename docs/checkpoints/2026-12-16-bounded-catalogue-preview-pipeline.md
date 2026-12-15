@@ -35,3 +35,18 @@ Provide one non-writing composition step that takes bounded AniList discovery, e
 - Preview result is explicitly `previewOnly: true`.
 - No catalogue persistence/activation dependency exists.
 - All tests pass; quality has no new backend TypeScript errors beyond the known UI baseline.
+
+
+## Implementation
+
+- Added `lib/bounded-production-catalogue-preview.ts` with `previewBoundedProductionCatalogue()`.
+- It composes `collectBoundedProductionCatalogue()` with `previewProductionCatalogue()`, passing only exact-ID rehydrated records and the collector's reconciled coverage manifest into the builder.
+- The result exposes `previewOnly: true`, the validated schema-v3 preview and collection diagnostics.
+- The input accepts only the collection dependencies and a read-only identity repository. There is no catalogue repository, persistence, activation, migration or scheduler dependency.
+- Discovery/hydration failure short-circuits before identity resolution; identity failure returns no preview.
+- Added tests for successful end-to-end composition, exact hydrated IDs, coverage propagation, duplicate observations, truncated windows and failure short-circuit.
+- Updated `docs/RECOMMENDATION_ENGINE_SPEC.md`.
+
+## Validation
+
+Pending exact-head CI.
