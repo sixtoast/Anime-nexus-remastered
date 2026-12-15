@@ -36,3 +36,13 @@ Pending exact-head CI. Do not merge until the library suite passes and quality l
 - Main remained at `ed4ccaab68f76cecddbb4de2994601d00e51400f`; branch comparison was 5 ahead / 0 behind.
 - Superseded PR #125 was closed without merging; its branch `backend/consented-recommendation-runtime` was reset to main and verified 0 ahead / 0 behind.
 - No UI changes, DB migration/write, catalogue activation, identity mutation or scheduled ingestion occurred.
+
+
+## Final merge and branch cleanup
+
+- PR #128 merged by squash into `main` as `d6eff6ab8d40c11d153c0b72b453013bec36992a`.
+- Exact code/test head `e0a4618ae4233de445fb1848a33a8af03509a37f`: Domain/library run `49663849678` passed **444/444**.
+- Quality run `49663849733`: artwork analysis and layout selector passed; only failure was the known unrelated UI type error at `app/anime/[id]/page.tsx:83` (TS2322, `ArtworkResolution` union not narrowed). No new backend TypeScript errors. Build skipped because type-check failed.
+- The only commit after the tested code/test head was the checkpoint documentation update `439de9902b0e1ffe79bd4e4a40ab3f0c84c7f30b`.
+- Reset `backend/consented-production-recommendation-v2` to the merge commit and verified identical to `main` (0 ahead / 0 behind).
+- No UI changes, HTTP route, DB migration/write, catalogue activation, identity mutation or scheduled ingestion occurred.
