@@ -87,6 +87,46 @@ describe("recommendation feedback service", () => {
     }
   });
 
+  it("caches preference evidence by ledger revision and clears it after new events", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await service.record(impression());
+      await service.record(like());
+
+      const first = await service.preferenceEvidence();
+      assert.equal(first.length, 2);
+      assert.deepEqual(
+        await store.readDerivedProfile("preference-evidence:v1"),
+        first,
+      );
+
+      const save: RecommendationInteractionEvent = {
+        schemaVersion: 1, kind: "interaction", eventId: "save-event",
+        action: "save", itemId, occurredAt: t3, recordedAt: t3,
+      };
+      await service.record(save);
+      assert.equal(await store.readDerivedProfile("preference-evidence:v1"), null);
+
+      const refreshed = await service.preferenceEvidence();
+      assert.equal(refreshed.length, 3);
+      assert.deepEqual(
+        await store.readDerivedProfile("preference-evidence:v1"),
+        refreshed,
+      );
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
   it("exports and atomically imports validated ledger history", async () => {
     const factory = new IDBFactory();
     const sourceName = name();

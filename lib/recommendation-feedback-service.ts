@@ -25,6 +25,8 @@ import {
 import type { PreferenceAggregationPolicy } from "./recommendation-preferences.ts";
 import type { TasteClusterPolicy } from "./preference-clusters.ts";
 
+const PREFERENCE_EVIDENCE_CACHE_KEY = "preference-evidence:v1";
+
 export interface RecommendationLedgerExport {
   readonly schemaVersion: 1;
   readonly exportedAt: string;
@@ -100,6 +102,27 @@ function validateExportEnvelope(value: unknown): RecommendationLedgerExport {
 export function createRecommendationFeedbackService(
   store: RecommendationLedgerStore,
 ): RecommendationFeedbackService {
+  async function currentPreferenceEvidence(): Promise<readonly PreferenceEvidence[]> {
+    const snapshot = await store.read();
+    if (!hasRecommendationLearningConsent(snapshot.ledger)) return [];
+
+    const cached = await store.readDerivedProfile<readonly PreferenceEvidence[]>(PREFERENCE_EVIDENCE_CACHE_KEY);
+    if (cached) return cached;
+
+    const evidence = projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
+    const cachedSuccessfully = await store.writeDerivedProfile(
+      PREFERENCE_EVIDENCE_CACHE_KEY,
+      evidence,
+      snapshot.revision,
+    );
+    if (cachedSuccessfully) return evidence;
+
+    // Another tab changed the ledger between the snapshot and cache write.
+    // Return a fresh projection rather than publishing stale evidence.
+    const latest = await store.read();
+    return projectRecommendationLedgerToPreferenceEvidence(latest.ledger);
+  }
+
   return {
     snapshot: () => store.read(),
 
@@ -121,10 +144,7 @@ export function createRecommendationFeedbackService(
       return store.append(event, expectedRevision);
     },
 
-    async preferenceEvidence() {
-      const snapshot = await store.read();
-      return projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
-    },
+    preferenceEvidence: currentPreferenceEvidence,
 
     async buildProfile(input) {
       const snapshot = await store.read();
