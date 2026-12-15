@@ -10,7 +10,10 @@ import {
   buildProductionEligibilityMetadata,
   type ProductionEligibilityMetadataBuildResult,
 } from "./production-eligibility-metadata.ts";
-import type { SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
+import {
+  hydrateCandidateEligibilityMetadata,
+  type SourceAttributedEligibilityRecord,
+} from "./eligibility-metadata.ts";
 
 export interface ProductionRecommendationCatalogueContext {
   readonly schemaVersion: 1;
@@ -25,6 +28,7 @@ export interface ProductionRecommendationCatalogueContext {
     readonly indexedProfileCount: number;
     readonly itemProfileMapCount: number;
     readonly eligibilityMetadata: ProductionEligibilityMetadataBuildResult["diagnostics"];
+    readonly eligibilityHydration: ReturnType<typeof hydrateCandidateEligibilityMetadata>["diagnostics"];
   };
 }
 
@@ -47,6 +51,12 @@ export function createProductionRecommendationCatalogueContext(
   }
 
   const eligibility = buildProductionEligibilityMetadata(snapshot);
+  const eligibilityHydration = hydrateCandidateEligibilityMetadata({
+    candidateIds: [...itemProfilesById.keys()],
+    recordsById: eligibility.recordsById,
+    catalogueSnapshotId: snapshot.generationId,
+    now: snapshot.createdAt,
+  });
   const index = createLocalAnimeIndexFromSnapshot(snapshot, indexPolicy);
   if (index.size !== snapshot.profileCount ||
       itemProfilesById.size !== snapshot.profileCount ||
@@ -67,6 +77,7 @@ export function createProductionRecommendationCatalogueContext(
       indexedProfileCount: index.size,
       itemProfileMapCount: itemProfilesById.size,
       eligibilityMetadata: eligibility.diagnostics,
+      eligibilityHydration: eligibilityHydration.diagnostics,
     },
   };
 }
