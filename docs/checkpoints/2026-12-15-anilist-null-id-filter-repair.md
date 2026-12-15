@@ -33,6 +33,20 @@ Diagnostic run: https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/
 - Empty exact-ID lists are rejected.
 - Snapshot query provenance equals the combined query-set fingerprint.
 
-## Validation status
+## Merge and validation
 
-CI is required before merge. No new live AniList export is claimed here. The diagnostic evidence is from the isolated GitHub Actions run above. No ranking weights, production profiles, paid services or UI files changed.
+- PR #86 merged to `main` by squash: https://github.com/sixtoast/Anime-nexus-remustered/pull/86
+- Merge commit: `592ca7f7eec35e06ebd64d7ee4c590f7f40bbd8a`.
+- Main-branch domain/library workflow: **304 tests, 41 suites, 0 failures**. [Workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/49595736121).
+- Artwork analysis and artwork layout-selector checks passed.
+- Application typecheck remains blocked only by the pre-existing unrelated `app/anime/[id]/page.tsx:83` ArtworkResolution mismatch; the build was skipped. No UI files were changed.
+- No fresh live AniList export was run; the diagnostic HTTP 200/500 comparison remains the root-cause evidence.
+
+## Branch hygiene
+
+- The merged feature branch `backend/anilist-query-null-filter-v2` was reset to `main`.
+- The superseded experimental branch `backend/fix-anilist-null-id-filter` was reset to `main`; its older implementation predated the stricter snapshot guards and was not merged.
+- The one-off diagnostic branch `benchmark/one-off-post-retry-2026-12-15` was reset to `main` after its diagnostic result was recorded here.
+- All three branches compare **0 ahead / 0 behind** against `main`.
+
+No ranking weights, production profiles, paid services or UI files changed.
