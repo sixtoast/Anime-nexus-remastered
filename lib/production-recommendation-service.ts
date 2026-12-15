@@ -44,18 +44,21 @@ export function recommendAnimeFromProductionContext(
   input: ProductionRecommendationRunInput,
 ): ProductionRecommendationRunResult {
   const catalogue = input.catalogue;
-  if (!catalogue.catalogueSnapshotId.trim() ||
+  if (catalogue.schemaVersion !== 1 || !catalogue.catalogueSnapshotId.trim() ||
+      !Number.isSafeInteger(catalogue.identityRevision) || catalogue.identityRevision < 0 ||
       catalogue.index.size !== catalogue.itemProfilesById.size ||
       catalogue.index.size !== catalogue.eligibilityMetadataById.size) {
     throw new TypeError("Production recommendation inputs do not share one complete catalogue context");
   }
   for (const [id, profile] of catalogue.itemProfilesById) {
-    if (profile.canonicalId !== id) {
-      throw new TypeError("Production ItemProfile map contains a mismatched canonical ID");
+    if (profile.canonicalId !== id || !catalogue.eligibilityMetadataById.has(id)) {
+      throw new TypeError("Production ItemProfile map contains a mismatched or unpaired canonical ID");
     }
   }
   for (const [id, metadata] of catalogue.eligibilityMetadataById) {
-    if (metadata.canonicalId !== id || metadata.catalogueSnapshotId !== catalogue.catalogueSnapshotId) {
+    if (metadata.canonicalId !== id || !catalogue.itemProfilesById.has(id) ||
+        metadata.catalogueSnapshotId !== catalogue.catalogueSnapshotId ||
+        metadata.capturedAt !== catalogue.snapshotCreatedAt) {
       throw new TypeError("Production eligibility metadata does not match the active catalogue generation");
     }
   }
