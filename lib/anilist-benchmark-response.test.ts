@@ -26,6 +26,19 @@ describe("AniList GraphQL page response validation", () => {
     assert.equal(parsed.media[0].tags?.[0].isGeneralSpoiler, null);
   });
 
+  it("accepts nullable list entries and nullable relation targets without inventing metadata", () => {
+    const base = validMedia();
+    const media = {
+      ...base,
+      genres: ["Action", null],
+      tags: [null, ...base.tags],
+      relations: { edges: [null, { relationType: null, node: null }] },
+    };
+    const parsed = parseAniListPagePayload(payload([media]), 1);
+    assert.deepEqual(parsed.media[0].genres, ["Action", null]);
+    assert.equal(parsed.media[0].tags?.length, 2);
+  });
+
   it("rejects a response with GraphQL errors even when data is present", () => {
     assert.throws(
       () => parseAniListPagePayload({ ...payload(), errors: [{ message: "partial result" }] }, 1),
