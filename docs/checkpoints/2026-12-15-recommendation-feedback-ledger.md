@@ -11,12 +11,13 @@ Implements the recommendation specification's feedback/outcome ledger section. E
 ## Changes
 
 - Add `lib/recommendation-event-ledger.ts` and focused tests.
-- Model recommendation-learning consent grant/withdrawal as explicit events.
-- Capture impression metadata: recommendation set, request/task, canonical item, rank, final position, engine version, retrieval sources and optional visible duration.
+- Model recommendation-learning consent grant/withdrawal as explicit events. Withdrawal blocks new capture and suppresses preference projection until consent is granted again.
+- Capture impression metadata: recommendation set, request/task, canonical item, nullable pre-optimisation rank, final displayed position, engine version, typed retrieval channels and optional visible duration. Unknown rank stays null; it is never fabricated.
+- Validate unique positions/ranks within a set and consistent request/task/engine metadata for all items in that set.
 - Capture opens, saves, starts, progress, completion, rewatches, drops, explicit ratings, likes/dislikes, reason feedback, not-now and already-seen.
-- Validate impression links and item identity; reject orphan or cross-item links.
+- Link interactions to exact impressions and reject orphan, retracted or cross-item references.
 - Identical event ID/payload is idempotent; conflicting event ID reuse is rejected.
-- Corrections/undo append a retraction event; the original event remains in history and is removed from effective preference projections.
+- Corrections/undo append a retraction event; the original event remains in history and is removed from effective preference projections. Retracting an impression also removes linked interaction effects.
 - Project eligible ledger events into the existing `PreferenceEvidence` contract. Impressions/opens remain exposure/unknown; completion remains consumption/neutral.
 - Provide a purge operation as the deliberate exception to append-only history. A future persistence adapter must persist the empty ledger and delete derived preference profiles/caches as part of erasure.
 
