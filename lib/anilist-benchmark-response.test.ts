@@ -83,12 +83,17 @@ describe("AniList GraphQL page response validation", () => {
     const first = validMedia();
     const second = { ...validMedia(), id: 2 };
     const parsed = parseAniListPagePayload(payload([first, second]), 1);
-    assert.doesNotThrow(() => assertExactAniListIdSet(parsed.media, [1, 2], false));
-    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 3], false), /did not match the requested set/);
-    assert.throws(() => assertExactAniListIdSet([parsed.media[0]!], [1, 2], false), /missing IDs: 2/);
-    assert.throws(() => assertExactAniListIdSet([parsed.media[0]!, parsed.media[0]!], [1, 2], false), /duplicate records/);
-    assert.throws(() => assertExactAniListIdSet(parsed.media, [1], false), /did not match the requested set/);
-    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 2], true), /unexpected additional page/);
+    assert.doesNotThrow(() => assertExactAniListIdSet(parsed.media, [1, 2]));
+    const providerPagination = parseAniListPagePayload({
+      data: { Page: { pageInfo: { currentPage: 1, hasNextPage: true }, media: [first, second] } },
+    }, 1);
+    assert.equal(providerPagination.pageInfo.hasNextPage, true);
+    assert.doesNotThrow(() => assertExactAniListIdSet(providerPagination.media, [1, 2]));
+    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 3]), /did not match the requested set/);
+    assert.throws(() => assertExactAniListIdSet([parsed.media[0]!], [1, 2]), /missing IDs: 2/);
+    assert.throws(() => assertExactAniListIdSet([parsed.media[0]!, parsed.media[0]!], [1, 2]), /duplicate records/);
+    assert.throws(() => assertExactAniListIdSet(parsed.media, [1]), /did not match the requested set/);
+    assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 2]));
     assert.throws(() => assertExactAniListIdSet(parsed.media, [1, 1], false), /unique positive safe integers/);
   });
 
