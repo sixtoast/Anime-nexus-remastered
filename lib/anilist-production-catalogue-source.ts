@@ -269,6 +269,7 @@ export class AniListProductionCatalogueSource {
   private readonly now: () => number;
   private readonly sleep: (milliseconds: number) => Promise<void>;
   private lastRequestAt: number | null = null;
+  private requestQueue: Promise<void> = Promise.resolve();
 
   constructor(options: AniListProductionCatalogueSourceOptions = {}) {
     this.fetcher = options.fetcher ?? ((input, init) => fetch(input, init));
@@ -291,6 +292,14 @@ export class AniListProductionCatalogueSource {
     if (remaining > 0) await this.sleep(remaining);
   }
 
+  private async acquireRequestQueue(): Promise<() => void> {
+    const previous = this.requestQueue;
+    let release!: () => void;
+    this.requestQueue = new Promise<void>(resolvePromise => { release = resolvePromise; });
+    await previous;
+    return release;
+  }
+
   async fetchPage(input: {
     readonly page: number;
     readonly perPage?: number;
@@ -302,8 +311,9 @@ export class AniListProductionCatalogueSource {
       perPage,
       sort: input.sort,
     });
-
-    for (let attempt = 0; attempt < this.maxAttempts; attempt += 1) {
+    const release = await this.acquireRequestQueue();
+    try {
+      for (let attempt = 0; attempt < this.maxAttempts; attempt += 1) {
       await this.waitForRequestSlot();
       this.lastRequestAt = this.now();
       let response: Response;
@@ -386,7 +396,10 @@ export class AniListProductionCatalogueSource {
       } catch {
         return { status: "unavailable", reason: "invalid-response" };
       }
+      }
+      return { status: "unavailable", reason: "provider-error" };
+    } finally {
+      release();
     }
-    return { status: "unavailable", reason: "provider-error" };
   }
 }
