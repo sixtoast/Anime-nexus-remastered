@@ -26,4 +26,4 @@ The pure outcome-attribution projection already joins interactions to the exact 
 
 ## Validation
 
-Pending CI after the branch commit.
+Library CI passed: 272 tests across 39 suites, 0 failures. The quality workflow's artwork-analysis and layout-selector checks passed. Application typecheck failed only on the pre-existing, untouched UI mismatch at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` versus the approved-artwork shape); the build was skipped after that failure. No new feedback-service or outcome-attribution type errors remained.
