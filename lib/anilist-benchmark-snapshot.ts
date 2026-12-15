@@ -76,9 +76,11 @@ function mapMedia(media: AniListBenchmarkMedia, capturedAt: string): AniListBenc
     episodes: media.episodes, episodeDurationMinutes: media.duration, genres: media.genres ? [...media.genres] : null,
     averageScore: media.averageScore, popularity: media.popularity, favourites: media.favourites,
     tags: media.tags ? media.tags.map(tag => ({ ...tag })) : null,
-    relations: media.relations ? media.relations.edges.map(edge => ({
-      relationType: edge.relationType, relatedProviderIdentifier: createProviderIdentifier("anilist", edge.node.id),
-    })) : null,
+    relations: media.relations?.edges ? media.relations.edges.flatMap(edge =>
+      edge?.relationType && edge.node
+        ? [{ relationType: edge.relationType, relatedProviderIdentifier: createProviderIdentifier("anilist", edge.node.id) }]
+        : [],
+    ) : media.relations ? [] : null,
     sourceUrl: media.siteUrl ?? `https://anilist.co/anime/${media.id}`, providerUpdatedAt: media.updatedAt, capturedAt,
   };
 }
