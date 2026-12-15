@@ -105,6 +105,29 @@ test("production catalogue snapshots are deterministic regardless of input order
   ].sort());
 });
 
+
+test("keeps content-addressed generation IDs stable when only build time changes", () => {
+  const item = record(1);
+  const identities = new Map([[1, identity(1)]]);
+  const first = buildProductionCatalogueSnapshot({
+    records: [item],
+    identitiesByAniListId: identities,
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage: coverageFor(1),
+  }).snapshot;
+  const second = buildProductionCatalogueSnapshot({
+    records: [item],
+    identitiesByAniListId: identities,
+    identityRevision: 7,
+    createdAt: "2026-12-16T12:00:00.000Z",
+    coverage: coverageFor(1),
+  }).snapshot;
+  assert.notEqual(first.createdAt, second.createdAt);
+  assert.equal(first.contentSha256, second.contentSha256);
+  assert.equal(first.generationId, second.generationId);
+});
+
 test("includes bounded discovery coverage in the content-addressed generation", () => {
   const item = record(1);
   const identities = new Map([[1, identity(1)]]);
