@@ -90,3 +90,22 @@ The current AniList adapter does not establish audio language, English dub statu
 A source's `freshness: "current"` label is not trusted indefinitely. `hydrateCandidateEligibilityMetadata` now requires a caller-supplied, versioned `EligibilityMetadataFreshnessPolicy` with a positive maximum age for every eligibility field. Retrieval older than that field's configured age is downgraded to unknown before hard-constraint evaluation. There is deliberately no hidden default TTL: the production caller must choose and version the policy appropriate to its refresh cadence. Expiring availability evidence is also checked against its own `expiresAt` value.
 
 The freshness-policy version and stale/unknown counts are retained in hydration diagnostics. The adapter and freshness policy are pure deterministic code; they do not persist metadata or activate catalogue generations.
+
+
+## Production recommendation context assembly
+
+`createProductionRecommendationCatalogueContext` binds the immutable `ProductionCatalogueSnapshot` to the exact live records and resolved identity map used to create it. It reuses `buildProductionEligibilityMetadata` from the production adapter above; it does not maintain a second provider mapping implementation.
+
+Before returning a context it verifies:
+- snapshot generation and identity revision;
+- exact equality of canonical IDs across snapshot profiles and eligibility metadata;
+- agreement between ItemProfile facts and the mapped provider facts for format, episode count, episode duration and release year;
+- eligibility provenance chronology and the caller-supplied field-specific freshness policy.
+
+The context contains the local index, canonical ItemProfile map, eligibility map, generation ID and freshness policy together. `recommendAnimeFromProductionContext` passes those same inputs to `recommendAnime`, while keeping scorer, retrieval, list and explanation policies explicit. The result envelope records the catalogue generation, identity revision, freshness-policy version and preference source/revision.
+
+## Consistent preference context
+
+`RecommendationFeedbackService.buildPreferenceContext` returns `UserPreferenceProfile` and `AggregatedPreferenceProfile` from the same consented ledger revision and as-of timestamp. It rechecks the ledger revision before returning, retries a bounded number of concurrent writes, and returns `null` if consent is inactive/withdrawn or the ledger keeps changing.
+
+`buildUserPreferenceProjections` performs the aggregate and profile projection from one evidence array, reusing the aggregate for dimension coverage. The existing profile-only API remains compatible. When no preference context is available, the production wrapper uses an empty deterministic cold-start projection; it does not read historical events without consent.
