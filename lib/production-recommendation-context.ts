@@ -112,11 +112,15 @@ export function createProductionRecommendationCatalogueContext(input: {
     throw new TypeError("Production eligibility metadata and catalogue profiles have different canonical IDs");
   }
 
+  const freshnessPolicy: EligibilityMetadataFreshnessPolicy = Object.freeze({
+    policyVersion: input.eligibilityFreshnessPolicy.policyVersion,
+    maxAgeMsByField: Object.freeze({ ...input.eligibilityFreshnessPolicy.maxAgeMsByField }),
+  });
   const eligibilityHydration = hydrateCandidateEligibilityMetadata({
     candidateIds: [...itemProfilesById.keys()],
     recordsById: eligibility.recordsById,
     catalogueSnapshotId: snapshot.generationId,
-    freshnessPolicy: input.eligibilityFreshnessPolicy,
+    freshnessPolicy,
     now: snapshot.createdAt,
   });
   const index = new LocalAnimeIndex(snapshot.profiles, input.indexPolicy);
@@ -132,7 +136,7 @@ export function createProductionRecommendationCatalogueContext(input: {
     index,
     itemProfilesById,
     eligibilityMetadataById: eligibility.recordsById,
-    eligibilityFreshnessPolicy: input.eligibilityFreshnessPolicy,
+    eligibilityFreshnessPolicy: freshnessPolicy,
     diagnostics: {
       profileCount: snapshot.profileCount,
       indexedProfileCount: index.size,
