@@ -287,18 +287,17 @@ export class PostgresProductionCatalogueRepository {
         );
       }
 
-      const generationResult = await client.query<Pick<GenerationRow, "generation_id" | "identity_revision">>(
-        `SELECT generation_id, identity_revision::text AS identity_revision
+      const generationResult = await client.query<GenerationRow>(
+        `SELECT generation_id, identity_revision::text AS identity_revision,
+                profile_count, content_sha256, payload, created_at::text AS created_at
            FROM recommendation_catalogue_generations
           WHERE generation_id = $1
           FOR KEY SHARE`,
         [input.generationId],
       );
       if (!generationResult.rows[0]) throw new CatalogueGenerationNotFoundError(input.generationId);
-      const generationRevision = safeRevision(
-        generationResult.rows[0].identity_revision,
-        "Target generation identity revision",
-      );
+      const targetSnapshot = hydrateGeneration(generationResult.rows[0]);
+      const generationRevision = targetSnapshot.identityRevision;
       if (generationRevision !== currentRevision) {
         throw new CatalogueGenerationRevisionMismatchError(generationRevision, currentRevision);
       }
