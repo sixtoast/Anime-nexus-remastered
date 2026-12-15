@@ -49,6 +49,12 @@ export async function loadActiveProductionRecommendationRuntime(input: {
   if (loaded.status !== "ready") return loaded;
 
   const { snapshot, active } = loaded;
+  if (!active.isCurrent ||
+      active.generationId !== snapshot.generationId ||
+      active.identityRevision !== snapshot.identityRevision ||
+      active.currentIdentityRevision !== snapshot.identityRevision) {
+    throw new TypeError("Active catalogue pointer and snapshot identity revision do not agree");
+  }
   const index = createLocalAnimeIndexFromSnapshot(snapshot, input.indexPolicy);
   const itemProfilesById = new Map(
     snapshot.profiles.map(profile => [profile.canonicalId, profile] as const),
