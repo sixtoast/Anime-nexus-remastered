@@ -173,7 +173,7 @@ describe("bounded production catalogue preview pipeline", () => {
           page: discoveryPage({
             page: input.page,
             sort: input.sort,
-            ids: [1, 2],
+            ids: input.sort === "ID_DESC" ? [1, 2] : [2, 3],
             hasNextPage: true,
           }),
         };
@@ -182,18 +182,22 @@ describe("bounded production catalogue preview pipeline", () => {
     const result = await previewBoundedProductionCatalogue({
       collection: {
         source,
-        slices: [{ sort: "ID_DESC", pageSize: 2, maxPages: 1 }],
+        slices: [
+          { sort: "ID_DESC", pageSize: 2, maxPages: 1 },
+          { sort: "POPULARITY_DESC", pageSize: 2, maxPages: 1 },
+        ],
         hydrateBatch: async ids => hydrated(ids),
         providerRequestIntervalMs: 0,
       },
-      identityRepository: identityRepository([1, 2], calls),
+      identityRepository: identityRepository([1, 2, 3], calls),
       createdAt: fetchedAt,
     });
 
     assert.equal(result.preview.diagnostics.configuredWindows, "truncated-at-window");
-    assert.equal(result.preview.diagnostics.truncatedSliceCount, 1);
+    assert.equal(result.preview.diagnostics.truncatedSliceCount, 2);
     assert.equal(result.preview.snapshot.coverage.slices[0]?.hasMoreBeyondWindow, true);
-    assert.equal(result.collectionDiagnostics.duplicateObservationCount, 0);
+    assert.equal(result.collectionDiagnostics.duplicateObservationCount, 1);
+    assert.equal(result.collectionDiagnostics.uniqueDiscoveredIdCount, 3);
   });
 
   it("stops before identity resolution when discovery or hydration fails", async () => {
