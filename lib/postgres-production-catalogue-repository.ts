@@ -308,7 +308,7 @@ export class PostgresProductionCatalogueRepository {
           FOR UPDATE`,
       );
       if (!activeResult.rows[0]) throw new Error("Active production catalogue pointer row is missing");
-      const active = hydrateActive(activeResult.rows[0]);
+      const active = hydrateActive(activeResult.rows[0], currentRevision);
       if (active.generationId !== input.expectedActiveGenerationId) {
         throw new CatalogueActiveGenerationConflictError(
           input.expectedActiveGenerationId,
