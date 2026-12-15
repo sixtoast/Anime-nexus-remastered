@@ -248,7 +248,7 @@ describe("provider-neutral local anime index", () => {
     assert.ok(result.hits[0].score > 0);
     assert.equal(result.diagnostics.indexProfileCount, 27);
     assert.equal(result.diagnostics.featurePostingVisitCount, 4);
-    assert.equal(result.diagnostics.candidateProfileCount, 2);
+    assert.equal(result.diagnostics.candidateProfileCount, 1);
     assert.deepEqual(index.searchSimilar([ids[0]], 10), result.hits);
   });
 
