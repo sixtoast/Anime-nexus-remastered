@@ -276,6 +276,7 @@ export class AniListProductionCatalogueSource {
   private readonly now: () => number;
   private readonly sleep: (milliseconds: number) => Promise<void>;
   private lastRequestAt: number | null = null;
+  private blockedUntil: number | null = null;
   private requestQueue: Promise<void> = Promise.resolve();
 
   constructor(options: AniListProductionCatalogueSourceOptions = {}) {
@@ -295,8 +296,21 @@ export class AniListProductionCatalogueSource {
 
   private async waitForRequestSlot(): Promise<void> {
     if (this.lastRequestAt === null) return;
-    const remaining = this.minimumRequestIntervalMs - (this.now() - this.lastRequestAt);
-    if (remaining > 0) await this.sleep(remaining);
+    const now = this.now();
+    const intervalDelay = this.minimumRequestIntervalMs - (now - this.lastRequestAt);
+    const rateLimitDelay = this.blockedUntil === null ? 0 : this.blockedUntil - now;
+    const delay = Math.max(intervalDelay, rateLimitDelay);
+    if (delay > 0) await this.sleep(delay);
+  }
+
+  private readRateLimit(response: Response): AniListProductionCataloguePage["rateLimit"] {
+    const limit = headerNumber(response.headers, "x-ratelimit-limit");
+    const remaining = headerNumber(response.headers, "x-ratelimit-remaining");
+    const resetAt = headerNumber(response.headers, "x-ratelimit-reset");
+    if (remaining === 0 && resetAt !== null && resetAt > 0) {
+      this.blockedUntil = Math.max(this.blockedUntil ?? 0, resetAt * 1_000);
+    }
+    return { limit, remaining, resetAt };
   }
 
   private async acquireRequestQueue(): Promise<() => void> {
@@ -393,11 +407,7 @@ export class AniListProductionCatalogueSource {
           status: "ok",
           page: {
             ...page,
-            rateLimit: {
-              limit: headerNumber(response.headers, "x-ratelimit-limit"),
-              remaining: headerNumber(response.headers, "x-ratelimit-remaining"),
-              resetAt: headerNumber(response.headers, "x-ratelimit-reset"),
-            },
+            rateLimit: this.readRateLimit(response),
           },
         };
       } catch {
