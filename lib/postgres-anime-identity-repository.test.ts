@@ -16,6 +16,8 @@ class FakeClient {
   readonly queries: string[] = [];
   revision = 0;
   existingRows: Array<{ provider: string; provider_id: string; canonical_id: string }> = [];
+  aliasRows: Array<{ provider: string; provider_id: string; canonical_id: string }> = [];
+  entityRows: Array<{ canonical_id: string; mapping_status: "provider-only" | "cross-provider-verified"; evidence: unknown }> = [];
   released = false;
 
   async query(sql: string): Promise<{ rows: Array<Record<string, unknown>> }> {
@@ -24,8 +26,13 @@ class FakeClient {
     if (normalized.includes("SELECT REVISION::TEXT AS REVISION")) {
       return { rows: [{ revision: String(this.revision) }] };
     }
+    if (normalized.startsWith("SELECT CANONICAL_ID, MAPPING_STATUS, EVIDENCE")) {
+      return { rows: this.entityRows };
+    }
     if (normalized.startsWith("SELECT PROVIDER, PROVIDER_ID, CANONICAL_ID")) {
-      return { rows: this.existingRows };
+      return { rows: normalized.includes("WHERE CANONICAL_ID = ANY")
+        ? this.aliasRows
+        : this.existingRows };
     }
     if (normalized.startsWith("UPDATE ANIME_IDENTITY_REPOSITORY_STATE")) {
       this.revision += 1;
@@ -70,6 +77,44 @@ describe("PostgreSQL canonical anime identity repository", () => {
     assert.match(pool.client.queries[0], /^BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY/);
     assert.match(pool.client.queries.at(-1)!, /^COMMIT/);
     assert.equal(pool.client.released, true);
+  });
+
+  it("hydrates complete canonical identities for a provider batch in one consistent read", async () => {
+    const pool = new FakePool();
+    pool.client.existingRows = [
+      { provider: "mal", provider_id: "100", canonical_id: canonical },
+      { provider: "anilist", provider_id: "200", canonical_id: canonical },
+    ];
+    pool.client.entityRows = [{
+      canonical_id: canonical,
+      mapping_status: "cross-provider-verified",
+      evidence: [],
+    }];
+    pool.client.aliasRows = [
+      { provider: "mal", provider_id: "100", canonical_id: canonical },
+      { provider: "anilist", provider_id: "200", canonical_id: canonical },
+    ];
+    const repository = new PostgresAnimeIdentityRepository({ pool: pool as unknown as Pool });
+
+    const result = await repository.readResolvedIdentities([mal, anilist]);
+    assert.equal(result.revision, 0);
+    assert.equal(result.assignments.length, 2);
+    assert.equal(result.identities.length, 1);
+    assert.equal(result.identities[0].canonicalId, canonical);
+    assert.equal(result.identities[0].mappingStatus, "cross-provider-verified");
+    assert.deepEqual(result.identities[0].identifiers.map(item => item.provider).sort(), ["anilist", "mal"]);
+    assert.match(pool.client.queries[0], /^BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY/);
+    assert.equal(pool.client.queries.at(-1), "COMMIT");
+    assert.equal(pool.client.released, true);
+  });
+
+  it("rejects assignments whose canonical entity is missing from the same snapshot", async () => {
+    const pool = new FakePool();
+    pool.client.existingRows = [{ provider: "mal", provider_id: "100", canonical_id: canonical }];
+    const repository = new PostgresAnimeIdentityRepository({ pool: pool as unknown as Pool });
+
+    await assert.rejects(repository.readResolvedIdentities([mal]), /missing canonical identity/);
+    assert.equal(pool.client.queries.at(-1), "ROLLBACK");
   });
 
   it("rejects duplicate identifiers before opening a database connection", async () => {
