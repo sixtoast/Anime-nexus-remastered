@@ -117,7 +117,7 @@ describe("candidate-to-preference matching", () => {
     assert.equal(result.clusters.length, 2);
     assert.equal(result.clusters[0].fit, 1);
     assert.deepEqual(result.clusters[0].features[0].preferenceSourceEventIds, [
-      "action-cluster:like-1", "action-cluster:like-2", "action-cluster:like-3",
+      "romance-cluster:like-1", "romance-cluster:like-2", "romance-cluster:like-3",
     ]);
     assert.ok(Math.abs(result.clusters[1].fit! - 0.3) < 1e-9);
     assert.equal(result.abstained, false);
