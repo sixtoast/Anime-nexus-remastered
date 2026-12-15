@@ -138,7 +138,7 @@ class FakeClient {
     if (normalized.includes("FROM RECOMMENDATION_CATALOGUE_GENERATIONS") &&
         normalized.includes("WHERE GENERATION_ID = $1")) {
       const row = this.generations.get(String(values[0]));
-      return { rows: row ? [row] : [] };
+      return { rows: row ? [row as unknown as Record<string, unknown>] : [] };
     }
 
     if (normalized.includes("FROM ANIME_IDENTITY_REPOSITORY_STATE")) {
