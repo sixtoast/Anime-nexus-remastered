@@ -1,8 +1,10 @@
 # Annotation timestamp chronology checkpoint
 
 **Date:** 2026-12-15  
-**Branch:** `backend/snapshot-provenance-integrity` (new work after branch reset)  
+**Branch:** `backend/snapshot-provenance-integrity` (merged; reset to `main`)  
 **Base:** `main` after PR #82  
+**PR:** #85 — Enforce chronological benchmark annotation provenance  
+**Merge commit:** `454a8955357ae765b3818aee8d65bed3d7d4d3e9`  
 **Scope:** Backend benchmark annotation validation only. No UI changes.
 
 ## Existing provenance contract verified
@@ -25,13 +27,16 @@ The annotation validator checked that timestamps were canonical but did not enfo
 - Add regression tests for annotation creation before snapshot capture, reviewer ratings before annotation creation, and adjudication before annotation creation.
 - Document how the snapshot ID transitively binds the query fingerprint into annotation provenance. Manifest metadata remains audit evidence, not a substitute for validating the snapshot itself.
 
-## Validation
+## Validation and merge
 
-- GitHub Actions checks pending.
+- Corrected-head GitHub Actions library suite: **302 passed, 41 suites, 0 failures**.
+- Artwork analysis and artwork layout-selector checks passed.
+- Application typecheck still fails only at the pre-existing unrelated `app/anime/[id]/page.tsx:83` ArtworkResolution mismatch; build skipped after typecheck failed. No UI files were changed.
+- PR #85 merged by squash as `454a8955357ae765b3818aee8d65bed3d7d4d3e9`.
+- Feature branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
 - No live AniList export or annotation run was performed.
-- No ranking weights, production data, UI or paid services changed.
-- The known unrelated application typecheck issue at `app/anime/[id]/page.tsx:83` remains out of scope.
+- No ranking weights, production data or paid services changed.
 
 ## Next step
 
-Run library tests and quality checks. Merge only after the chronology regression tests pass. Then produce the first real frozen snapshot and begin blinded annotation; benchmark quality and ranking weights must remain unevaluated until independent human labels exist.
+The exporter, response parser, snapshot completeness, snapshot identity, prepared-run binding, manifest provenance and annotation chronology are now guarded. The next milestone is to run the first real frozen snapshot, verify the manifest and reviewer packets, and begin blinded independent annotation. Do not tune ranking weights until the adjudicated labels and evaluation metrics exist.
