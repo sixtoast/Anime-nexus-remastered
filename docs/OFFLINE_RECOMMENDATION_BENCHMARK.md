@@ -33,7 +33,7 @@ A truncated snapshot is still a valid bounded benchmark catalogue, but its slice
 
 ## Frozen snapshot identity and run provenance
 
-The snapshot ID fingerprints the capture timestamp, as-of date, provider endpoint, GraphQL query hash, selection policy, configured page budget, per-slice pagination metadata and frozen item contents. This means even an empty snapshot has a distinct identity when its capture time or page budget changes.
+The snapshot ID fingerprints the capture timestamp, as-of date, provider endpoint, a SHA-256 query-set fingerprint covering both the unfiltered catalogue query and the separate exact-ID query, selection policy, configured page budget, per-slice pagination metadata and frozen item contents. Ordinary catalogue requests omit the ID-filter argument entirely; exact required-ID requests use the separate non-null ID-filter query. This means even an empty snapshot has a distinct identity when its capture time or page budget changes.
 
 The prepared run file stores the expected `catalogueSnapshotId`. Execution validates the loaded snapshot and rejects it if its ID differs from the ID bound during preparation. The retrieval manifest also records the snapshot capture time, as-of date, provider endpoint, query hash and full slice-selection metadata. Annotation compilation validates the snapshot and requires the same snapshot ID carried by the reviewer annotations.
 
