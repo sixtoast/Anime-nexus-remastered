@@ -174,7 +174,7 @@ export async function collectBoundedProductionCatalogue(
       const page = result.page;
       if (page.page !== pageNumber || page.perPage !== slice.pageSize ||
           page.sort !== slice.sort || page.records.length > slice.pageSize ||
-          (page.hasNextPage && page.records.length === 0)) {
+          (page.hasNextPage && page.records.length !== slice.pageSize)) {
         throw new ProductionCatalogueCollectionError({
           stage: "discovery",
           sort: slice.sort,
