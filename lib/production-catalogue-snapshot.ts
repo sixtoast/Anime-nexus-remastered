@@ -323,6 +323,10 @@ export function validateProductionCatalogueSnapshot(
       snapshot.profileCount !== snapshot.profiles.length) {
     throw new TypeError("Production catalogue profile count does not match its payload");
   }
+  if (!Array.isArray(snapshot.eligibilityMetadata) ||
+      snapshot.eligibilityMetadata.length !== snapshot.profileCount) {
+    throw new TypeError("Production catalogue eligibility metadata count does not match its profiles");
+  }
   if (!snapshot.coverage) throw new TypeError("Production catalogue coverage manifest is missing");
   validateProductionCatalogueCoverage(snapshot.coverage, snapshot.coverage.uniqueRecordCount);
 
