@@ -4,6 +4,7 @@ import {
   ANILIST_BENCHMARK_QUERY,
   ANILIST_BENCHMARK_QUERY_WITH_IDS,
   ANILIST_BENCHMARK_QUERY_SHA256,
+  applyCanonicalAniListBenchmarkRecords,
   buildAniListBenchmarkRequest,
   createAniListBenchmarkSnapshot,
   createBenchmarkEntityId,
@@ -51,6 +52,24 @@ describe("AniList benchmark catalogue snapshots", () => {
       {id:"score",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media({id:4,idMal:null})]}]});
     assert.equal(value.items.length,2); assert.equal(value.selection.slices[1].itemCount,2);
   });
+  it("hydrates overlapping discovery slices from one canonical record per provider ID", () => {
+    const discovery = [
+      {id:"popular",sort:"POPULARITY_DESC" as const,perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media({id:4,idMal:null})]},
+      {id:"score",sort:"SCORE_DESC" as const,perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media({averageScore:82}),media({id:5,idMal:null})]},
+    ];
+    const canonical = [media({averageScore:83}),media({id:4,idMal:null}),media({id:5,idMal:null})];
+    const hydrated = applyCanonicalAniListBenchmarkRecords(discovery, canonical);
+    assert.equal(hydrated[0].records[0].averageScore,83);
+    assert.equal(hydrated[1].records[0].averageScore,83);
+    assert.equal(hydrated[0].records[0],hydrated[1].records[0]);
+    assert.doesNotThrow(() => createAniListBenchmarkSnapshot({
+      capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:hydrated,
+    }));
+    assert.throws(() => applyCanonicalAniListBenchmarkRecords(discovery,canonical.slice(1)),/missing IDs: 1/);
+    assert.throws(() => applyCanonicalAniListBenchmarkRecords(discovery,[...canonical,media({id:99,idMal:null})]),/unexpected IDs: 99/);
+    assert.throws(() => applyCanonicalAniListBenchmarkRecords(discovery,[...canonical,media({id:1})]),/duplicate ID 1/);
+  });
+
   it("rejects conflicting provider facts for the same ID across slices", () => {
     assert.throws(() => createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
       {id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
