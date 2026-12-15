@@ -37,3 +37,7 @@ The fix does not weaken the catalogue checks:
 2. Quality workflow may still report the separately known `app/anime/[id]/page.tsx:83` ArtworkResolution type error; confirm it remains unrelated.
 3. Re-run the manual workflow after the fix merges and confirm the reviewer-packet artifact is uploaded.
 4. Continue with separate reviewer pools, agreement analysis, adjudication, and ranking evaluation only after a successful artifact is available.
+
+## CI correction note
+
+The first PR #135 library run executed 456 tests and exposed one stale test expectation: it still expected the removed `hasNextPage` rejection. That expectation was removed, and the regression test title was clarified. The underlying exact-ID negative cases remain. The corrected commit is now on the PR branch; wait for a fresh Actions run before merging.
