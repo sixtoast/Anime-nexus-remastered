@@ -25,6 +25,8 @@ Review the complete query intent, not one isolated keyword. Do not reward popula
 
 Do not convert missing metadata into a pass or fail. Use `unknown` and record the missing evidence in the rationale. A failed hard constraint makes a candidate ineligible even if its relevance score is high.
 
+The reviewer packet exposes the frozen AniList `status` as non-ranking context. Judge it against the query's `asOfDate`: `NOT_YET_RELEASED` is a hard-constraint `fail` for `tonight` and the current `franchise_next` queries, which require a title that can be watched next. If status is absent, use `unknown`; do not infer availability from an absent release year. For other task types, status alone is not a failure unless the query explicitly requires current availability.
+
 ### Reasons
 
 Choose one or more reason codes that explain the rating: premise, genre, tone, character dynamics, world-building, pacing, action, romance, comedy, franchise continuity, format, runtime, novelty, popularity or other. Popularity-fit should only be used when popularity is part of the query's intent.
