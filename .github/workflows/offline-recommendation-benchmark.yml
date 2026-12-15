@@ -75,8 +75,10 @@ jobs:
           cp "$RUN_FILE" benchmark-artifact/
           cp "data/benchmarks/retrieval-results/anime-nexus-query-suite-v1/manifest.json" benchmark-artifact/
           find data/benchmarks/annotations/anime-nexus-query-suite-v1 -name reviewer-pool.json -exec cp --parents {} benchmark-artifact/reviewer-pools/ \;
+          find data/benchmarks/annotations/anime-nexus-query-suite-v1 -name annotation-template.json -exec cp --parents {} benchmark-artifact/reviewer-pools/ \;
           printf 'Workflow run: %s\n' "$RUN_DATE" > benchmark-artifact/README.txt
-          printf '%s\n' 'Contains the frozen public catalogue, prepared synthetic query suite, aggregate run manifest and blinded reviewer pools.' 'Private retrieval scores, channel diagnostics and provenance sidecars are deliberately excluded.' >> benchmark-artifact/README.txt
+          printf '%s\n' 'Contains the frozen public catalogue, prepared synthetic query suite, aggregate run manifest, blinded reviewer pools and empty annotation templates.' 'Private retrieval scores, channel diagnostics and provenance sidecars are deliberately excluded.' >> benchmark-artifact/README.txt
+          printf '%s\n' 'Give each reviewer a separate copy of the annotation template; do not share ratings before both reviews are complete.' 'Combine the two independent reviews and any required adjudication into the completed annotation file described in the annotation protocol.' >> benchmark-artifact/README.txt
 
       - name: Upload benchmark and blinded reviewer pools
         if: success()
