@@ -100,13 +100,16 @@ function buildFacts(record: AnimeDetailRecord): ObservedCatalogueFact[] {
   addFact(facts, record, "format", record.format.value, "Media.format");
   addFact(facts, record, "status", record.status.value, "Media.status");
   addFact(facts, record, "genres", record.genres.value?.filter(Boolean).join(" ") ?? null, "Media.genres");
-  const safeTags = (record.tags.value ?? []).filter(tag =>
-    tag.name.trim().length > 0 && tag.isAdult === false && tag.isGeneralSpoiler === false &&
-    tag.isMediaSpoiler === false && typeof tag.rank === "number" &&
-    Number.isFinite(tag.rank) && tag.rank >= 18,
+  const explicitlySafeTags = (record.tags.value ?? []).filter(tag =>
+    tag.name.trim().length > 0 && tag.isAdult === false &&
+    tag.isGeneralSpoiler === false && tag.isMediaSpoiler === false,
   );
-  addFact(facts, record, "tags", [...new Set(safeTags.map(tag => tag.name))].join(" ") || null, "Media.tags");
-  for (const tag of safeTags) {
+  const rankedFeatureTags = explicitlySafeTags.filter(tag =>
+    typeof tag.rank === "number" && Number.isFinite(tag.rank) && tag.rank >= 18,
+  );
+  addFact(facts, record, "tags", [...new Set(rankedFeatureTags.map(tag => tag.name))].join(" ") || null, "Media.tags");
+  addFact(facts, record, "contentTags", [...new Set(explicitlySafeTags.map(tag => tag.name))].join(" ") || null, "Media.tags");
+  for (const tag of explicitlySafeTags) {
     facts.push({
       field: "contentTag",
       value: tag.name,
