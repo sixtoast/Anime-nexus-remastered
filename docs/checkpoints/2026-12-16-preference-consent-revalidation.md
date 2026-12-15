@@ -50,3 +50,10 @@ Preserve the existing cold-start contract: when no consented preference snapshot
 
 - Draft PR #130: https://github.com/sixtoast/Anime-nexus-remustered/pull/130
 - Exact-head CI is pending. No production operation has been performed.
+
+
+## Final validation (source/test head `c514f55616a4e7b40abc9d081ba3307c2af8282a`)
+
+- Domain/library tests: **448/448 passed**, 0 failed (run `49664292017`).
+- Quality workflow: artwork analysis and layout selector passed. Type-check failed only on the known unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing); no new backend TypeScript errors were reported. Build was skipped after the baseline UI type-check failure (run `49664269026`).
+- No DB migration/write, catalogue activation, API route or UI change.
