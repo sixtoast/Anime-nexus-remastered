@@ -30,4 +30,7 @@ Similarity work is restricted to the union of anchor-feature postings rather tha
 
 ## Validation
 
-Pending pull-request CI.
+- PR #92 library test workflow `49604061187`: **307 tests / 41 suites / 0 failures**.
+- PR #92 quality workflow `49604061116`: artwork-layout tests passed; TypeScript check failed on the same pre-existing unrelated UI error `app/anime/[id]/page.tsx:83` (`ArtworkResolution` union not narrowed to the approved-artwork shape). The UI file was not changed.
+- Merged squash commit: `6479148fbf5afd82dde64cd230d5ab2de9dfc794`.
+- Branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
