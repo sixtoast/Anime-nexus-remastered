@@ -50,3 +50,9 @@ Do not add an HTTP route or user-visible endpoint yet. The project has no produc
 - Updated `docs/ANIME_CATALOGUE_ADAPTER.md`.
 - No API route, scoring default, DB write, migration application or catalogue activation has been added.
 - Pending exact-head CI.
+
+
+## Pull request
+
+- Draft PR #121: https://github.com/sixtoast/Anime-nexus-remustered/pull/121
+- Exact-head CI is pending. No production operation has been performed.
