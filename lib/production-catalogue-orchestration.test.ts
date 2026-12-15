@@ -243,7 +243,7 @@ describe("production catalogue build and activation orchestration", () => {
       slices: [{
         sort: "POPULARITY_DESC" as const,
         pageSize: 50,
-        maxPages: 100,
+        maxPages: 1,
         pagesFetched: 1,
         recordObservations: 50,
         hasMoreBeyondWindow: true,
