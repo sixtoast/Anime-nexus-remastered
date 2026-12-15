@@ -36,4 +36,35 @@ const malformed=record(a,{facts:{...facts,availability:[{region:"ZA"} as never]}
 assert.throws(()=>hydrateCandidateEligibilityMetadata({candidateIds:[a],recordsById:new Map([[a,malformed]]),catalogueSnapshotId:snapshotId,freshnessPolicy,now}),/availability evidence is malformed/);
 });
 
+
+it("downgrades facts whose retrieval age exceeds the field-specific policy",()=>{
+const old="2026-12-10T12:00:00.000Z";
+const item=record(a,{provenance:{
+format:{...provenance("Media.format"),observedAt:old,retrievedAt:old},
+episodes:provenance("Media.episodes")
+}});
+const r=hydrateCandidateEligibilityMetadata({
+candidateIds:[a],recordsById:new Map([[a,item]]),catalogueSnapshotId:snapshotId,
+freshnessPolicy,now
+});
+assert.equal(r.factsById.get(a)?.format,null);
+assert.equal(r.factsById.get(a)?.episodes,12);
+assert.equal(r.diagnostics.staleFieldCount,1);
+assert.equal(r.diagnostics.freshnessPolicyVersion,"test-freshness-v1");
+});
+it("requires a complete versioned positive field-age policy",()=>{
+assert.throws(()=>hydrateCandidateEligibilityMetadata({
+candidateIds:[a],recordsById:new Map([[a,record(a)]]),catalogueSnapshotId:snapshotId,
+freshnessPolicy:{policyVersion:"",maxAgeMsByField:freshnessPolicy.maxAgeMsByField},now
+}),/version/);
+assert.throws(()=>hydrateCandidateEligibilityMetadata({
+candidateIds:[a],recordsById:new Map([[a,record(a)]]),catalogueSnapshotId:snapshotId,
+freshnessPolicy:{policyVersion:"bad-policy",maxAgeMsByField:{...freshnessPolicy.maxAgeMsByField,format:0}},now
+}),/positive finite/);
+assert.throws(()=>hydrateCandidateEligibilityMetadata({
+candidateIds:[a],recordsById:new Map([[a,record(a)]]),catalogueSnapshotId:snapshotId,
+freshnessPolicy:{policyVersion:"bad-policy",maxAgeMsByField:{format:1000} as never},now
+}),/exactly one maximum age/);
+});
+
 });
