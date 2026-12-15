@@ -78,12 +78,25 @@ test("production profile uses the verified Nexus canonical ID, never provider or
 });
 
 test("production profile maps controlled genre and tag evidence with provenance", () => {
-  const profile = buildProductionItemProfile({ record: record(), identity: identity() });
+  const base = record();
+  const lowRankSafeTag = {
+    id: 2, name: "Found Family", category: "Theme", rank: 10,
+    isGeneralSpoiler: false, isMediaSpoiler: false, isAdult: false,
+  };
+  const profile = buildProductionItemProfile({
+    record: {
+      ...base,
+      tags: { ...base.tags, value: [...(base.tags.value ?? []), lowRankSafeTag] },
+    },
+    identity: identity(),
+  });
   assert.ok(profile.features.some(feature => feature.feature === "action-intensity" && feature.source === "structured-metadata"));
   assert.ok(profile.features.some(feature => feature.feature === "relationship-progression" && feature.source === "provider-tag"));
   assert.ok(profile.features.every(feature => feature.sourceRef.startsWith("anilist:100:")));
   assert.ok(profile.facts.some(fact => fact.field === "contentTag" &&
     fact.value === "Friends to Lovers" && fact.sourceRef === "anilist:100:tag:1"));
+  assert.ok(profile.facts.some(fact => fact.field === "contentTag" && fact.value === "Found Family"));
+  assert.equal(profile.features.some(feature => feature.feature === "found-family"), false);
 });
 
 test("relationships are linked only through already-resolved canonical identities", () => {
