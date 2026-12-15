@@ -219,8 +219,8 @@ async function run(input: {
 }
 
 describe("production recommendation runtime", () => {
-  it("composes a validated catalogue snapshot into the unified recommendation service", () => {
-    const { result, scoreCalls } = run();
+  it("composes a validated catalogue snapshot into the unified recommendation service", async () => {
+    const { result, scoreCalls } = await run();
     assert.equal(result.runtime.catalogueGenerationId, snapshot().generationId);
     assert.equal(result.runtime.identityRevision, 9);
     assert.equal(result.runtime.indexedProfileCount, 1);
@@ -249,6 +249,7 @@ describe("production recommendation runtime", () => {
       preferenceEvidence: [evidence],
     });
     assert.equal(result.runtime.preferenceSnapshotRevision, null);
+    assert.equal(result.runtime.preferenceSnapshotRevision, null);
     assert.equal(result.runtime.preferenceEvidenceUsedCount, 0);
     assert.equal(result.runtime.hasConsentedPreferenceSnapshot, false);
   });
@@ -266,6 +267,7 @@ describe("production recommendation runtime", () => {
       sourceEventId: "granted-consent-event",
     };
     const { result } = await run({ learningConsent: "granted", preferenceEvidence: [evidence] });
+    assert.equal(result.runtime.preferenceSnapshotRevision, 17);
     assert.equal(result.runtime.preferenceSnapshotRevision, 17);
     assert.equal(result.runtime.preferenceEvidenceUsedCount, 1);
     assert.equal(result.runtime.hasConsentedPreferenceSnapshot, true);
@@ -289,9 +291,9 @@ describe("production recommendation runtime", () => {
     await assert.rejects(() => run({ snapshot: invalid }), /content hash or generation ID/);
   });
 
-  it("produces identical recommendation output for identical evidence snapshots", () => {
-    const first = run().result;
-    const second = run().result;
+  it("produces identical recommendation output for identical evidence snapshots", async () => {
+    const first = (await run()).result;
+    const second = (await run()).result;
     assert.deepEqual(first, second);
   });
 });
