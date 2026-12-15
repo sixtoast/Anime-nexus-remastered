@@ -108,6 +108,21 @@ describe("AniList production catalogue page source", () => {
     assert.equal(result.sort, "POPULARITY_DESC");
   });
 
+  it("accepts the exact relation-title selection returned by the production GraphQL query", () => {
+    const item = media(10);
+    item.relations = {
+      edges: [{
+        relationType: "SEQUEL",
+        node: { id: 20, format: "TV", title: { userPreferred: "Anime 20" } },
+      }],
+    };
+    const result = parseAniListProductionCataloguePage(payload([item]), {
+      page: 1, perPage: 50, sort: "ID_DESC", fetchedAt,
+    });
+    assert.equal(result.records[0].relations.value?.[0].id, 20);
+    assert.equal(result.records[0].relations.value?.[0].title, "Anime 20");
+  });
+
   it("rejects GraphQL errors even when the response includes partial data", () => {
     assert.throws(() => parseAniListProductionCataloguePage({
       ...payload([media(10)]),
