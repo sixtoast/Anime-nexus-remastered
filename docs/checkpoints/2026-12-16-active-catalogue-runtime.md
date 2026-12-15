@@ -38,3 +38,15 @@ Do not add an HTTP route or user-visible endpoint yet. The project has no produc
 - Every ItemProfile and eligibility metadata record is keyed by the same canonical identity and generation.
 - Library tests pass; quality has no new backend TS errors beyond the known unrelated UI baseline.
 - Merge only after exact-head CI; reset branch and verify 0 ahead / 0 behind.
+
+
+## Implementation progress
+
+- Added `readActiveGenerationSnapshot()` to `PostgresProductionCatalogueRepository`. It reads identity revision, active pointer and referenced payload inside one repeatable-read, read-only transaction.
+- It returns `empty`, `stale` or `ready`; stale generations are returned without reading/building a usable payload. Dangling pointers and pointer/payload revision mismatches throw.
+- Added `loadActiveProductionRecommendationRuntime()`, which builds a validated LocalAnimeIndex, canonical ItemProfile map and eligibility metadata map bound to the exact generation ID.
+- Runtime assembly rechecks active pointer/snapshot generation and identity revision agreement and verifies all three index/map counts match profile_count.
+- Added repository tests for same-transaction reads, empty/stale states and dangling active pointers; added runtime tests for exact generation binding and fail-closed states.
+- Updated `docs/ANIME_CATALOGUE_ADAPTER.md`.
+- No API route, scoring default, DB write, migration application or catalogue activation has been added.
+- Pending exact-head CI.
