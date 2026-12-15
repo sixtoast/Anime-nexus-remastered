@@ -30,6 +30,18 @@ The three catalogue slices are fetched sequentially. AniList fields such as scor
 
 The canonical pass adds one exact-ID request per 50 unique discovered records. With the workflow's bounded catalogue depth, this remains within the 20-minute job timeout under the existing pacing, subject to provider retries and rate limits.
 
-## Validation status
+## Merge and validation
 
-CI is required before merge. A new live export has not yet been run. No ranking weights, production profiles, paid services or UI files changed.
+- PR #87 merged to `main` by squash: https://github.com/sixtoast/Anime-nexus-remustered/pull/87
+- Merge commit: `142c78ffa5b582312340c11bb3d6b94dc69e713a`.
+- Domain/library tests passed: **305 tests, 41 suites, 0 failures**. [PR workflow run](https://github.com/sixtoast/Anime-nexus-remustered/actions/runs/49598038103).
+- Artwork analysis and artwork layout-selector checks passed.
+- Application typecheck remains blocked only by the known unrelated `app/anime/[id]/page.tsx:83` ArtworkResolution mismatch; the build was skipped. No UI files were changed.
+- The failed workflow run was not automatically rerun. A fresh live export is still required to verify the canonical hydration against AniList.
+
+## Branch hygiene
+
+- Feature branch `backend/anilist-canonical-record-hydration` was reset to the merge commit after PR #87.
+- Branch comparison against `main` is to be verified after reset.
+
+No ranking weights, production profiles, paid services or UI files changed.
