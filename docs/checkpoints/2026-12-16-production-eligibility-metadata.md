@@ -98,3 +98,13 @@ Connect the live AniList catalogue boundary to the existing hard-eligibility pip
 - PR #115 merged by squash into `main` as `477318a2e432414662c8bc39c5bec9a8db486fc5`.
 - The merge was performed only after the latest library suite passed 405/405 and quality logs confirmed no new backend TypeScript errors beyond the existing UI baseline failure.
 - Reset `backend/production-eligibility-metadata` to `main` and verified the branch compares identical (0 ahead / 0 behind).
+
+
+## Authoritative merge record and cleanup verification
+
+- GitHub PR API confirms PR #115 was merged at `2026-12-15T22:09:58Z`; merge commit: `477318a2e432414662c8bc39c5bec9a8db486fc5`.
+- Exact PR head `e5e2388073e4597e120a27100d22fbf7855a4776` passed Domain and library tests in run `49659915939` (workflow success; PR validation reports 405/405).
+- Quality run `49659915883` failed only at the existing UI type error `app/anime/[id]/page.tsx:83`, TS2322 assigning the discriminated union `ArtworkResolution` without narrowing. The artwork analysis and layout selector steps passed; build was skipped after type-check. No new backend TypeScript errors appeared in the log.
+- Reset `backend/production-eligibility-metadata` to current `main` using an expected-head lease. Final compare is **identical: 0 ahead / 0 behind**.
+- Current `main` head after the checkpoint cleanup commit: `fd1300cec5403da011794d4df6e20c3d885cea04`.
+- No UI changes, production DB migration/write, identity backfill, catalogue activation or scheduled ingestion occurred.
