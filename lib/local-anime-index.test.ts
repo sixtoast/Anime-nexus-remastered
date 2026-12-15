@@ -87,6 +87,21 @@ describe("provider-neutral local anime index", () => {
     assert.equal(index.diagnostics.multiSourceFeatureCount, 1);
   });
 
+  it("maintains exact posting totals across profiles and shared features", () => {
+    const index = new LocalAnimeIndex(profiles);
+    assert.deepEqual(index.diagnostics, {
+      profileCount: 3,
+      indexedFeatureCount: 3,
+      postingCount: 5,
+      acceptedFeatureObservationCount: 5,
+      multiSourceFeatureCount: 0,
+      deduplicatedObservationCount: 0,
+    });
+    // Repeated reads return the same exact total without deriving it from the posting map.
+    assert.equal(index.diagnostics.postingCount, 5);
+    assert.equal(index.diagnostics.postingCount, 5);
+  });
+
   it("deduplicates repeated observations from one source and keeps the newest fact", () => {
     const repeatedSource: ItemProfile = {
       ...profiles[0],
