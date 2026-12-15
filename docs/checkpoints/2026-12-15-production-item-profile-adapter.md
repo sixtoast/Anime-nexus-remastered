@@ -24,6 +24,13 @@ Introduce a production-only adapter from the live AniList detail record to the r
 
 Covers production canonical identity use, controlled feature mapping/provenance, resolved-only relationship linking, mismatched identity rejection, and adult/unknown-adult rejection.
 
+## Validation history
+
+- Initial PR CI identified a real normalisation defect: the whitespace character class was double-escaped, so multi-word provider tags did not match the controlled feature map.
+- Corrected the expression to use the same Unicode-normalised whitespace folding as the benchmark adapter (`/[\\s_-]+/g`).
+- The initial run had 346 passing tests and one failing assertion for the `friends to lovers` mapping. The failure was not waived or hidden.
+- A new library and quality workflow run was started against the fix (commit `d4afac33e7a463a4ffe3786278277a4ffc347986`); results were pending at checkpoint update.
+
 ## Next
 
-Run library CI and inspect the patch. If green, merge this isolated backend change and reset the branch to main. Next build an immutable production catalogue snapshot/index lifecycle; do not connect the recommendation UI or tune scoring before human-labelled benchmark evaluation.
+Confirm both library and quality CI pass. Review type-check/build results, then merge this isolated backend change and reset the branch to main. Next build an immutable production catalogue snapshot/index lifecycle; do not connect the recommendation UI or tune scoring before human-labelled benchmark evaluation.
