@@ -29,6 +29,10 @@ Read-only comparison of an immutable AniList identity dry-run audit against the 
 - Existing provider-only assignments.
 - Rejecting unsafe/non-dry-run audit metadata.
 
+## CLI
+
+`npm run identity:audit:reconcile -- --input=data/identity-audits/<audit>.json` performs the repository comparison using the dedicated `ANIME_NEXUS_DATABASE_URL` connection. It writes an immutable reconciliation report and closes its bounded connection pool. It never calls repository commit methods.
+
 ## Next
 
 Merge after library tests. Once a fresh frozen catalogue snapshot exists, run the offline audit and this read-only reconciliation. Only then can a separate reviewed commit-batch design be considered. No automatic bulk write is authorised by these reports.
