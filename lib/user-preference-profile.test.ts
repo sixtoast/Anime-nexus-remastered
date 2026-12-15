@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createCanonicalAnimeId } from "./domain/anime-identity.ts";
 import { createInterpretedFeatureEvidence, createPreferenceEvidence, type ItemProfile } from "./domain/recommendation.ts";
-import { buildUserPreferenceProfile } from "./user-preference-profile.ts";
+import {
+  buildUserPreferenceProfile,
+  buildUserPreferenceProjections,
+} from "./user-preference-profile.ts";
 
 const asOf = "2026-12-12T12:00:00.000Z";
 const a = createCanonicalAnimeId("01JPROFILE001");
@@ -93,5 +96,29 @@ describe("canonical user preference profile builder", () => {
     assert.throws(() => buildUserPreferenceProfile({
       asOf, evidence: [event, event], itemProfiles: [],
     }));
+  });
+
+  it("returns the profile and aggregate from one shared evidence projection", () => {
+    const evidence = [
+      createPreferenceEvidence({
+        itemId: a, feature: "romance", event: "explicit-like",
+        strength: 1, confidence: 0.9, occurredAt: asOf, sourceEventId: "projection-like",
+      }),
+      createPreferenceEvidence({
+        itemId: b, feature: "romance", event: "explicit-dislike",
+        strength: 1, confidence: 1, occurredAt: asOf, sourceEventId: "projection-dislike",
+      }),
+    ];
+    const result = buildUserPreferenceProjections({
+      asOf, evidence, itemProfiles: [],
+    });
+    assert.equal(result.preferences.generatedAt, result.aggregates.generatedAt);
+    assert.ok(Math.abs((result.aggregates.stable.features[0]?.balance ?? 0) + 1 / 19) < 1e-12);
+    assert.equal(result.preferences.dimensionCoverage[0]?.feature, "romance");
+    assert.equal(result.preferences.dimensionCoverage[0]?.evidenceCount, 2);
+    assert.deepEqual(
+      buildUserPreferenceProfile({ asOf, evidence, itemProfiles: [] }),
+      result.preferences,
+    );
   });
 });
