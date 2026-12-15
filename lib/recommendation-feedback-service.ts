@@ -1,7 +1,6 @@
 import type {
   ItemProfile,
   PreferenceEvidence,
-  RecommendationTask,
   UserPreferenceProfile,
 } from "./domain/recommendation.ts";
 import {
