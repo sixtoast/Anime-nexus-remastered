@@ -1,6 +1,7 @@
-import type { RecommendationRequest } from "./domain/recommendation.ts";
+import type { RecommendationRequest, UserPreferenceProfile } from "./domain/recommendation.ts";
 import {
   aggregatePreferenceEvidence,
+  type AggregatedPreferenceProfile,
   type PreferenceAggregationPolicy,
 } from "./recommendation-preferences.ts";
 import type { TasteClusterPolicy } from "./preference-clusters.ts";
@@ -101,8 +102,8 @@ export async function runProductionRecommendation(input: {
     clusterPolicy: input.clusterPolicy,
   });
 
-  let preferences;
-  let aggregates;
+  let preferences: UserPreferenceProfile;
+  let aggregates: AggregatedPreferenceProfile;
   if (preferenceSnapshot) {
     if (preferenceSnapshot.asOf !== input.now ||
         preferenceSnapshot.preferences.generatedAt !== input.now ||
