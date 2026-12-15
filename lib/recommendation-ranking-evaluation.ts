@@ -124,8 +124,9 @@ function validateCompiledLabels(compiled: CompiledBenchmarkRelevance): void {
     if (!Array.isArray(query.gradedJudgements)) {
       throw new TypeError(`Query ${query.queryId} has no graded judgements; recompile its annotation set`);
     }
+    const gradedJudgements = query.gradedJudgements as readonly CompiledBenchmarkGradedJudgement[];
     const judgedIds = new Set<CanonicalAnimeId>();
-    for (const judgement of query.gradedJudgements) {
+    for (const judgement of gradedJudgements) {
       if (judgedIds.has(judgement.candidateEntityId)) throw new TypeError("Graded judgement candidate IDs must be unique");
       judgedIds.add(judgement.candidateEntityId);
       if (![0, 1, 2, 3].includes(judgement.score) ||
@@ -134,10 +135,10 @@ function validateCompiledLabels(compiled: CompiledBenchmarkRelevance): void {
         throw new TypeError("Compiled graded judgement is malformed");
       }
     }
-    if (query.reviewedCandidateCount !== query.gradedJudgements.length) {
+    if (query.reviewedCandidateCount !== gradedJudgements.length) {
       throw new TypeError("Graded judgement count must match the reviewed candidate count");
     }
-    const expectedRelevant = query.gradedJudgements
+    const expectedRelevant = gradedJudgements
       .filter(item => item.constraintFit === "pass" && item.score >= 2)
       .map(item => item.candidateEntityId);
     if (!sameIds(query.relevantCanonicalIds, expectedRelevant)) {
