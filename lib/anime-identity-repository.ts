@@ -17,12 +17,28 @@ export interface AnimeIdentityRepositorySnapshot {
   readonly revision: number;
 }
 
+export interface ResolvedAnimeIdentityBatch extends AnimeIdentityRepositorySnapshot {
+  /** Exact assignments for the requested provider identifiers. */
+  readonly assignments: readonly IdentityAssignment[];
+  /** Complete, unique Nexus identities for the canonical IDs in assignments. */
+  readonly identities: readonly ResolvedAnimeIdentity[];
+}
+
 export interface AnimeIdentityRepository {
   readAssignments(
     identifiers: readonly ProviderIdentifier[],
   ): Promise<AnimeIdentityRepositorySnapshot & {
     readonly assignments: readonly IdentityAssignment[];
   }>;
+
+  /**
+   * Resolve a batch of provider identifiers to complete canonical identities
+   * in one consistent repository snapshot. Implementations must not perform
+   * one database round-trip per identifier.
+   */
+  readResolvedIdentities(
+    identifiers: readonly ProviderIdentifier[],
+  ): Promise<ResolvedAnimeIdentityBatch>;
 
   readByCanonicalId(
     canonicalId: CanonicalAnimeId,
