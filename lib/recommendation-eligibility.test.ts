@@ -58,6 +58,9 @@ const movie=candidate(0,{format:"MOVIE",episodes:1,episodeDurationMinutes:110,to
 const unknown=filterRecommendationCandidates({request:request({maxRuntimeMinutes:120}),candidates:[movie],userState:emptyState,now});
 assert.equal(unknown.needsEvidence.length,1);
 assert.ok(unknown.needsEvidence[0].reasons.includes("runtime-unknown"));
+const unknownFormat=filterRecommendationCandidates({request:request({maxRuntimeMinutes:300}),candidates:[candidate(2,{format:null,episodes:12,episodeDurationMinutes:24,totalRuntimeMinutes:null})],userState:emptyState,now});
+assert.equal(unknownFormat.needsEvidence.length,1);
+assert.ok(unknownFormat.needsEvidence[0].reasons.includes("runtime-unknown"));
 const verified=filterRecommendationCandidates({request:request({maxRuntimeMinutes:120}),candidates:[candidate(1,{format:"MOVIE",episodes:1,episodeDurationMinutes:110,totalRuntimeMinutes:110})],userState:emptyState,now});
 assert.equal(verified.eligible.length,1);
 });
