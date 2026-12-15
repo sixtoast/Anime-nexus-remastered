@@ -164,6 +164,8 @@ describe("unified recommendation orchestration service", () => {
     assert.deepEqual(result.list.selected.map(item => item.relevanceScore), [0.9, 0.7]);
     assert.equal(result.assessments[0]?.explanation.reasons[0]?.code, "explicit-intent-fit");
     assert.equal(result.assessments[0]?.rankingEvidence.candidateId, ids[0]);
+    assert.equal(result.assessments.find(item => item.candidateId === ids[0])?.preOptimisationRank, 1);
+    assert.equal(result.assessments.find(item => item.candidateId === ids[2])?.preOptimisationRank, 3);
   });
 
   it("never scores candidates whose hard-constraint evidence is unknown", () => {

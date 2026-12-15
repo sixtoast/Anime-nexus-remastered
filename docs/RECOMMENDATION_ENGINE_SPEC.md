@@ -184,7 +184,7 @@ Do not say “you will love this”, “very strong match” or “likely to fin
 
 ### 3.9 Feedback and outcome ledger
 
-Use an append-only, consent-aware event model with stable identifiers:
+Use an append-only, consent-aware event model with stable identifiers. Displayed recommendation sets are appended atomically as one ledger revision; a concurrent consent withdrawal or ledger mutation rejects the entire batch rather than leaving partial impressions:
 
 - `impression`: recommendation set ID, item ID, rank, position, timestamp, visible duration, request/task, context, retrieval sources and engine version.
 - `open`, `save`, `start`, `progress`, `complete`, `rewatch`, `drop`.
