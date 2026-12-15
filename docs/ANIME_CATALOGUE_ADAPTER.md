@@ -98,3 +98,12 @@ The freshness-policy version and stale/unknown counts are retained in hydration 
 - Records are sorted by canonical ID and validated for field types, provenance and timestamp chronology before the snapshot hash is accepted.
 - Metadata is committed in the same immutable generation payload; it is not stored in a separately mutable table.
 - Changing an eligibility fact changes the generation hash/ID, even if the interpreted ItemProfile features remain unchanged.
+
+
+## Active production recommendation read runtime
+
+`lib/production-recommendation-runtime.ts` assembles the read model for the pure `recommendAnime` orchestration boundary. It requires a ready active schema-v3 generation and creates the local index, ItemProfile map and generation-bound eligibility metadata map from the same validated snapshot.
+
+The repository reads identity revision, active pointer and immutable payload inside one repeatable-read, read-only transaction. Empty or identity-stale pointers return explicit non-ready statuses; dangling pointers and pointer/payload revision mismatches fail closed.
+
+This is an internal runtime boundary only. It does not expose an API route, choose a scoring policy, set ranking weights, store user preferences or activate a catalogue. The scorer remains injected until the human-labelled benchmark supports a reviewed production policy.
