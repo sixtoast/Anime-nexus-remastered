@@ -132,6 +132,13 @@ function validateTitle(value: unknown): boolean {
   );
 }
 
+function validateRelationTitle(value: unknown): boolean {
+  if (value === null) return true;
+  return isObject(value) &&
+    hasOwn(value, "userPreferred") &&
+    isNullableString(value.userPreferred);
+}
+
 function validateTag(value: unknown): boolean {
   return isObject(value) &&
     Number.isSafeInteger(value.id) && Number(value.id) > 0 &&
@@ -150,7 +157,7 @@ function validateRelations(value: unknown): boolean {
     if (!isObject(edge) || typeof edge.relationType !== "string" || !isObject(edge.node)) return false;
     if (!Number.isSafeInteger(edge.node.id) || Number(edge.node.id) < 1) return false;
     if (!isNullableString(edge.node.format)) return false;
-    return validateTitle(edge.node.title);
+    return validateRelationTitle(edge.node.title);
   });
 }
 
