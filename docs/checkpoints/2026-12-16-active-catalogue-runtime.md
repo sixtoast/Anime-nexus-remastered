@@ -62,3 +62,11 @@ Do not add an HTTP route or user-visible endpoint yet. The project has no produc
 
 - The initial test run found one test-only query-scope assertion bug: the stale-pointer test inspected queries from earlier setup operations instead of only the read transaction. The assertion now scopes to the current transaction. Implementation behaviour was correct; the stale read returned before fetching the generation payload.
 - Exact-head rerun is required before merge.
+
+
+## Final validation (source/test head `02f29cff13393369ff3a71772ec00ea6de294ff1`)
+
+- Domain/library tests: **422/422 passed**, 0 failed (run `49662235582`).
+- Quality workflow: local artwork analysis and artwork layout selector passed. Type-check failed only on the known unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing); no new backend TypeScript errors were reported. Build was skipped after the existing UI type-check failure (run `49662235644`).
+- The source/test code is unchanged after the tested head; subsequent changes are checkpoint documentation only.
+- No migration application, database writes, catalogue activation or API route.
