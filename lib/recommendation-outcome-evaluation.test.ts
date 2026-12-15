@@ -9,7 +9,10 @@ import {
   type RecommendationInteractionEvent,
 } from "./recommendation-event-ledger.ts";
 import { buildRecommendationOutcomeAttribution } from "./recommendation-outcome-attribution.ts";
-import { evaluateRecommendationOutcomes } from "./recommendation-outcome-evaluation.ts";
+import {
+  evaluateRecommendationOutcomes,
+  evaluateRecommendationOutcomesFromService,
+} from "./recommendation-outcome-evaluation.ts";
 
 const itemId = createCanonicalAnimeId("01JOUTCOME00000000000000001");
 const t0 = "2026-12-15T10:00:00.000Z";
@@ -155,6 +158,35 @@ describe("recommendation outcome evaluation", () => {
     assert.throws(() => evaluateRecommendationOutcomes({
       attribution: { ...attribution, interactionCount: 99 },
     }), /interaction count/);
+  });
+
+  it("evaluates the exact revision-verified service snapshot", async () => {
+    const attribution = buildRecommendationOutcomeAttribution(ledgerWith(
+      consent(), impression(0), interaction(0, "open"),
+    ));
+    const result = await evaluateRecommendationOutcomesFromService({
+      reader: { outcomeAttribution: async () => ({ snapshotRevision: 42, attribution }) },
+      minimumExposureCount: 1,
+    });
+    assert.equal(result.snapshotRevision, 42);
+    assert.equal(result.status, "evaluated");
+    assert.equal(result.report?.exposureCount, 1);
+    assert.equal(result.report?.overall?.openRate, 1);
+  });
+
+  it("fails closed when the feedback service cannot verify a stable revision", async () => {
+    const result = await evaluateRecommendationOutcomesFromService({
+      reader: { outcomeAttribution: async () => ({ snapshotRevision: 44, attribution: null }) },
+    });
+    assert.equal(result.snapshotRevision, 44);
+    assert.equal(result.status, "revision-unverified");
+    assert.equal(result.report, null);
+  });
+
+  it("rejects an invalid revision from the attribution reader", async () => {
+    await assert.rejects(() => evaluateRecommendationOutcomesFromService({
+      reader: { outcomeAttribution: async () => ({ snapshotRevision: -1, attribution: null }) },
+    }), /snapshot revision/);
   });
 
   it("rejects invalid exposure floors", () => {

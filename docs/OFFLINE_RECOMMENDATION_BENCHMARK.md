@@ -116,7 +116,7 @@ The placeholder provider ID is illustrative only. Replace it with an actual AniL
 
 The offline catalogue benchmark and the local consented-outcome evaluator are intentionally separate. The former uses frozen catalogue snapshots and blinded human relevance judgements; the latter describes actual interactions linked to recommendation impressions from the local consent-aware ledger. Do not import production or personal ledger data into benchmark query fixtures, reviewer packets, annotation files or retrieval sidecars.
 
-To produce a descriptive outcome report, export the ledger through the recommendation feedback service, place the export in the git-ignored `data/recommendation-outcomes/` directory, then run:
+Applications with a live feedback-service instance can call `evaluateRecommendationOutcomesFromService({ reader: service })` to evaluate a revision-verified attribution snapshot in-process. If the service cannot verify a stable revision after concurrent writes, the adapter returns no report. For file-based analysis, export the ledger through the recommendation feedback service, place the export in the git-ignored `data/recommendation-outcomes/` directory, then run:
 
 ```bash
 npm run benchmark:outcomes:evaluate -- --input data/recommendation-outcomes/<export>.json

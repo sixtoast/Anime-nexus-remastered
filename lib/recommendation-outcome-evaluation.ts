@@ -222,6 +222,50 @@ function groupBy(
     }));
 }
 
+export interface RecommendationOutcomeAttributionReader {
+  outcomeAttribution(): Promise<{
+    readonly snapshotRevision: number;
+    /** Null means the service could not verify a stable ledger revision. */
+    readonly attribution: RecommendationOutcomeAttribution | null;
+  }>;
+}
+
+export interface RecommendationOutcomeServiceEvaluation {
+  readonly snapshotRevision: number;
+  readonly status: "evaluated" | "revision-unverified";
+  readonly report: RecommendationOutcomeEvaluationReport | null;
+}
+
+/**
+ * Evaluate only the revision-verified attribution read model exposed by the
+ * feedback service. Sustained concurrent writes return no report, never stale
+ * or partially verified outcome metrics.
+ */
+export async function evaluateRecommendationOutcomesFromService(input: {
+  readonly reader: RecommendationOutcomeAttributionReader;
+  readonly minimumExposureCount?: number;
+}): Promise<RecommendationOutcomeServiceEvaluation> {
+  const snapshot = await input.reader.outcomeAttribution();
+  if (!Number.isSafeInteger(snapshot.snapshotRevision) || snapshot.snapshotRevision < 0) {
+    throw new RangeError("Outcome attribution snapshot revision must be a non-negative safe integer");
+  }
+  if (snapshot.attribution === null) {
+    return {
+      snapshotRevision: snapshot.snapshotRevision,
+      status: "revision-unverified",
+      report: null,
+    };
+  }
+  return {
+    snapshotRevision: snapshot.snapshotRevision,
+    status: "evaluated",
+    report: evaluateRecommendationOutcomes({
+      attribution: snapshot.attribution,
+      minimumExposureCount: input.minimumExposureCount,
+    }),
+  };
+}
+
 /**
  * Produces descriptive, consent-gated behavioural summaries. These metrics
  * are not relevance labels, causal effects, satisfaction predictions or
