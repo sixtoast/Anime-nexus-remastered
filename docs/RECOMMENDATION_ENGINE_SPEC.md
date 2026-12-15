@@ -109,7 +109,15 @@ Completion is evidence of consumption/commitment, not proof of enjoyment. A drop
 
 Use evidence-weighted aggregation. Empty time windows contribute no fabricated neutral vector. Shrink sparse estimates towards transparent population priors, and keep uncertainty high until enough evidence exists.
 
-### 3.4 Candidate retrieval
+#### 3.3.1 Coherent consented preference snapshot
+
+The feedback service exposes a single `buildPreferenceSnapshot` operation for recommendation callers. It reads one consented ledger revision, projects preference evidence once, and builds both the versioned user profile (time-window evidence, clusters and dimension coverage) and the stable/recent/session directional aggregates from that exact evidence array and the same `asOf` timestamp and aggregation policy.
+
+The result carries the verified ledger revision and `asOf`. The service re-reads the ledger after projection; a concurrent append causes a bounded retry from a fresh revision, consent withdrawal returns no profile, and sustained mutation abstains rather than returning a mixed or stale context. Callers should pass the returned `preferences` and `aggregates` together to the unified recommendation service, never independently rebuild one half from a later ledger read.
+
+This operation is a deterministic projection only. It does not turn exposure, completion, saves or silence into positive preference, does not blend stable/recent/session horizons into a rank score, and does not change scorer weights. Consent remains the gate for both profile and aggregate output.
+
+## 3.4 Candidate retrieval
 
 Use several independent retrieval channels with per-channel quotas and diagnostics:
 
