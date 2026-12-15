@@ -37,3 +37,13 @@ No UI, API route, catalogue discovery policy, scheduled job, Neon write, product
 - Vercel preview deployment is separately rate-limited by the free daily deployment cap; this is not a code test result.
 
 The superseded PR #112 is closed and its branch has been reset to `main` (0 ahead / 0 behind). PR #114 is ready for review; no production database changes or activation have occurred.
+
+
+## Final merged validation (merge commit `564ef15a7402b47fc02d37bf5e95f5baf7f8346a`)
+
+- PR #114 merged into `main` on 2026-12-15.
+- Post-merge Domain and library tests: **393/393 passed**, 0 failed (run `49658072518`).
+- Post-merge quality checks: artwork analysis and layout selector passed. Type-check failed only on the existing unrelated UI error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` not narrowed to approved result). No new backend TypeScript errors were reported. Application build was skipped because type-check failed (run `49658072573`).
+- The merge commit is the current `main` head. The feature branch compares identical to `main` (0 ahead / 0 behind).
+- PR #112 is closed as superseded; its old branch was reset to current `main` (0 ahead / 0 behind).
+- No production DB migration, identity backfill, catalogue persistence write or generation activation occurred.
