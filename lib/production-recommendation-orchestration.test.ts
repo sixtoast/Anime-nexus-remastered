@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createCanonicalAnimeId } from "./domain/anime-identity.ts";
-import type { ItemProfile, RecommendationRequest } from "./domain/recommendation.ts";
+import type { ItemProfile, PreferenceEvidence, RecommendationRequest } from "./domain/recommendation.ts";
 import { LocalAnimeIndex } from "./local-anime-index.ts";
 import type { SourceAttributedEligibilityRecord, EligibilityMetadataFreshnessPolicy } from "./eligibility-metadata.ts";
 import type { RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
@@ -9,6 +9,7 @@ import { buildUserPreferenceProfile } from "./user-preference-profile.ts";
 import { aggregatePreferenceEvidence } from "./recommendation-preferences.ts";
 import type { RecommendationFeedbackService, ConsentedPreferenceSnapshot } from "./recommendation-feedback-service.ts";
 import type { ProductionCatalogueRuntimeContext } from "./production-catalogue-runtime.ts";
+import type { RecommendationScoringPolicy } from "./recommendation-service.ts";
 import {
   recommendFromProductionCatalogue,
   type ProductionRecommendationInput,
@@ -113,12 +114,12 @@ const request: RecommendationRequest = {
   featureTargets: [{ feature: "romance", direction: "prefer", importance: "strong" }],
   hardConstraints: { formats: ["TV"] },
 };
+const scoringPolicy: RecommendationScoringPolicy = {
+  policyVersion: "injected-test-scorer-v1",
+  score: ({ evidence }) => evidence.explicitIntent[0]?.fit ?? 0,
+};
 const policies = {
-  scoringPolicy: {
-    policyVersion: "injected-test-scorer-v1",
-    score: ({ evidence }: { evidence: { explicitIntent: readonly { fit: number }[] } }) =>
-      evidence.explicitIntent[0]?.fit ?? 0,
-  },
+  scoringPolicy,
   listPolicy: {
     policyVersion: "injected-test-list-v1",
     maxItems: 10,
@@ -145,7 +146,7 @@ function emptySnapshot(input: {
   asOf: string;
   itemProfiles: readonly ItemProfile[];
 }): ConsentedPreferenceSnapshot {
-  const evidence = [];
+  const evidence: PreferenceEvidence[] = [];
   return {
     snapshotRevision: 17,
     asOf: input.asOf,
