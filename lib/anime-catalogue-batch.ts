@@ -180,8 +180,14 @@ async function requestBatch(
         continue;
       }
       if (!response.ok) throw new Error("invalid-response");
-      const payload: unknown = await response.json();
-      if (!isObject(payload) || (Array.isArray(payload.errors) && payload.errors.length > 0) ||
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error("invalid-response");
+      }
+      if (!isObject(payload) || ("errors" in payload &&
+          (!Array.isArray(payload.errors) || payload.errors.length > 0)) ||
           !isObject(payload.data) || !isObject(payload.data.Page) ||
           !isObject(payload.data.Page.pageInfo) ||
           payload.data.Page.pageInfo.hasNextPage !== false ||
