@@ -14,6 +14,7 @@ import {
 import type { AnimeDetailRecord } from "./anime-catalogue.ts";
 import { attachProductionEligibilityMetadataSnapshotId } from "./production-eligibility-metadata.ts";
 import { hydrateCandidateEligibilityMetadata } from "./eligibility-metadata.ts";
+import { createProductionCatalogueRuntimeContext } from "./production-catalogue-runtime.ts";
 
 const fetchedAt = "2026-12-15T12:00:00.000Z";
 function fact<T>(value: T | null) {
@@ -357,4 +358,39 @@ test("builds the existing local query index only from a validated production gen
   ], 10).length > 0);
   const tampered = { ...snapshot, identityRevision: 8 };
   assert.throws(() => createLocalAnimeIndexFromSnapshot(tampered), /content hash/);
+});
+
+test("builds all recommendation runtime maps from the same validated generation", () => {
+  const snapshot = build([record(1), record(2)]).snapshot;
+  const runtime = createProductionCatalogueRuntimeContext(snapshot);
+
+  assert.equal(runtime.generationId, snapshot.generationId);
+  assert.equal(runtime.identityRevision, snapshot.identityRevision);
+  assert.equal(runtime.profileCount, 2);
+  assert.equal(runtime.index.size, 2);
+  assert.equal(runtime.itemProfilesById.size, 2);
+  assert.equal(runtime.eligibilityMetadataById.size, 2);
+
+  for (const profile of snapshot.profiles) {
+    const metadata = runtime.eligibilityMetadataById.get(profile.canonicalId);
+    assert.ok(metadata);
+    assert.equal(metadata.canonicalId, profile.canonicalId);
+    assert.equal(metadata.catalogueSnapshotId, snapshot.generationId);
+    assert.equal(runtime.itemProfilesById.get(profile.canonicalId), profile);
+  }
+});
+
+test("rejects a tampered snapshot before exposing runtime recommendation maps", () => {
+  const snapshot = build([record(1)]).snapshot;
+  const tampered = {
+    ...snapshot,
+    eligibilityMetadata: [{
+      ...snapshot.eligibilityMetadata[0],
+      facts: {
+        ...snapshot.eligibilityMetadata[0].facts,
+        episodes: 999,
+      },
+    }],
+  };
+  assert.throws(() => createProductionCatalogueRuntimeContext(tampered), /content hash/);
 });

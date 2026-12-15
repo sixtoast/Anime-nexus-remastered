@@ -84,6 +84,16 @@ Observed tags must not be promoted into verified semantic truths. Broad synopsis
 
 Franchise grouping must use this graph, not title-prefix guesses.
 
+### 3.2.1 Active production catalogue read boundary
+
+A production recommendation request must not assemble its index, item-profile map and hard-eligibility metadata from separate catalogue reads. Schema-v3 immutable generations hash all three content layers (ItemProfiles, bounded source coverage and source-attributed eligibility facts) into one generation ID.
+
+`PostgresProductionCatalogueRepository.readActiveGenerationSnapshot()` reads the identity revision, active pointer and generation payload in one repeatable-read, read-only transaction. It returns an explicit `empty`, `stale` or `ready` result. A stale pointer returns no generation payload; a missing or tampered generation fails closed. The generation's identity revision and hash are checked against the pointer and stored row.
+
+`createProductionCatalogueRuntimeContext()` validates that snapshot again and materialises the `LocalAnimeIndex`, `itemProfilesById` and `eligibilityMetadataById` from that same immutable generation. It attaches the exact generation ID to eligibility records only after the content hash is validated. Recommendation callers should use these paired structures together; they must not combine maps from different generations or retain raw AniList responses as a second source of truth.
+
+This is a read-only integration boundary. It does not apply database migrations, crawl providers, persist generations, activate a generation or expose an HTTP route.
+
 ### 3.3 User preference model
 
 Represent a user as a collection of evidence-backed preference profiles rather than a single genre-weight map.
