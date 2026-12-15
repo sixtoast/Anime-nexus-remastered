@@ -25,6 +25,9 @@ export interface ActiveProductionCatalogueGeneration {
   readonly identityRevision: number | null;
   readonly activationVersion: number;
   readonly activatedAt: string | null;
+  readonly currentIdentityRevision: number;
+  /** False when no generation is active or the active generation is stale. */
+  readonly isCurrent: boolean;
 }
 
 export interface PostgresProductionCatalogueRepositoryOptions {
@@ -119,7 +122,10 @@ function hydrateGeneration(row: GenerationRow): ProductionCatalogueSnapshot {
   return snapshot;
 }
 
-function hydrateActive(row: ActiveGenerationRow): ActiveProductionCatalogueGeneration {
+function hydrateActive(
+  row: ActiveGenerationRow,
+  currentIdentityRevision: number,
+): ActiveProductionCatalogueGeneration {
   const identityRevision = row.identity_revision === null
     ? null
     : safeRevision(row.identity_revision, "Active catalogue identity revision");
@@ -134,6 +140,8 @@ function hydrateActive(row: ActiveGenerationRow): ActiveProductionCatalogueGener
     identityRevision,
     activationVersion,
     activatedAt: row.activated_at,
+    currentIdentityRevision,
+    isCurrent: row.generation_id !== null && identityRevision === currentIdentityRevision,
   };
 }
 
@@ -228,15 +236,36 @@ export class PostgresProductionCatalogueRepository {
   }
 
   async readActiveGeneration(): Promise<ActiveProductionCatalogueGeneration> {
-    const result = await this.pool.query<ActiveGenerationRow>(
-      `SELECT generation_id, identity_revision::text AS identity_revision,
-              activation_version::text AS activation_version,
-              activated_at::text AS activated_at
-         FROM recommendation_catalogue_active_generation
-        WHERE singleton = true`,
-    );
-    if (!result.rows[0]) throw new Error("Active production catalogue pointer row is missing");
-    return hydrateActive(result.rows[0]);
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      const identityState = await client.query<{ revision: string } & QueryResultRow>(
+        `SELECT revision::text AS revision
+           FROM anime_identity_repository_state
+          WHERE singleton = true`,
+      );
+      if (!identityState.rows[0]) throw new Error("Anime identity repository state row is missing");
+      const currentIdentityRevision = safeRevision(
+        identityState.rows[0].revision,
+        "Current identity revision",
+      );
+      const result = await client.query<ActiveGenerationRow>(
+        `SELECT generation_id, identity_revision::text AS identity_revision,
+                activation_version::text AS activation_version,
+                activated_at::text AS activated_at
+           FROM recommendation_catalogue_active_generation
+          WHERE singleton = true`,
+      );
+      if (!result.rows[0]) throw new Error("Active production catalogue pointer row is missing");
+      const active = hydrateActive(result.rows[0], currentIdentityRevision);
+      await client.query("COMMIT");
+      return active;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /**
@@ -322,7 +351,7 @@ export class PostgresProductionCatalogueRepository {
           active.generationId,
         );
       }
-      const result = hydrateActive(updated.rows[0]);
+      const result = hydrateActive(updated.rows[0], currentRevision);
       await client.query("COMMIT");
       return result;
     } catch (error) {
