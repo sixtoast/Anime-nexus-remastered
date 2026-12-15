@@ -25,8 +25,14 @@ No UI, API route, catalogue discovery policy, scheduled job, Neon write, product
 - Initial CI exposed a syntax error in the new batch validator; corrected by rewriting the nested validation as explicit loops.
 - Follow-up CI exposed duplicate validator helper declarations; removed the duplicated definitions.
 - The next test run exposed nullable Studio connection entries reaching the shared mapper. The production mapper now safely skips null studio/relation/recommendation connection entries, and the batch tests exercise those cases.
+- The following run exposed a malformed nullable relation-edge type annotation; corrected the union placement and reran both workflows.
 - Added a production ItemProfile regression test proving that unknown tag rank or safety flags do not create feature or tag evidence.
 
-## Current validation
+## Validation result (head `060175f3f3e2afe63267c43c9384007f3a9b36c9`)
 
-CI is being rerun after these fixes. Do not merge until library tests pass and the quality workflow has no new backend TypeScript failures. The pre-existing unrelated UI type error at `app/anime/[id]/page.tsx:83` remains outside this scope. The superseded PR #112 is closed and its branch has been reset to `main` (0 ahead / 0 behind).
+- Domain/library tests: **392/392 passed**.
+- Quality workflow: Python artwork analysis and artwork layout selector passed.
+- Type-check then failed only on the already-known, unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` assignability). No new backend TypeScript errors were reported. The build step was skipped because type-check failed.
+- Vercel preview deployment is separately rate-limited by the free daily deployment cap; this is not a code test result.
+
+The superseded PR #112 is closed and its branch has been reset to `main` (0 ahead / 0 behind). PR #114 remains draft pending one final CI pass on the checkpoint-updated head.
