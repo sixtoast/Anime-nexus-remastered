@@ -7,22 +7,73 @@ export const ANILIST_BENCHMARK_DOCUMENTATION = [
   "https://docs.anilist.co/guide/graphql/pagination",
   "https://docs.anilist.co/guide/rate-limiting",
 ] as const;
+const ANILIST_BENCHMARK_MEDIA_FIELDS = `
+  id idMal title { userPreferred english romaji native }
+  format status season seasonYear startDate { year } episodes duration genres
+  averageScore popularity favourites isAdult
+  tags { id name category rank isGeneralSpoiler isMediaSpoiler isAdult }
+  relations { edges { relationType node { id } } }
+  siteUrl updatedAt
+`;
 export const ANILIST_BENCHMARK_QUERY = `
-query AnimeNexusBenchmarkCatalogue($page: Int!, $perPage: Int!, $sort: [MediaSort!]!, $ids: [Int]) {
+query AnimeNexusBenchmarkCatalogue($page: Int!, $perPage: Int!, $sort: [MediaSort!]!) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo { currentPage hasNextPage }
+    media(type: ANIME, isAdult: false, sort: $sort) {
+      ${ANILIST_BENCHMARK_MEDIA_FIELDS}
+    }
+  }
+}`;
+export const ANILIST_BENCHMARK_QUERY_WITH_IDS = `
+query AnimeNexusBenchmarkCatalogueWithIds($page: Int!, $perPage: Int!, $sort: [MediaSort!]!, $ids: [Int!]!) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { currentPage hasNextPage }
     media(type: ANIME, isAdult: false, id_in: $ids, sort: $sort) {
-      id idMal title { userPreferred english romaji native }
-      format status season seasonYear startDate { year } episodes duration genres
-      averageScore popularity favourites isAdult
-      tags { id name category rank isGeneralSpoiler isMediaSpoiler isAdult }
-      relations { edges { relationType node { id } } }
-      siteUrl updatedAt
+      ${ANILIST_BENCHMARK_MEDIA_FIELDS}
     }
   }
 }`;
 
 export type AniListBenchmarkSort = "POPULARITY_DESC" | "SCORE_DESC" | "ID_DESC";
+
+export function buildAniListBenchmarkRequest(input: {
+  readonly page: number;
+  readonly perPage: number;
+  readonly sort: AniListBenchmarkSort;
+  readonly ids?: readonly number[];
+}): {
+  readonly query: string;
+  readonly variables: {
+    readonly page: number;
+    readonly perPage: number;
+    readonly sort: readonly AniListBenchmarkSort[];
+    readonly ids?: readonly number[];
+  };
+} {
+  if (!Number.isSafeInteger(input.page) || input.page < 1) {
+    throw new RangeError("AniList page must be a positive safe integer");
+  }
+  if (!Number.isSafeInteger(input.perPage) || input.perPage < 1 || input.perPage > 50) {
+    throw new RangeError("AniList perPage must be an integer from 1 to 50");
+  }
+  const ids = input.ids;
+  if (ids !== undefined && (
+    ids.length === 0 || ids.length > 50 ||
+    ids.some(id => !Number.isSafeInteger(id) || id <= 0) ||
+    new Set(ids).size !== ids.length
+  )) {
+    throw new TypeError("Filtered AniList requests require 1 to 50 unique positive IDs");
+  }
+  return {
+    query: ids === undefined ? ANILIST_BENCHMARK_QUERY : ANILIST_BENCHMARK_QUERY_WITH_IDS,
+    variables: {
+      page: input.page,
+      perPage: input.perPage,
+      sort: [input.sort],
+      ...(ids === undefined ? {} : { ids: [...ids] }),
+    },
+  };
+}
 export interface AniListBenchmarkMedia {
   readonly id: number; readonly idMal: number | null;
   readonly title: { readonly userPreferred?: string | null; readonly english?: string | null; readonly romaji?: string | null; readonly native?: string | null } | null;
@@ -57,6 +108,10 @@ export interface AniListBenchmarkSnapshot {
   readonly items: readonly AniListBenchmarkItem[];
 }
 function sha256(value: string): string { return createHash("sha256").update(value).digest("hex"); }
+export const ANILIST_BENCHMARK_QUERY_SHA256 = sha256(JSON.stringify({
+  catalogue: ANILIST_BENCHMARK_QUERY,
+  requiredIds: ANILIST_BENCHMARK_QUERY_WITH_IDS,
+}));
 function validTimestamp(value: string): boolean { return Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value; }
 
 function snapshotFingerprint(input: {
@@ -141,7 +196,7 @@ export function createAniListBenchmarkSnapshot(input: {
       pagesFetched: slice.pagesFetched, hasNextPage: slice.hasNextPage, itemCount: slice.records.length };
   });
   const items = [...itemsById.values()].sort((a,b) => Number(a.providerIdentifier.id)-Number(b.providerIdentifier.id));
-  const asOfDate = input.capturedAt.slice(0,10); const querySha256 = sha256(ANILIST_BENCHMARK_QUERY);
+  const asOfDate = input.capturedAt.slice(0,10); const querySha256 = ANILIST_BENCHMARK_QUERY_SHA256;
   const snapshot: AniListBenchmarkSnapshot = {
     schemaVersion: 1,
     snapshotId: `anilist-${asOfDate}-${snapshotFingerprint({
@@ -167,7 +222,7 @@ export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnaps
   if (!snapshot.snapshotId.trim() || !validTimestamp(snapshot.capturedAt)) throw new TypeError("Snapshot ID and canonical capture timestamp are required");
   if (snapshot.asOfDate !== snapshot.capturedAt.slice(0,10)) throw new TypeError("Snapshot as-of date does not match capturedAt");
   if (snapshot.source.provider !== "anilist" || snapshot.source.endpoint !== ANILIST_BENCHMARK_ENDPOINT ||
-      snapshot.source.querySha256 !== sha256(ANILIST_BENCHMARK_QUERY)) {
+      snapshot.source.querySha256 !== ANILIST_BENCHMARK_QUERY_SHA256) {
     throw new TypeError("Snapshot source or query fingerprint is invalid");
   }
   if (snapshot.selection.mediaType !== "ANIME" || snapshot.selection.adultPolicy !== "exclude-true-and-unknown") {
