@@ -139,7 +139,7 @@ async function main(): Promise<void> {
       hasNextPage: false,
       records: result.media,
     });
-    process.stdout.write(`[required-ids] fetched ${result.media.length} explicitly requested records\\n`);
+    process.stdout.write(`[required-ids] fetched ${result.media.length} explicitly requested records\n`);
   }
   // Discovery slices intentionally overlap and may observe mutable AniList fields at different
   // times. Re-fetch every discovered ID once in bounded exact-ID batches, then use only these
