@@ -11,7 +11,7 @@ import {
 
 const PER_PAGE = 50;
 const REQUEST_DELAY_MS = 2_100;
-const MAX_ATTEMPTS = 4;
+const MAX_ATTEMPTS = 5;
 const SLICES: readonly { id: string; sort: AniListBenchmarkSort }[] = [
   { id: "popular", sort: "POPULARITY_DESC" },
   { id: "highly-rated", sort: "SCORE_DESC" },
@@ -45,6 +45,10 @@ function retryDelay(response: Response | null, attempt: number): number {
     const date = Date.parse(retryAfter);
     if (Number.isFinite(date)) return Math.min(Math.max(0, date - Date.now()), 120_000);
   }
+  const reset = Number(response?.headers.get("x-ratelimit-reset"));
+  if (Number.isFinite(reset) && reset > 0) {
+    return Math.min(Math.max(0, reset * 1_000 - Date.now()), 120_000);
+  }
   return Math.min(5_000 * 2 ** attempt, 60_000);
 }
 const sleep = (ms: number) => new Promise<void>(resolvePromise => setTimeout(resolvePromise, ms));
@@ -60,8 +64,14 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
         body: JSON.stringify({ query: ANILIST_BENCHMARK_QUERY, variables: { page, perPage: PER_PAGE, sort: [sort], ids: ids ?? null } }),
         signal: AbortSignal.timeout(15_000),
       });
-      if (response.status === 429 || response.status >= 500) throw new Error(`AniList transient HTTP status ${response.status}`);
-      if (!response.ok) throw new Error(`AniList request failed with HTTP status ${response.status}`);
+      if (!response.ok) {
+        const detail = (await response.text()).replace(/\\s+/g, " ").slice(0, 500);
+        const suffix = detail ? `: ${detail}` : "";
+        if (response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500) {
+          throw new Error(`AniList transient HTTP status ${response.status}${suffix}`);
+        }
+        throw new Error(`AniList request failed with HTTP status ${response.status}${suffix}`);
+      }
       const payload: unknown = await response.json();
       if (isRecord(payload) && Array.isArray(payload.errors) && payload.errors.length) {
         throw new Error(`AniList GraphQL error: ${JSON.stringify(payload.errors).slice(0, 1_000)}`);
@@ -69,7 +79,8 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
       return parsePagePayload(payload, page);
     } catch (error) {
       lastError = error;
-      const retryable = response === null || response.status === 429 || response.status >= 500 ||
+      const retryable = response === null || response.status === 408 || response.status === 425 ||
+        response.status === 429 || response.status >= 500 ||
         (error instanceof DOMException && error.name === "TimeoutError");
       if (!retryable || attempt === MAX_ATTEMPTS - 1) break;
       const wait = retryDelay(response, attempt);
