@@ -40,8 +40,16 @@ export interface RecommendationBenchmarkAnnotationSet {
   readonly ratings: readonly BenchmarkCandidateRating[];
   readonly adjudications: readonly BenchmarkCandidateAdjudication[];
 }
+export interface CompiledBenchmarkGradedJudgement {
+  readonly candidateEntityId: CanonicalAnimeId;
+  readonly score: BenchmarkRelevanceScore;
+  readonly constraintFit: BenchmarkConstraintFit;
+  readonly adjudicated: boolean;
+}
 export interface CompiledBenchmarkQueryLabels {
   readonly queryId: string; readonly task: RecommendationTask; readonly relevantCanonicalIds: readonly CanonicalAnimeId[]; readonly sliceLabels: readonly string[];
+  /** Original ordinal grades and constraint decisions; optional for older v1 compiled files. */
+  readonly gradedJudgements?: readonly CompiledBenchmarkGradedJudgement[];
   readonly reviewedCandidateCount: number; readonly unresolvedConstraintCount: number;
   readonly ineligibleCandidateCount: number; readonly nonRelevantCandidateCount: number;
 }
@@ -145,16 +153,24 @@ export function compileRecommendationBenchmarkRelevance(input: { readonly annota
   let pooledCandidateCount=0,relevantCandidateCount=0,unresolvedConstraintCount=0,ineligibleCandidateCount=0,nonRelevantCandidateCount=0;
   const queries = input.annotations.queries.map(query => {
     const pool=input.annotations.candidatePools.find(item=>item.queryId===query.queryId)!;
-    const relevantCanonicalIds:CanonicalAnimeId[]=[]; let unresolved=0,ineligible=0,nonRelevant=0;
+    const relevantCanonicalIds:CanonicalAnimeId[]=[];
+    const gradedJudgements:CompiledBenchmarkGradedJudgement[]=[];
+    let unresolved=0,ineligible=0,nonRelevant=0;
     for(const candidateId of pool.candidateEntityIds){
-      pooledCandidateCount+=1; const key=pairKey(query.queryId,candidateId), ratings=ratingMap.get(key)!;
-      const adjudication=adjudicationMap.get(key), score=adjudication?.score??ratings[0].score, fit=adjudication?.constraintFit??ratings[0].constraintFit;
-      if(fit==="unknown"){unresolved+=1;continue;} if(fit==="fail"){ineligible+=1;continue;}
+      pooledCandidateCount+=1;
+      const key=pairKey(query.queryId,candidateId), ratings=ratingMap.get(key)!;
+      const adjudication=adjudicationMap.get(key);
+      const score=adjudication?.score??ratings[0].score;
+      const fit=adjudication?.constraintFit??ratings[0].constraintFit;
+      gradedJudgements.push({candidateEntityId:candidateId,score,constraintFit:fit,adjudicated:adjudication!==undefined});
+      if(fit==="unknown"){unresolved+=1;continue;}
+      if(fit==="fail"){ineligible+=1;continue;}
       if(score>=2)relevantCanonicalIds.push(candidateId); else nonRelevant+=1;
     }
     relevantCandidateCount+=relevantCanonicalIds.length; unresolvedConstraintCount+=unresolved; ineligibleCandidateCount+=ineligible; nonRelevantCandidateCount+=nonRelevant;
-    return {queryId:query.queryId,task:query.task,relevantCanonicalIds,sliceLabels:[...query.sliceLabels],reviewedCandidateCount:pool.candidateEntityIds.length,
-      unresolvedConstraintCount:unresolved,ineligibleCandidateCount:ineligible,nonRelevantCandidateCount:nonRelevant};
+    return {queryId:query.queryId,task:query.task,relevantCanonicalIds,sliceLabels:[...query.sliceLabels],gradedJudgements,
+      reviewedCandidateCount:pool.candidateEntityIds.length,unresolvedConstraintCount:unresolved,
+      ineligibleCandidateCount:ineligible,nonRelevantCandidateCount:nonRelevant};
   });
   return {schemaVersion:1,benchmarkId:input.annotations.benchmarkId,catalogueSnapshotId:input.annotations.catalogueSnapshotId,compiledAt:input.compiledAt,queries,
     totals:{pooledCandidateCount,relevantCandidateCount,unresolvedConstraintCount,ineligibleCandidateCount,nonRelevantCandidateCount}};
