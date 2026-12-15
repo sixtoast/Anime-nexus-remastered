@@ -18,6 +18,7 @@ import {
   validateIdentityAssignments,
   type AnimeIdentityRepository,
   type AnimeIdentityRepositorySnapshot,
+  type ResolvedAnimeIdentityBatch,
 } from "./anime-identity-repository.ts";
 
 interface RevisionRow extends QueryResultRow {
@@ -206,6 +207,110 @@ export class PostgresAnimeIdentityRepository implements AnimeIdentityRepository 
       validateIdentityAssignments(identifiers, validAssignments);
       await client.query("COMMIT");
       return { revision, assignments: validAssignments };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async readResolvedIdentities(
+    identifiers: readonly ProviderIdentifier[],
+  ): Promise<ResolvedAnimeIdentityBatch> {
+    assertUniqueIdentifiers(identifiers);
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      const revision = await readRevision(client);
+      const providers = identifiers.map(identifier => identifier.provider);
+      const providerIds = identifiers.map(identifier => identifier.id);
+      const assignmentResult = await client.query<AssignmentRow>(
+        `SELECT provider, provider_id, canonical_id
+           FROM anime_identity_provider_identifiers
+          WHERE (provider, provider_id) IN (
+            SELECT requested.provider, requested.provider_id
+              FROM unnest($1::text[], $2::text[]) AS requested(provider, provider_id)
+          )
+          ORDER BY provider, provider_id`,
+        [providers, providerIds],
+      );
+      const assignments = assignmentResult.rows.map(row => ({
+        identifier: hydrateProviderIdentifier(row),
+        canonicalId: parseCanonicalAnimeId(row.canonical_id),
+      }));
+      if (assignments.some(item => item.canonicalId === null)) {
+        throw new TypeError("Database returned an invalid Nexus canonical anime ID");
+      }
+      const validAssignments = assignments as IdentityAssignment[];
+      validateIdentityAssignments(identifiers, validAssignments);
+      const canonicalIds = [...new Set(validAssignments.map(item => item.canonicalId))];
+
+      if (canonicalIds.length === 0) {
+        await client.query("COMMIT");
+        return { revision, assignments: validAssignments, identities: [] };
+      }
+
+      const entityResult = await client.query<EntityRow>(
+        `SELECT canonical_id, mapping_status, evidence
+           FROM anime_identity_entities
+          WHERE canonical_id = ANY($1::text[])
+          ORDER BY canonical_id`,
+        [canonicalIds],
+      );
+      const aliasResult = await client.query<AssignmentRow>(
+        `SELECT provider, provider_id, canonical_id
+           FROM anime_identity_provider_identifiers
+          WHERE canonical_id = ANY($1::text[])
+          ORDER BY canonical_id, provider, provider_id`,
+        [canonicalIds],
+      );
+
+      const aliasesByCanonicalId = new Map<string, ProviderIdentifier[]>();
+      for (const row of aliasResult.rows) {
+        const canonicalId = parseCanonicalAnimeId(row.canonical_id);
+        if (!canonicalId || !canonicalIds.includes(canonicalId)) {
+          throw new TypeError("Database returned an unexpected canonical identity alias");
+        }
+        const aliases = aliasesByCanonicalId.get(canonicalId) ?? [];
+        aliases.push(hydrateProviderIdentifier(row));
+        aliasesByCanonicalId.set(canonicalId, aliases);
+      }
+
+      const identities = entityResult.rows.map(entity => {
+        const canonicalId = parseCanonicalAnimeId(entity.canonical_id);
+        if (!canonicalId || !canonicalIds.includes(canonicalId)) {
+          throw new TypeError("Database returned an unexpected canonical identity entity");
+        }
+        const aliases = aliasesByCanonicalId.get(canonicalId) ?? [];
+        if (aliases.length === 0) {
+          throw new TypeError("Resolved canonical identity has no provider identifiers");
+        }
+        return createResolvedAnimeIdentity({
+          canonicalId,
+          identifiers: aliases,
+          mappingStatus: entity.mapping_status,
+          evidence: hydrateEvidence(entity.evidence),
+        });
+      });
+
+      const identityByCanonicalId = new Map(
+        identities.map(identity => [identity.canonicalId, identity]),
+      );
+      if (identityByCanonicalId.size !== canonicalIds.length) {
+        throw new TypeError("One or more provider assignments reference a missing canonical identity");
+      }
+      for (const assignment of validAssignments) {
+        const identity = identityByCanonicalId.get(assignment.canonicalId);
+        if (!identity || !identity.identifiers.some(identifier =>
+          providerIdentifierKey(identifier) === providerIdentifierKey(assignment.identifier),
+        )) {
+          throw new TypeError("Canonical identity hydration does not contain a requested provider assignment");
+        }
+      }
+
+      await client.query("COMMIT");
+      return { revision, assignments: validAssignments, identities };
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       throw error;

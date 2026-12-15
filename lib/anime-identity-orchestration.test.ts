@@ -38,6 +38,7 @@ class FakeRepository implements AnimeIdentityRepository {
     this.requested.push(identifiers.map(item => `${item.provider}:${item.id}`));
     return this.snapshots.shift() ?? { revision: 0, assignments: [] };
   }
+  async readResolvedIdentities() { return { revision: 0, assignments: [], identities: [] }; }
   async readByCanonicalId() { return null; }
   async readByIdentifier() { return null; }
   async commitResolved(identity: Parameters<AnimeIdentityRepository["commitResolved"]>[0], expectedRevision: number) {

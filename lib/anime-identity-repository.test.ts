@@ -53,12 +53,14 @@ describe("canonical anime identity repository contract", () => {
   it("requires implementations to expose atomic reads and commits", () => {
     const methods: (keyof AnimeIdentityRepository)[] = [
       "readAssignments",
+      "readResolvedIdentities",
       "readByCanonicalId",
       "readByIdentifier",
       "commitResolved",
     ];
     assert.deepEqual(methods, [
       "readAssignments",
+      "readResolvedIdentities",
       "readByCanonicalId",
       "readByIdentifier",
       "commitResolved",
