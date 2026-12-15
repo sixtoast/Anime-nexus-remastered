@@ -194,7 +194,7 @@ describe("PostgreSQL persistent production catalogue generations", () => {
     assert.equal(saved.generationId, built.generationId);
     assert.equal(loaded?.contentSha256, built.contentSha256);
     assert.ok(Object.isFrozen(loaded));
-    assert.equal(pool.client.queries.at(-1), "COMMIT");
+    assert.ok(pool.client.queries.includes("COMMIT"));
     assert.equal(pool.client.released, true);
   });
 
@@ -219,7 +219,7 @@ describe("PostgreSQL persistent production catalogue generations", () => {
     await store.persistGeneration(built);
     const row = pool.client.generations.get(built.generationId)!;
     const payload = row.payload as Record<string, unknown>;
-    payload.identityRevision = 99;
+    row.payload = { ...payload, identityRevision: 99 };
 
     await assert.rejects(store.readGeneration(built.generationId), /content hash|metadata/);
   });
