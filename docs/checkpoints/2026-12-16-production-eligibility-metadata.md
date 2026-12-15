@@ -86,3 +86,11 @@ Pending CI on the exact feature branch head. Do not merge until the library work
 - This is a source change after the earlier 404/404 run; rerun CI on the new head before merge.
 
 - Post-hardening validation is pending on the latest branch head; the previous 404/404 result predates the chronology invariant.
+
+
+## Final post-hardening validation (code head `45e3846831629b993c590959f3373d54625330b2`)
+
+- Domain/library tests: **405/405 passed**, 0 failed (run `49659696204`).
+- Quality workflow: artwork analysis and layout selector passed. Type-check failed only on the existing unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing); no new backend TypeScript errors were reported. Build was skipped because type-check failed (run `49659696201`).
+- The only commit after this tested code head is a documentation-only checkpoint note; the implementation and tests are unchanged.
+- PR #115 is ready for review. No production DB migration/write or catalogue activation has occurred.
