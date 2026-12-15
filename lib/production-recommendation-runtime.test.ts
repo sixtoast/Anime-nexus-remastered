@@ -181,7 +181,7 @@ async function run(input: {
     },
   };
   const evidence = input.preferenceEvidence ?? [];
-  const feedbackService = input.feedbackService ?? {
+  const feedbackService: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot"> = input.feedbackService ?? {
     async buildPreferenceSnapshot(args): Promise<ConsentedPreferenceSnapshot | null> {
       assert.equal(args.asOf, now);
       assert.deepEqual(args.itemProfiles.map(profile => profile.canonicalId), [canonicalId]);
@@ -249,7 +249,6 @@ describe("production recommendation runtime", () => {
       preferenceEvidence: [evidence],
     });
     assert.equal(result.runtime.preferenceSnapshotRevision, null);
-    assert.equal(result.runtime.preferenceSnapshotRevision, null);
     assert.equal(result.runtime.preferenceEvidenceUsedCount, 0);
     assert.equal(result.runtime.hasConsentedPreferenceSnapshot, false);
   });
@@ -267,7 +266,6 @@ describe("production recommendation runtime", () => {
       sourceEventId: "granted-consent-event",
     };
     const { result } = await run({ learningConsent: "granted", preferenceEvidence: [evidence] });
-    assert.equal(result.runtime.preferenceSnapshotRevision, 17);
     assert.equal(result.runtime.preferenceSnapshotRevision, 17);
     assert.equal(result.runtime.preferenceEvidenceUsedCount, 1);
     assert.equal(result.runtime.hasConsentedPreferenceSnapshot, true);
@@ -296,4 +294,29 @@ describe("production recommendation runtime", () => {
     const second = (await run()).result;
     assert.deepEqual(first, second);
   });
+
+  it("rejects a preference snapshot built for a different request timestamp", async () => {
+    const mismatchedService: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot"> = {
+      async buildPreferenceSnapshot(args) {
+        return {
+          snapshotRevision: 18,
+          asOf: "2026-12-16T09:59:00.000Z",
+          preferences: buildUserPreferenceProfile({
+            evidence: [],
+            itemProfiles: args.itemProfiles,
+            asOf: "2026-12-16T09:59:00.000Z",
+          }),
+          aggregates: aggregatePreferenceEvidence({
+            evidence: [],
+            asOf: "2026-12-16T09:59:00.000Z",
+          }),
+        };
+      },
+    };
+    await assert.rejects(
+      () => run({ feedbackService: mismatchedService }),
+      /Preference snapshot timestamp does not match/,
+    );
+  });
+
 });
