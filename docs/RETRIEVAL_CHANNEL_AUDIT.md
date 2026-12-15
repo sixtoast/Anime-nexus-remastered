@@ -62,7 +62,7 @@ Preference-profile lookup traverses the inverted posting list for each positive 
 
 ## Item-neighbour retrieval index efficiency
 
-Item-neighbour search uses the union of inverted feature postings for the known anchor profiles. Since weighted Jaccard similarity is zero for profiles with no shared indexed features, unrelated catalogue entries do not need a similarity calculation. The diagnostic form `searchSimilarWithDiagnostics` reports anchor count, posting visits, candidate profiles and total index profiles. The existing `searchSimilar` API remains a hits-only wrapper for callers that do not need diagnostics. Posting visits count repeated entries across anchor features and are not a relevance signal.
+Item-neighbour search uses the union of inverted feature postings for the known anchor profiles. Since weighted Jaccard similarity is zero for profiles with no shared indexed features, unrelated catalogue entries do not need a similarity calculation. The diagnostic form `searchSimilarWithDiagnostics` reports anchor count, posting visits, candidate profiles and total index profiles. The existing `searchSimilar` API remains a hits-only wrapper for callers that do not need diagnostics. Posting visits count repeated entries across anchor features; `candidateProfileCount` counts non-anchor profiles actually evaluated for similarity. Neither is a relevance signal.
 
 
 ## Lexical retrieval index efficiency
