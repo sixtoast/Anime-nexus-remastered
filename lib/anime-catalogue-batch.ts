@@ -73,8 +73,8 @@ function hasOwn(value: Record<string, unknown>, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(value, key);
 }
 function validDate(value: unknown): boolean {
-  return isObject(value) && ["year", "month", "day"].every(key =>
-    hasOwn(value, key) && nullableNumber(value[key]));
+  return value === null || (isObject(value) && ["year", "month", "day"].every(key =>
+    hasOwn(value, key) && nullableNumber(value[key])));
 }
 function validTitle(value: unknown): boolean {
   return isObject(value) && ["userPreferred", "english", "romaji", "native"].every(key =>
