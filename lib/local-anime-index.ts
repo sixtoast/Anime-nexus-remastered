@@ -445,15 +445,25 @@ export class LocalAnimeIndex {
     // This is a breadth-first retrieval policy, not a relevance score: it uses
     // neither feature magnitude nor cross-channel score blending. Stable IDs
     // break ties so identical inputs remain reproducible.
-    const ordered = [...candidates.entries()].sort(([leftId, leftChannels], [rightId, rightChannels]) => {
-      const leftFeatureCount = new Set([...leftChannels.values()].map(channel => channel.feature)).size;
-      const rightFeatureCount = new Set([...rightChannels.values()].map(channel => channel.feature)).size;
-      if (leftFeatureCount !== rightFeatureCount) return rightFeatureCount - leftFeatureCount;
-      if (leftChannels.size !== rightChannels.size) return rightChannels.size - leftChannels.size;
-      return leftId.localeCompare(rightId);
-    });
+    // Compute breadth metadata once per candidate. Calculating distinct features
+    // inside the sort comparator repeats the same Set construction O(log n) times.
+    const ordered = [...candidates.entries()]
+      .map(([canonicalId, itemChannels]) => ({
+        canonicalId,
+        itemChannels,
+        matchedFeatureCount: new Set([...itemChannels.values()].map(channel => channel.feature)).size,
+      }))
+      .sort((left, right) => {
+        if (left.matchedFeatureCount !== right.matchedFeatureCount) {
+          return right.matchedFeatureCount - left.matchedFeatureCount;
+        }
+        if (left.itemChannels.size !== right.itemChannels.size) {
+          return right.itemChannels.size - left.itemChannels.size;
+        }
+        return left.canonicalId.localeCompare(right.canonicalId);
+      });
     const truncated = ordered.length > limit;
-    const hits = ordered.slice(0, limit).map(([canonicalId, itemChannels]) => {
+    const hits = ordered.slice(0, limit).map(({ canonicalId, itemChannels }) => {
       const matchedChannels = [...itemChannels.values()].sort((a, b) =>
         a.feature.localeCompare(b.feature) || a.id.localeCompare(b.id),
       );
