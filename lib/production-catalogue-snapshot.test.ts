@@ -96,13 +96,12 @@ test("excludes adult or unknown records and records without a resolved Nexus ide
 
 test("rejects duplicate provider records and duplicate canonical assignments", () => {
   assert.throws(() => build([record(1), record(1)]), /Duplicate AniList record/);
-  const duplicateCanonical = buildProductionCatalogueSnapshot({
+  assert.throws(() => buildProductionCatalogueSnapshot({
     records: [record(1), record(2)],
     identitiesByAniListId: new Map([[1, identity(1)], [2, identity(1)]]),
     identityRevision: 7,
     createdAt: fetchedAt,
-  });
-  assert.equal(duplicateCanonical.snapshot.profileCount, 2);
+  }), /same canonical ID/);
 });
 
 test("validates the immutable generation hash, ordering and payload", () => {
