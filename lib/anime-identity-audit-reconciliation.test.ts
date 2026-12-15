@@ -127,7 +127,7 @@ describe("read-only identity audit reconciliation", () => {
   });
 
   it("rejects an audit whose safety metadata no longer describes a dry run", async () => {
-    const audit = { ...makeAudit(), safety: { databaseWrites: 1 as 0, canonicalIdsMinted: 0 as 0 } };
+    const audit = { ...makeAudit(), safety: { databaseWrites: 1 as 0, canonicalIdsMinted: 0 as 0, benchmarkEntityIdsUsed: false as false } };
     await assert.rejects(
       reconcileAnimeIdentityAudit(audit, new FakeRepository()),
       /safe schema-v1 dry-run/,
