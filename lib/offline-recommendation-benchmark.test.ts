@@ -215,4 +215,86 @@ describe("offline recommendation benchmark runner",()=>{
       queries:[{query,request,preferences:{} as never}],
     }),/Preference profile and aggregates must be supplied together/);
   });
+
+  it("replays the unified recommendation service with injected scoring while keeping reviewer packets blind",()=>{
+    const {snapshot,query,request}=fixture();
+    const result=runOfflineRecommendationBenchmark({
+      benchmarkId:"offline-service-adapter-v1",
+      createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"service-adapter-seed",
+      randomControlCount:1,
+      baselinePopularCount:2,
+      snapshot,
+      recommendationService:{
+        scoringPolicy:{
+          policyVersion:"benchmark-explicit-intent-fit-v1",
+          score:({evidence})=>evidence.explicitIntent[0]?.fit??0,
+        },
+        listPolicy:{
+          policyVersion:"benchmark-list-v1",maxItems:5,maxPerFranchise:null,
+          diversityWeight:0,minimumRelevance:0,relationshipConfidenceThreshold:0.8,
+          minimumComparableFeatures:1,
+        },
+        explanationPolicy:{
+          policyVersion:"benchmark-explanation-v1",minimumFit:0.4,
+          minimumCandidateConfidence:0.5,minimumCandidateCoverage:0.3,
+          minimumPreferenceCoverage:0,horizons:["stable","recent","session"],
+          includeClusters:true,includeExplicitIntent:true,maxReasons:5,
+        },
+      },
+      queries:[{query,request,lexicalTerms:["romance"]}],
+    });
+    const output=result.queries[0].recommendationService;
+    assert.ok(output);
+    assert.equal(output.scoringPolicyVersion,"benchmark-explicit-intent-fit-v1");
+    assert.ok(output.diagnostics.scoredCount>0);
+    assert.ok(output.diagnostics.selectedCount<=request.limit);
+    assert.ok(output.assessments.every(item=>item.relevanceScore>=0&&item.relevanceScore<=1));
+    assert.deepEqual(
+      [...output.assessments].sort((a,b)=>a.preOptimisationRank-b.preOptimisationRank)
+        .map(item=>item.candidateId),
+      [...output.assessments].sort((a,b)=>a.relevanceScore===b.relevanceScore
+        ? a.candidateId.localeCompare(b.candidateId)
+        : b.relevanceScore-a.relevanceScore).map(item=>item.candidateId),
+    );
+    assert.equal("relevanceScore" in output.retrievalEligibility.retrieval.candidates[0]!,false);
+    assert.equal("relevanceScore" in output.reviewerPacket.candidates[0]!,false);
+  });
+
+  it("keeps candidates with unknown hard-constraint evidence out of the injected scorer",()=>{
+    const {snapshot,query,request}=fixture();
+    let scoreCalls=0;
+    const result=runOfflineRecommendationBenchmark({
+      benchmarkId:"offline-service-unknown-eligibility-v1",
+      createdAt:"2026-12-13T12:30:00.000Z",
+      randomSeed:"service-unknown-seed",
+      randomControlCount:0,
+      baselinePopularCount:0,
+      snapshot,
+      recommendationService:{
+        scoringPolicy:{
+          policyVersion:"must-not-run-v1",
+          score:()=>{scoreCalls+=1;return 0.5;},
+        },
+        listPolicy:{
+          policyVersion:"benchmark-list-v1",maxItems:5,maxPerFranchise:null,
+          diversityWeight:0,minimumRelevance:0,relationshipConfidenceThreshold:0.8,
+          minimumComparableFeatures:1,
+        },
+        explanationPolicy:{
+          policyVersion:"benchmark-explanation-v1",minimumFit:0.4,
+          minimumCandidateConfidence:0.5,minimumCandidateCoverage:0.3,
+          minimumPreferenceCoverage:0,horizons:["stable","recent","session"],
+          includeClusters:true,includeExplicitIntent:true,maxReasons:5,
+        },
+      },
+      queries:[{query,request:{...request,hardConstraints:{dubRequired:true}}}],
+    });
+    const output=result.queries[0].recommendationService!;
+    assert.equal(scoreCalls,0);
+    assert.equal(output.diagnostics.scoredCount,0);
+    assert.ok(output.diagnostics.needsEvidenceCount>0);
+    assert.equal(output.diagnostics.selectedCount,0);
+  });
+
 });

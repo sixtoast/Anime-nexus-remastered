@@ -11,6 +11,15 @@ import {
   type CreateRecommendationBenchmarkPacketResult,
 } from "./recommendation-benchmark-packet.ts";
 import type { RecommendationBenchmarkQuery } from "./recommendation-benchmark-annotations.ts";
+import { createAniListEligibilityMetadata } from "./anilist-eligibility-adapter.ts";
+import type { RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
+import {
+  recommendAnime,
+  type RecommendationScoringPolicy,
+  type RecommendationServiceResult,
+} from "./recommendation-service.ts";
+import type { RecommendationListOptimisationPolicy } from "./recommendation-list-optimiser.ts";
+import type { RecommendationExplanationPolicy } from "./recommendation-explanation.ts";
 import { LocalAnimeIndex } from "./local-anime-index.ts";
 import {
   aggregatePreferenceEvidence,
@@ -52,6 +61,16 @@ export interface OfflineRecommendationBenchmarkInput {
   readonly randomControlCount: number;
   readonly baselinePopularCount?: number;
   readonly policy?: CandidateRetrievalPolicy;
+  /**
+   * Optional programmatic ranking adapter. Scoring remains injected; no
+   * default ranking weights or uncalibrated production scorer are supplied.
+   */
+  readonly recommendationService?: {
+    readonly scoringPolicy: RecommendationScoringPolicy;
+    readonly listPolicy: RecommendationListOptimisationPolicy;
+    readonly explanationPolicy: RecommendationExplanationPolicy;
+    readonly userState?: RecommendationEligibilityUserState;
+  };
   readonly snapshot: AniListBenchmarkSnapshot;
   readonly queries: readonly OfflineRecommendationBenchmarkQuery[];
 }
@@ -63,6 +82,8 @@ export interface OfflineRecommendationBenchmarkQueryResult {
   readonly reviewerPacket: CreateRecommendationBenchmarkPacketResult["reviewerPacket"];
   readonly annotationTemplate: CreateRecommendationBenchmarkPacketResult["annotationTemplate"];
   readonly privateSidecar: CreateRecommendationBenchmarkPacketResult["privateSidecar"];
+  /** Private ranked output; never included in the blinded reviewer packet. */
+  readonly recommendationService?: RecommendationServiceResult;
 }
 
 export interface OfflineRecommendationBenchmarkResult {
@@ -183,6 +204,10 @@ export function runOfflineRecommendationBenchmark(
   const catalogueIds = new Set(input.snapshot.items.map(item=>item.benchmarkEntityId));
   const profiles = buildAniListBenchmarkItemProfiles(input.snapshot);
   const index = new LocalAnimeIndex(profiles);
+  const profileById = new Map(profiles.map(profile => [profile.canonicalId, profile] as const));
+  const eligibilityMetadataById = input.recommendationService
+    ? createAniListEligibilityMetadata(input.snapshot, input.snapshot.capturedAt)
+    : undefined;
   const policy = input.policy ?? DEFAULT_CANDIDATE_RETRIEVAL_POLICY;
   const seenQueryIds = new Set<string>();
   const seenRequestIds = new Set<string>();
@@ -266,6 +291,37 @@ export function runOfflineRecommendationBenchmark(
       anchorSet,
       baselinePopularCount,
     );
+    const recommendationService = input.recommendationService
+      ? recommendAnime({
+          request,
+          now: request.requestedAt,
+          index,
+          preferences: preferences ?? buildUserPreferenceProfile({
+            evidence: [],
+            itemProfiles: profiles,
+            asOf: request.requestedAt,
+          }),
+          aggregates: aggregates ?? aggregatePreferenceEvidence({
+            evidence: [],
+            asOf: request.requestedAt,
+          }),
+          lexicalTerms: fixture.lexicalTerms,
+          retrievalPolicy: policy,
+          eligibilityMetadataById: eligibilityMetadataById!,
+          catalogueSnapshotId: input.snapshot.snapshotId,
+          userState: input.recommendationService.userState ?? {
+            blockedIds: [],
+            hiddenIds: [],
+            alreadySeenIds: [],
+            inProgressIds: [],
+            deferred: [],
+          },
+          itemProfilesById: profileById,
+          scoringPolicy: input.recommendationService.scoringPolicy,
+          listPolicy: input.recommendationService.listPolicy,
+          explanationPolicy: input.recommendationService.explanationPolicy,
+        })
+      : undefined;
     const packet = createRecommendationBenchmarkReviewPacketFromRetrieval({
       benchmarkId: input.benchmarkId,
       createdAt: input.createdAt,
@@ -284,6 +340,7 @@ export function runOfflineRecommendationBenchmark(
       reviewerPacket: packet.reviewerPacket,
       annotationTemplate: packet.annotationTemplate,
       privateSidecar: packet.privateSidecar,
+      recommendationService,
     });
   }
 

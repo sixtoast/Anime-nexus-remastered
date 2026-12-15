@@ -86,6 +86,9 @@ async function main():Promise<void> {
     await mkdir(privateDir,{mode:0o700});
 
     await writeJson(resolve(retrievalDir,"retrieval-result.json"),queryResult.retrieval);
+    if (queryResult.recommendationService) {
+      await writeJson(resolve(retrievalDir,"recommendation-service-result.json"),queryResult.recommendationService);
+    }
     await writeJson(resolve(annotationDir,"reviewer-pool.json"),queryResult.reviewerPacket);
     await writeJson(resolve(annotationDir,"annotation-template.json"),queryResult.annotationTemplate);
     await writeJson(resolve(privateDir,"provenance-sidecar.json"),queryResult.privateSidecar);
