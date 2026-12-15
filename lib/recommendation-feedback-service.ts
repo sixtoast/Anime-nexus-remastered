@@ -19,13 +19,10 @@ import {
   type RecommendationLedgerSnapshot,
   type RecommendationLedgerStore,
 } from "./recommendation-event-ledger-store.ts";
-import {
-  buildUserPreferenceProfile,
-} from "./user-preference-profile.ts";
-import {
-  aggregatePreferenceEvidence,
-  type AggregatedPreferenceProfile,
-  type PreferenceAggregationPolicy,
+import { buildUserPreferenceProjections } from "./user-preference-profile.ts";
+import type {
+  AggregatedPreferenceProfile,
+  PreferenceAggregationPolicy,
 } from "./recommendation-preferences.ts";
 import type { TasteClusterPolicy } from "./preference-clusters.ts";
 import {
@@ -154,17 +151,12 @@ export function createRecommendationFeedbackService(
       if (!hasRecommendationLearningConsent(snapshot.ledger)) return null;
 
       const evidence = projectRecommendationLedgerToPreferenceEvidence(snapshot.ledger);
-      const preferences = buildUserPreferenceProfile({
+      const { preferences, aggregates } = buildUserPreferenceProjections({
         evidence,
         itemProfiles: input.itemProfiles,
         asOf: input.asOf,
         aggregationPolicy: input.aggregationPolicy,
         clusterPolicy: input.clusterPolicy,
-      });
-      const aggregates = aggregatePreferenceEvidence({
-        evidence,
-        asOf: input.asOf,
-        policy: input.aggregationPolicy,
       });
 
       // Both projections are returned only if they came from one unchanged,
