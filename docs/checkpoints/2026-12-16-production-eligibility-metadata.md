@@ -93,4 +93,11 @@ Pending CI on the exact feature branch head. Do not merge until the library work
 - Domain/library tests: **405/405 passed**, 0 failed (run `49659696204`).
 - Quality workflow: artwork analysis and layout selector passed. Type-check failed only on the existing unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing); no new backend TypeScript errors were reported. Build was skipped because type-check failed (run `49659696201`).
 - The only commit after this tested code head is a documentation-only checkpoint note; the implementation and tests are unchanged.
-- PR #115 is ready for review. No production DB migration/write or catalogue activation has occurred.
+- PR #115 merged into `main` as `477318a2e432414662c8bc39c5bec9a8db486fc5`. No production DB migration/write or catalogue activation has occurred.
+
+
+## Merge and branch cleanup
+
+- PR #115 merged by squash into `main` as `477318a2e432414662c8bc39c5bec9a8db486fc5`.
+- The merge was performed only after the latest library suite passed 405/405 and quality logs confirmed no new backend TypeScript errors beyond the existing UI baseline failure.
+- Feature branch cleanup is pending: reset `backend/production-eligibility-metadata` to the new `main` head and verify 0 ahead / 0 behind.
