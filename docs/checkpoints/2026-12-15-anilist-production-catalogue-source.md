@@ -1,0 +1,45 @@
+# Validated paginated AniList production catalogue source — 2026-12-15
+
+## Purpose
+
+Provide a production-only, rate-limited AniList page source that maps live provider responses into `AnimeDetailRecord` values. This is deliberately separate from the offline benchmark exporter and its benchmark-specific data model.
+
+## Query contract
+
+- Uses the official AniList GraphQL `Page` query with `media(type: ANIME, isAdult: false)`.
+- Supports the production discovery sort modes `POPULARITY_DESC`, `SCORE_DESC`, and `ID_DESC`.
+- Requests only fields used by production item-profile facts/features/relationships plus provider identity and provenance fields.
+- Validates page number, page size, page metadata, GraphQL errors, record shape, unique AniList IDs and continuation-page consistency before mapping.
+- Maps records through the shared AniList-to-`AnimeDetailRecord` mapper. It does not assign Nexus canonical IDs.
+
+## Pagination and provider limits
+
+- `perPage` is limited to 50 and `page * perPage` to 5,000 records, matching AniList's documented Page depth limit.
+- Pagination must use `hasNextPage`; the provider docs warn that total/lastPage can be inaccurate.
+- The source fetches one page at a time. It does **not** claim that one sort slice or one 5,000-record window is the complete AniList catalogue. A later crawl coordinator must persist slice coverage/diagnostics and refuse activation if a configured slice is truncated.
+- Default request spacing is 2,100 ms, below the currently documented degraded 30 requests/minute ceiling. The source serialises concurrent callers, respects `Retry-After` / `X-RateLimit-Reset`, and bounds retries to five.
+- HTTP/GraphQL rate limits, network failures and malformed responses remain distinct failure outcomes.
+
+## Files in this step
+
+- `lib/anime-catalogue.ts` (exports the shared provider record mapper/type)
+- `lib/anilist-production-catalogue-source.ts`
+- `lib/anilist-production-catalogue-source.test.ts`
+
+## Safety boundaries
+
+- No benchmark profile, benchmark entity ID or benchmark exporter import.
+- No identity repository writes or canonical ID minting.
+- Adult content is excluded at the provider query and later profile construction still fails closed unless `adult === false`.
+- No UI, API route, scorer or production generation activation changes.
+- Tests use an injected fetcher; no live AniList requests are made by CI.
+
+## Official provider documentation
+
+- https://docs.anilist.co/guide/graphql/pagination
+- https://docs.anilist.co/guide/rate-limiting
+- https://docs.anilist.co/guide/graphql/queries/media
+
+## Validation status
+
+CI pending. The source tests cover page parsing, record mapping, bounds, duplicate detection, malformed responses, retry handling, rate-limit pacing and concurrent request serialisation.
