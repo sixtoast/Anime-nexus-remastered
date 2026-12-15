@@ -49,4 +49,19 @@ describe("recommendation benchmark reviewer agreement",()=>{
       ],
     }),/independent reviewers/);
   });
+
+  it("rejects ratings outside the declared blind review pools",()=>{
+    assert.throws(()=>evaluateRecommendationBenchmarkAgreement({
+      benchmarkId:"agreement-v1",catalogueSnapshotId:"snapshot-v1",candidatePools:pools,
+      ratings:[{...base,candidateEntityId:createCanonicalAnimeId("01JREVAL1999"),reviewerId:"reviewer-a",score:3,constraintFit:"pass"}],
+    }),/outside its declared review pool/);
+  });
+  it("rejects duplicate candidate IDs and duplicate query pools",()=>{
+    assert.throws(()=>evaluateRecommendationBenchmarkAgreement({
+      benchmarkId:"agreement-v1",catalogueSnapshotId:"snapshot-v1",candidatePools:[{...pools[0],candidateEntityIds:[a,a]}],ratings:[],
+    }),/unique within each review pool/);
+    assert.throws(()=>evaluateRecommendationBenchmarkAgreement({
+      benchmarkId:"agreement-v1",catalogueSnapshotId:"snapshot-v1",candidatePools:[...pools,...pools],ratings:[],
+    }),/unique query IDs/);
+  });
 });
