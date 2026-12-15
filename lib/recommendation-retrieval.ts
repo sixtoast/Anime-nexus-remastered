@@ -107,12 +107,33 @@ interface ChannelBatch {
   readonly sourceTruncated: boolean;
 }
 
+const RETRIEVAL_CHANNELS: readonly CandidateRetrievalChannel[] = [
+  "preference-profile",
+  "explicit-feature-target",
+  "item-neighbour",
+  "lexical",
+  "relationship-graph",
+];
+
 function validatePolicy(policy: CandidateRetrievalPolicy): void {
   if (!Number.isInteger(policy.maximumCandidates) ||
       policy.maximumCandidates < 1 || policy.maximumCandidates > 5000) {
     throw new RangeError("maximumCandidates must be an integer from 1 to 5000");
   }
-  for (const [channel, quota] of Object.entries(policy.channelQuotas)) {
+  if (!policy.channelQuotas || typeof policy.channelQuotas !== "object" ||
+      Array.isArray(policy.channelQuotas)) {
+    throw new TypeError("channelQuotas must define exactly one quota for every retrieval channel");
+  }
+  const configuredChannels = Object.keys(policy.channelQuotas).sort();
+  const expectedChannels = [...RETRIEVAL_CHANNELS].sort();
+  if (configuredChannels.length !== expectedChannels.length ||
+      configuredChannels.some((channel, index) => channel !== expectedChannels[index])) {
+    throw new TypeError(
+      `channelQuotas must define exactly these channels: ${expectedChannels.join(", ")}`,
+    );
+  }
+  for (const channel of RETRIEVAL_CHANNELS) {
+    const quota = policy.channelQuotas[channel];
     if (!Number.isInteger(quota) || quota < 0 || quota > 500) {
       throw new RangeError(`Invalid candidate quota for ${channel}`);
     }
