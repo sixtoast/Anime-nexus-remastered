@@ -39,6 +39,11 @@ The prepared run file stores the expected `catalogueSnapshotId`. Execution valid
 
 Snapshot files and prepared run files created before the complete fingerprint and prepared-run identity check must be regenerated. Do not edit their IDs by hand to bypass validation.
 
+Annotation templates and compiled labels bind to that same snapshot ID. The annotation validator revalidates the supplied snapshot, including its query hash, before accepting the annotation set. It also enforces chronological provenance: the annotation set cannot predate snapshot capture, reviewer ratings cannot predate annotation-set creation, and adjudication cannot predate annotation-set creation or the two initial ratings.
+
+The run manifest repeats the snapshot capture timestamp, as-of date, provider endpoint, full query SHA-256 and selection metadata for auditability. These fields are not independently trusted as a replacement for validating the frozen snapshot and matching its ID.
+
+
 ## Popularity and retrieval separation
 
 The local index is built only from benchmark ItemProfiles. Popularity, favourites, average score and catalogue URLs are not part of those profiles. The top-popularity baseline is selected separately from snapshot popularity, excluding query anchors, and is added as a benchmark control source. It is never blended into channel scores.

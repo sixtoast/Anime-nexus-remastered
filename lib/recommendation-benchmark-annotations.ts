@@ -73,6 +73,9 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
   if (annotations.schemaVersion !== 1 || annotations.protocolVersion !== "1.0.0") throw new TypeError("Unsupported benchmark annotation protocol");
   if (!annotations.benchmarkId.trim() || annotations.catalogueSnapshotId !== snapshot.snapshotId) throw new TypeError("Annotation set must reference the supplied frozen catalogue snapshot");
   if (!validTimestamp(annotations.createdAt)) throw new TypeError("Annotation set requires a canonical createdAt timestamp");
+  if (Date.parse(annotations.createdAt) < Date.parse(snapshot.capturedAt)) {
+    throw new TypeError("Annotation set creation cannot precede the frozen snapshot capture");
+  }
   if (!annotations.queries.length) throw new TypeError("At least one benchmark query is required");
   const catalogueIds = new Set(snapshot.items.map(item => item.benchmarkEntityId));
   const queryMap = new Map<string, RecommendationBenchmarkQuery>();
@@ -107,6 +110,9 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
     if (!["pass","fail","unknown"].includes(rating.constraintFit)) throw new TypeError("Unknown hard-constraint fit value");
     assertReasons(rating.reasonCodes);
     if (!validTimestamp(rating.reviewedAt)) throw new TypeError("Rating requires a canonical reviewedAt timestamp");
+    if (Date.parse(rating.reviewedAt) < Date.parse(annotations.createdAt)) {
+      throw new TypeError("Reviewer ratings cannot precede annotation set creation");
+    }
     if (rating.rationale !== undefined && rating.rationale.length > 500) throw new RangeError("Rating rationale must not exceed 500 characters");
     const key = pairKey(rating.queryId, rating.candidateEntityId), uniqueKey = `${key}\u0000${rating.reviewerId}`;
     if (ratingKeys.has(uniqueKey)) throw new TypeError("A reviewer may rate a candidate only once per query");
@@ -117,6 +123,9 @@ export function validateRecommendationBenchmarkAnnotations(annotations: Recommen
     const key = pairKey(decision.queryId, decision.candidateEntityId), pool = poolMap.get(decision.queryId);
     if (!pool || !pool.candidateEntityIds.includes(decision.candidateEntityId) || adjudications.has(key)) throw new TypeError("Adjudication must uniquely reference a candidate in its query pool");
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/.test(decision.adjudicatorId) || !validTimestamp(decision.adjudicatedAt)) throw new TypeError("Adjudication requires an opaque reviewer code and canonical timestamp");
+    if (Date.parse(decision.adjudicatedAt) < Date.parse(annotations.createdAt)) {
+      throw new TypeError("Adjudication cannot precede annotation set creation");
+    }
     if ((ratingsByPair.get(key) ?? []).some(rating => rating.reviewerId === decision.adjudicatorId)) throw new TypeError("Adjudicator must be independent of the two initial reviewers");
     const priorRatings = ratingsByPair.get(key) ?? [];
     if (priorRatings.length && Date.parse(decision.adjudicatedAt) < Math.max(...priorRatings.map(rating => Date.parse(rating.reviewedAt)))) {
