@@ -314,7 +314,7 @@ export class PostgresAnimeIdentityRepository implements AnimeIdentityRepository 
            END,
            evidence = (
              SELECT COALESCE(jsonb_agg(DISTINCT evidence_item), '[]'::jsonb)
-               FROM jsonb_array_elements(anime_identity_entities.evidence || EXCLUDED.evidence) AS evidence_item
+               FROM jsonb_array_elements(anime_identity_entities.evidence || EXCLUDED.evidence) AS expanded(evidence_item)
            ),
            updated_at = now()`,
         [
@@ -327,7 +327,8 @@ export class PostgresAnimeIdentityRepository implements AnimeIdentityRepository 
       for (const identifier of validatedIdentity.identifiers) {
         await client.query(
           `INSERT INTO anime_identity_provider_identifiers (provider, provider_id, canonical_id)
-           VALUES ($1, $2, $3)`,
+           VALUES ($1, $2, $3)
+           ON CONFLICT (provider, provider_id) DO NOTHING`,
           [identifier.provider, identifier.id, validatedIdentity.canonicalId],
         );
       }
