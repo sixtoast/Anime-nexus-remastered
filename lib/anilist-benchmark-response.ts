@@ -58,8 +58,9 @@ function validateTags(value: unknown, path: string): void {
   if (value === null) return;
   if (!Array.isArray(value)) throw new TypeError(`AniList response has an invalid ${path}; expected array or null`);
   value.forEach((tag, index) => {
+    if (tag === null) return;
     const tagPath = `${path}[${index}]`;
-    if (!isRecord(tag)) throw new TypeError(`AniList response has an invalid ${tagPath}; expected object`);
+    if (!isRecord(tag)) throw new TypeError(`AniList response has an invalid ${tagPath}; expected object or null`);
     requireInt(requireField(tag, "id", tagPath), `${tagPath}.id`, 1);
     requireString(requireField(tag, "name", tagPath), `${tagPath}.name`);
     requireNullableString(requireField(tag, "category", tagPath), `${tagPath}.category`);
@@ -102,8 +103,8 @@ function validateMedia(value: unknown, index: number): asserts value is AniListB
   requireNullableInt(requireField(value, "episodes", path), `${path}.episodes`, 0);
   requireNullableInt(requireField(value, "duration", path), `${path}.duration`, 0);
   const genres = requireField(value, "genres", path);
-  if (genres !== null && (!Array.isArray(genres) || genres.some(genre => typeof genre !== "string"))) {
-    throw new TypeError(`AniList response has an invalid ${path}.genres; expected string array or null`);
+  if (genres !== null && (!Array.isArray(genres) || genres.some(genre => genre !== null && typeof genre !== "string"))) {
+    throw new TypeError(`AniList response has an invalid ${path}.genres; expected nullable string array or null`);
   }
   requireNullableInt(requireField(value, "averageScore", path), `${path}.averageScore`, 0);
   requireNullableInt(requireField(value, "popularity", path), `${path}.popularity`, 0);
