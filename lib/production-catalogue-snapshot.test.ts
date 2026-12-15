@@ -102,6 +102,92 @@ test("production catalogue snapshots are deterministic regardless of input order
   ].sort());
 });
 
+test("includes bounded discovery coverage in the content-addressed generation", () => {
+  const item = record(1);
+  const identities = new Map([[1, identity(1)]]);
+  const base = buildProductionCatalogueSnapshot({
+    records: [item],
+    identitiesByAniListId: identities,
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage: coverageFor(1),
+  });
+  const differentScope = buildProductionCatalogueSnapshot({
+    records: [item],
+    identitiesByAniListId: identities,
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage: {
+      ...coverageFor(1),
+      slices: [{
+        sort: "ID_DESC",
+        pageSize: 50,
+        maxPages: 100,
+        pagesFetched: 1,
+        recordObservations: 1,
+        hasMoreBeyondWindow: false,
+      }],
+    },
+  });
+  assert.notEqual(base.snapshot.generationId, differentScope.snapshot.generationId);
+  assert.equal(base.snapshot.schemaVersion, 2);
+  assert.equal(base.snapshot.coverage.uniqueRecordCount, 1);
+});
+
+test("accepts an explicitly bounded 5,000-record slice without claiming exhaustive coverage", () => {
+  const result = buildProductionCatalogueSnapshot({
+    records: [record(1)],
+    identitiesByAniListId: new Map([[1, identity(1)]]),
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage: {
+      provider: "anilist",
+      scope: "bounded-discovery-cohort",
+      slices: [{
+        sort: "ID_DESC",
+        pageSize: 50,
+        maxPages: 100,
+        pagesFetched: 100,
+        recordObservations: 5_000,
+        hasMoreBeyondWindow: true,
+      }],
+      sourceRecordCount: 5_000,
+      uniqueRecordCount: 1,
+      duplicateObservationCount: 4_999,
+    },
+  });
+  assert.equal(result.snapshot.coverage.slices[0].hasMoreBeyondWindow, true);
+  assert.equal(result.snapshot.coverage.scope, "bounded-discovery-cohort");
+});
+
+test("rejects incomplete, duplicated or inconsistent coverage manifests", () => {
+  const item = record(1);
+  const identities = new Map([[1, identity(1)]]);
+  const base = coverageFor(1);
+  const buildWithCoverage = (coverage: typeof base) => buildProductionCatalogueSnapshot({
+    records: [item],
+    identitiesByAniListId: identities,
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage,
+  });
+
+  assert.throws(() => buildWithCoverage({
+    ...base,
+    uniqueRecordCount: 2,
+  }), /record counts do not reconcile/);
+  assert.throws(() => buildWithCoverage({
+    ...base,
+    slices: [{ ...base.slices[0], hasMoreBeyondWindow: true }],
+  }), /window limit/);
+  assert.throws(() => buildWithCoverage({
+    ...base,
+    slices: [base.slices[0], base.slices[0]],
+    sourceRecordCount: 2,
+    duplicateObservationCount: 1,
+  }), /unique, sorted/);
+});
+
 test("excludes adult or unknown records and records without a resolved Nexus identity", () => {
   const result = build([record(1, false), record(2, null), record(99, false)]);
   assert.deepEqual(result.diagnostics, {
