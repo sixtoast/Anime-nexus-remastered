@@ -19,6 +19,8 @@ Each `CandidateRetrievalResult` includes a private `channelCandidates` sidecar:
 
 IDs are sorted in the sidecar. Retrieval rank and score are not exposed there. The final `candidates` list remains the production admission result. Query anchors are excluded from every channel before quota application; the number excluded is reported separately.
 
+When a request includes both a preference snapshot and explicit feature targets, these are retrieved independently: long-term/recent/session taste evidence belongs to `preference-profile`, while current request targets belong to `explicit-feature-target`. The two channels retain separate pre-quota candidate sets and quotas, even when they discover the same item. This prevents explicit intent from disappearing into the preference channel's audit and quota accounting.
+
 Current bounded scans:
 - local feature, neighbour, lexical and relationship channels: 500;
 - preference-profile channel: 5,000.
