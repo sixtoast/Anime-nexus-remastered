@@ -50,3 +50,13 @@ Schema v3 now stores eligibility metadata content in the same immutable content 
 ## Validation
 
 Pending exact-head CI. No merge or production database operation has been performed.
+
+
+## Final validation and merge
+
+- PR #122 merged by squash into `main` as `e0fe2fee834f1ff0c2c92678c61e82f12ade1fc8`.
+- Exact tested PR head: `b8a9730ac30162dc5fbe1cb19d90f1fa926da2a2`.
+- Domain/library workflow run `49662206514`: **422/422 passed**, 0 failed.
+- Quality workflow run `49662206449`: artwork analysis and artwork layout selector passed; type-check failed only on the known unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing). No new backend TypeScript errors were reported; application build skipped because the type-check failed.
+- The Vercel deployment status was rate-limited for 24 hours; this did not affect GitHub Actions library/quality validation or the merge.
+- No UI, route, DB migration application, DB write, catalogue persistence/activation, ingestion or scoring-weight changes occurred.
