@@ -180,7 +180,7 @@ Every recommendation should be explainable from stored evidence:
 - friction/unknowns that may matter;
 - evidence coverage and confidence.
 
-Do not say “you will love this”, “very strong match” or “likely to finish” from an uncalibrated score. Explanations must not invent facts about a series or claim that a user likes something based on mere exposure. Matched feature evidence now carries the candidate's source references and the preference source-event IDs that contributed to its aggregate, so later explanations can be audited back to their evidence.
+Do not say “you will love this”, “very strong match” or “likely to finish” from an uncalibrated score. Explanations must not invent facts about a series or claim that a user likes something based on mere exposure. Matched feature evidence now carries the candidate's source references and the preference source-event IDs that contributed to its aggregate; taste clusters also retain the selected supporting like-event IDs, so later explanations can be audited back to their evidence.
 
 ### 3.9 Feedback and outcome ledger
 

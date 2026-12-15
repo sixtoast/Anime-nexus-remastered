@@ -75,8 +75,25 @@ describe("multi-interest taste cluster discovery", () => {
       ["action-intensity", "romance"],
     ]);
     assert.equal(result.clusters[0].supportingItemCount, 2);
+    assert.deepEqual(result.clusters[0].supportingEventIds, ["like:3", "like:4"]);
     assert.equal(result.clusters[0].cohesion, 0.5);
     assert.equal(result.diagnostics.abstained, false);
+  });
+
+  it("selects the same supporting event when equal-strength likes share a timestamp", () => {
+    const result = buildTasteClusters({
+      evidence: [
+        like(ids[0], "z-tie"),
+        like(ids[0], "a-tie"),
+        like(ids[1], "support"),
+      ],
+      itemProfiles: [
+        profile(ids[0], ["romance", "action-intensity"]),
+        profile(ids[1], ["romance", "action-intensity"]),
+      ],
+    });
+    assert.equal(result.clusters.length, 1);
+    assert.deepEqual(result.clusters[0].supportingEventIds, ["like:a-tie", "like:support"]);
   });
 
   it("abstains when there is only one liked title or insufficient co-occurrence", () => {

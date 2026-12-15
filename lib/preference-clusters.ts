@@ -50,6 +50,7 @@ export interface TasteClusterBuildResult {
 interface LikeSignal {
   readonly weight: number;
   readonly occurredAt: string;
+  readonly sourceEventId: string;
 }
 
 interface FeatureSignal {
@@ -167,8 +168,16 @@ export function buildTasteClusters(input: {
       if (weight <= 0) continue;
       const previous = positiveLikes.get(evidence.itemId);
       if (!previous || weight > previous.weight ||
-          (weight === previous.weight && Date.parse(evidence.occurredAt) > Date.parse(previous.occurredAt))) {
-        positiveLikes.set(evidence.itemId, { weight, occurredAt: evidence.occurredAt });
+          (weight === previous.weight && (
+            Date.parse(evidence.occurredAt) > Date.parse(previous.occurredAt) ||
+            (evidence.occurredAt === previous.occurredAt &&
+              evidence.sourceEventId.localeCompare(previous.sourceEventId) < 0)
+          ))) {
+        positiveLikes.set(evidence.itemId, {
+          weight,
+          occurredAt: evidence.occurredAt,
+          sourceEventId: evidence.sourceEventId,
+        });
       }
     }
   }
@@ -297,6 +306,9 @@ export function buildTasteClusters(input: {
       supportingItemCount: candidate.supportingItems.length,
       cohesion: candidate.cohesion,
       lastActiveAt,
+      supportingEventIds: candidate.supportingItems
+        .map(itemId => positiveLikes.get(itemId)!.sourceEventId)
+        .sort(),
     };
   });
 
