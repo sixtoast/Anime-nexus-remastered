@@ -12,6 +12,8 @@ import {
   createResolvedAnimeIdentity,
 } from "./domain/anime-identity.ts";
 import type { AnimeDetailRecord } from "./anime-catalogue.ts";
+import { attachProductionEligibilityMetadataSnapshotId } from "./production-eligibility-metadata.ts";
+import { hydrateCandidateEligibilityMetadata } from "./eligibility-metadata.ts";
 
 const fetchedAt = "2026-12-15T12:00:00.000Z";
 function fact<T>(value: T | null) {
@@ -131,7 +133,7 @@ test("includes bounded discovery coverage in the content-addressed generation", 
     },
   });
   assert.notEqual(base.snapshot.generationId, differentScope.snapshot.generationId);
-  assert.equal(base.snapshot.schemaVersion, 2);
+  assert.equal(base.snapshot.schemaVersion, 3);
   assert.equal(base.snapshot.coverage.uniqueRecordCount, 1);
 });
 
@@ -232,6 +234,93 @@ test("validates the immutable generation hash, ordering and payload", () => {
   assert.ok(Object.isFrozen(snapshot));
   assert.ok(Object.isFrozen(snapshot.profiles));
   assert.ok(Object.isFrozen(snapshot.profiles[0].facts));
+});
+
+
+test("commits eligibility provenance into the generation hash independently of ItemProfile content", () => {
+  const original = record(1);
+  const changedEligibilityObservation: AnimeDetailRecord = {
+    ...original,
+    format: {
+      ...original.format,
+      provenance: {
+        ...original.format.provenance,
+        fetchedAt: "2026-12-15T11:00:00.000Z",
+      },
+    },
+  };
+  const base = build([original]).snapshot;
+  const changed = build([changedEligibilityObservation]).snapshot;
+  assert.deepEqual(base.profiles, changed.profiles);
+  assert.notDeepEqual(base.eligibilityMetadata, changed.eligibilityMetadata);
+  assert.notEqual(base.contentSha256, changed.contentSha256);
+  assert.notEqual(base.generationId, changed.generationId);
+});
+
+test("requires one sorted eligibility record for each exact profile identity", () => {
+  const snapshot = build([record(1), record(2)]).snapshot;
+  assert.equal(snapshot.eligibilityMetadata.length, 2);
+  assert.deepEqual(
+    snapshot.eligibilityMetadata.map(item => item.canonicalId),
+    snapshot.profiles.map(item => item.canonicalId),
+  );
+  assert.throws(() => validateProductionCatalogueSnapshot({
+    ...snapshot,
+    eligibilityMetadata: [snapshot.eligibilityMetadata[0]],
+  }), /metadata count/);
+  assert.throws(() => validateProductionCatalogueSnapshot({
+    ...snapshot,
+    eligibilityMetadata: [
+      snapshot.eligibilityMetadata[0],
+      snapshot.eligibilityMetadata[0],
+    ],
+  }), /align with profile identities/);
+});
+
+test("rejects known eligibility facts without provenance before accepting a snapshot", () => {
+  const snapshot = build([record(1)]).snapshot;
+  const metadata = snapshot.eligibilityMetadata[0];
+  assert.ok(metadata);
+  const tampered = {
+    ...snapshot,
+    eligibilityMetadata: [{
+      ...metadata,
+      provenance: {},
+    }],
+  };
+  assert.throws(() => validateProductionCatalogueSnapshot(tampered), /missing source provenance/);
+});
+
+test("attaches the generation ID after hashing and downgrades persisted stale facts at request time", () => {
+  const snapshot = build([record(1)]).snapshot;
+  const recordsById = attachProductionEligibilityMetadataSnapshotId(
+    new Map(snapshot.eligibilityMetadata.map(item => [item.canonicalId, item] as const)),
+    snapshot.generationId,
+  );
+  const hydrated = hydrateCandidateEligibilityMetadata({
+    candidateIds: snapshot.profiles.map(profile => profile.canonicalId),
+    recordsById,
+    catalogueSnapshotId: snapshot.generationId,
+    freshnessPolicy: {
+      policyVersion: "snapshot-request-test-v1",
+      maxAgeMsByField: {
+        format: 86_400_000,
+        episodes: 30 * 86_400_000,
+        episodeDurationMinutes: 30 * 86_400_000,
+        totalRuntimeMinutes: 30 * 86_400_000,
+        releaseYear: 365 * 86_400_000,
+        audioLanguages: 7 * 86_400_000,
+        hasDub: 7 * 86_400_000,
+        contentTags: 30 * 86_400_000,
+        availability: 86_400_000,
+      },
+    },
+    now: "2026-12-17T12:00:00.000Z",
+  });
+  const canonicalId = snapshot.profiles[0].canonicalId;
+  assert.equal(hydrated.factsById.get(canonicalId)?.format, null);
+  assert.equal(hydrated.factsById.get(canonicalId)?.episodes, 12);
+  assert.equal(hydrated.diagnostics.staleFieldCount, 1);
 });
 
 test("builds the existing local query index only from a validated production generation", () => {
