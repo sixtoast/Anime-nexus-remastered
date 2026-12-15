@@ -63,5 +63,5 @@ Preserve the existing cold-start contract: when no consented preference snapshot
 
 - PR #130 merged by squash into `main` as `80c1c35435c76baf42c18a37cd38858359338b11`.
 - Latest source/test head `c514f55616a4e7b40abc9d081ba3307c2af8282a`: 448/448 library tests passed; quality artwork analysis/layout passed; type-check had only the known unrelated UI baseline `ArtworkResolution` error and no new backend TS errors.
-- Reset `backend/preference-consent-revalidation` to `main` and verify 0 ahead / 0 behind.
+- Reset `backend/preference-consent-revalidation` to `main` and verified identical comparison (0 ahead / 0 behind).
 - No production DB migration/write, catalogue activation, UI change or API route was performed.
