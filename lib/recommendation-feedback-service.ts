@@ -46,6 +46,7 @@ export interface RecommendationFeedbackService {
   snapshot(): Promise<RecommendationLedgerSnapshot>;
   setConsent(input: RecommendationConsentInput, expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
   record(event: Exclude<RecommendationLedgerEvent, RecommendationConsentEvent>, expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
+  recordBatch(events: readonly Exclude<RecommendationLedgerEvent, RecommendationConsentEvent>[], expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
   preferenceEvidence(): Promise<readonly PreferenceEvidence[]>;
   buildProfile(input: {
     readonly asOf: string;
@@ -142,6 +143,16 @@ export function createRecommendationFeedbackService(
 
     record(event, expectedRevision) {
       return store.append(event, expectedRevision);
+    },
+
+    recordBatch(events, expectedRevision) {
+      if (!Array.isArray(events) || events.length === 0) {
+        throw new TypeError("recordBatch requires at least one recommendation event");
+      }
+      if (events.some(event => event.kind === "consent")) {
+        throw new TypeError("Consent events must be recorded through setConsent");
+      }
+      return store.appendMany(events, expectedRevision);
     },
 
     preferenceEvidence: currentPreferenceEvidence,

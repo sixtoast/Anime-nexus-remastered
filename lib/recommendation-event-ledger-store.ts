@@ -67,6 +67,8 @@ export interface RecommendationLedgerStore {
     event: RecommendationLedgerEvent,
     expectedRevision?: number,
   ): Promise<RecommendationLedgerSnapshot>;
+  /** Atomically append a related event batch and advance the revision once. */
+  appendMany(events: readonly RecommendationLedgerEvent[], expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
   replace(
     ledger: RecommendationEventLedger,
     expectedRevision?: number,
@@ -291,6 +293,65 @@ class IndexedDbRecommendationLedgerStore implements RecommendationLedgerStore {
         revision: metadata.revision + 1,
         eventCount: metadata.eventCount + 1,
         lastUpdatedAt: appendedEvent.recordedAt,
+      };
+    } catch (error) {
+      abortQuietly(transaction);
+      await done.catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async appendMany(
+    events: readonly RecommendationLedgerEvent[],
+    expectedRevision?: number,
+  ): Promise<RecommendationLedgerSnapshot> {
+    if (expectedRevision !== undefined) assertRevision(expectedRevision, "expectedRevision");
+    if (!Array.isArray(events)) throw new TypeError("Ledger event batch must be an array");
+    if (events.length === 0) return this.read();
+
+    const transaction = this.database.transaction([EVENTS_STORE, META_STORE, DERIVED_STORE], "readwrite");
+    const done = transactionCompletion(transaction);
+    try {
+      const eventStore = transaction.objectStore(EVENTS_STORE);
+      const metadataStore = transaction.objectStore(META_STORE);
+      const derivedStore = transaction.objectStore(DERIVED_STORE);
+      const [records, metadata] = await Promise.all([
+        requestResult(eventStore.getAll() as IDBRequest<LedgerEventRecord[]>),
+        requestResult(metadataStore.get(META_KEY) as IDBRequest<LedgerMetadataRecord>),
+      ]);
+      if (!metadata) throw new Error("Recommendation ledger metadata is missing");
+
+      const current = toSnapshot(records, metadata);
+      let nextLedger = current.ledger;
+      for (const event of events) nextLedger = appendRecommendationLedgerEvent(nextLedger, event);
+      if (nextLedger === current.ledger) {
+        await done;
+        return current;
+      }
+      if (expectedRevision !== undefined && expectedRevision !== metadata.revision) {
+        throw new RecommendationLedgerRevisionConflictError(expectedRevision, metadata.revision);
+      }
+
+      const appendedEvents = nextLedger.events.slice(current.ledger.events.length);
+      for (const event of appendedEvents) {
+        await requestResult(eventStore.add({ eventId: event.eventId, event }));
+      }
+      const lastUpdatedAt = appendedEvents[appendedEvents.length - 1]!.recordedAt;
+      await Promise.all([
+        requestResult(metadataStore.put({
+          ...metadata,
+          revision: metadata.revision + 1,
+          eventCount: metadata.eventCount + appendedEvents.length,
+          lastUpdatedAt,
+        } satisfies LedgerMetadataRecord)),
+        requestResult(derivedStore.clear()),
+      ]);
+      await done;
+      return {
+        ledger: nextLedger,
+        revision: metadata.revision + 1,
+        eventCount: metadata.eventCount + appendedEvents.length,
+        lastUpdatedAt,
       };
     } catch (error) {
       abortQuietly(transaction);

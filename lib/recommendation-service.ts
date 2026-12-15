@@ -49,6 +49,8 @@ export interface RecommendationScoringPolicy {
 export interface RecommendationCandidateAssessment {
   readonly candidateId: CanonicalAnimeId;
   readonly retrievalOrder: number;
+  /** Relevance-only rank before list-level diversity reordering; ties use canonical ID. */
+  readonly preOptimisationRank: number;
   readonly relevanceScore: number;
   readonly preferenceMatch: PreferenceMatchingResult;
   readonly rankingEvidence: RecommendationRankingEvidence;
@@ -173,10 +175,19 @@ export function recommendAnime(input: {
       preferenceMatch,
       rankingEvidence,
       explanation,
-    } satisfies RecommendationCandidateAssessment;
+    };
   });
 
-  const profileById = new Map(assessments.map(assessment => [
+  const rankById = new Map([...assessments]
+    .sort((left, right) => right.relevanceScore - left.relevanceScore ||
+      left.candidateId.localeCompare(right.candidateId))
+    .map((assessment, index) => [assessment.candidateId, index + 1] as const));
+  const rankedAssessments = assessments.map(assessment => ({
+    ...assessment,
+    preOptimisationRank: rankById.get(assessment.candidateId)!,
+  }));
+
+  const profileById = new Map(rankedAssessments.map(assessment => [
     assessment.candidateId,
     input.itemProfilesById.get(assessment.candidateId)!,
   ]));
@@ -185,7 +196,7 @@ export function recommendAnime(input: {
     maxItems: Math.min(request.limit, input.listPolicy.maxItems),
   };
   const list = optimiseRecommendationList({
-    candidates: assessments.map(assessment => ({
+    candidates: rankedAssessments.map(assessment => ({
       item: profileById.get(assessment.candidateId)!,
       relevanceScore: assessment.relevanceScore,
     })),
@@ -197,16 +208,16 @@ export function recommendAnime(input: {
     request,
     scoringPolicyVersion: input.scoringPolicy.policyVersion,
     retrievalEligibility,
-    assessments,
+    assessments: rankedAssessments,
     list,
     diagnostics: {
       retrievedCount: retrievalEligibility.diagnostics.retrievedCandidateCount,
       eligibleCount: retrievalEligibility.diagnostics.eligibleCandidateCount,
       excludedCount: retrievalEligibility.diagnostics.excludedCandidateCount,
       needsEvidenceCount: retrievalEligibility.diagnostics.needsEvidenceCandidateCount,
-      scoredCount: assessments.length,
+      scoredCount: rankedAssessments.length,
       selectedCount: list.selected.length,
-      unselectedEligibleCount: Math.max(0, assessments.length - list.selected.length),
+      unselectedEligibleCount: Math.max(0, rankedAssessments.length - list.selected.length),
     },
   };
 }

@@ -140,6 +140,34 @@ describe("IndexedDB recommendation ledger store", () => {
     });
   });
 
+  it("appends a recommendation set as one atomic revision", async () => {
+    await withStores(async (_name, first) => {
+      await first.append(consent());
+      const saved = await first.appendMany([
+        impression("batch-event-a", "batch-impression-a", "batch-set", 0, 1, t1),
+        impression("batch-event-b", "batch-impression-b", "batch-set", 1, 2, t1),
+      ], 1);
+      assert.equal(saved.revision, 2);
+      assert.equal(saved.eventCount, 3);
+      assert.deepEqual(saved.ledger.events.slice(1).map(event =>
+        event.kind === "impression" ? event.position : -1), [0, 1]);
+    });
+  });
+
+  it("rolls back the complete batch when one event violates set integrity", async () => {
+    await withStores(async (_name, first) => {
+      await first.append(consent());
+      await assert.rejects(first.appendMany([
+        impression("batch-event-a", "batch-impression-a", "batch-set", 0, 1, t1),
+        impression("batch-event-b", "batch-impression-b", "batch-set", 0, 2, t1),
+      ], 1), /positions and pre-optimisation ranks must be unique/i);
+      const current = await first.read();
+      assert.equal(current.revision, 1);
+      assert.equal(current.eventCount, 1);
+      assert.deepEqual(current.ledger.events.map(event => event.kind), ["consent"]);
+    });
+  });
+
   it("invalidates derived profile snapshots whenever the ledger revision changes", async () => {
     await withStores(async (_name, first) => {
       const initial = await first.append(consent());
