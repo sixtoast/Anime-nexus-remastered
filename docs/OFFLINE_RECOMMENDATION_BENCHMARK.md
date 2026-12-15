@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Execute the candidate-retrieval stack against a frozen AniList benchmark snapshot, without network requests, paid model inference or production user data. The runner builds benchmark-only ItemProfiles, creates one local index, executes authored query fixtures and prepares blinded reviewer packets.
+Execute the candidate-retrieval stack against a frozen AniList benchmark snapshot, without network requests, paid model inference or production user data. The runner builds benchmark-only ItemProfiles, creates one local index, executes authored query fixtures and prepares blinded reviewer packets. Its programmatic API can additionally replay the unified recommendation service when the caller injects explicit scoring, list-optimisation and explanation policies.
 
 ## Inputs
 
@@ -12,6 +12,7 @@ A run file is JSON with:
 - snapshotPath under data/benchmarks/catalogue-snapshots;
 - randomSeed, randomControlCount and optional baselinePopularCount;
 - optional CandidateRetrievalPolicy;
+- optional programmatic-only `recommendationService` policy bundle. It requires an injected scorer, list policy and explanation policy; there is no default scorer or production ranking weight set. This bundle contains functions and is intentionally not part of the JSON run-file format.
 - queries, each containing a RecommendationBenchmarkQuery, a matching RecommendationRequest, optional lexicalTerms, optional paired preferences/aggregates and optional editorialControlIds. Anchors may be supplied as benchmark IDs or as AniList anchorProviderIds; provider IDs are resolved against the frozen snapshot. Do not supply both forms on the same query or request.
 
 The query task must match the retrieval request task. Query anchors must exactly match request anchors and exist in the frozen snapshot. Query as-of date must match the snapshot date. Retrieval request time must be at or after snapshot capture and no later than benchmark creation. Request IDs and query IDs must be unique.
@@ -28,13 +29,14 @@ Random controls are seeded per query. Editorial controls are optional and must r
 
 For each query:
 - private retrieval result JSON, including channel scores, admission order and pre/post-quota audit sets;
+- through the programmatic API, an optional `RecommendationServiceResult` containing eligibility diagnostics, relevance-only ranks, scores and explanations. Callers must persist this output separately and privately;
 - reviewer-pool JSON, containing only blind candidate details;
 - annotation-template JSON, ready for two independent reviewers;
 - private provenance sidecar, including channel and baseline source attribution.
 
 A run manifest records the snapshot ID, index diagnostics and per-query counts. Output files use exclusive creation and restrictive local permissions. Existing run directories are not overwritten.
 
-Generated retrieval results and annotations are git-ignored. Share only reviewer-pool JSON with reviewers; keep retrieval results and private sidecars restricted.
+Generated retrieval results and annotations are git-ignored. Share only reviewer-pool JSON with reviewers; keep retrieval results, private service output and private sidecars restricted.
 
 ## Run command
 
@@ -52,7 +54,7 @@ By default it writes `data/benchmarks/catalogue-snapshots/anilist-YYYY-MM-DD.jso
 
 ## Boundaries
 
-No external calls, model inference, UI changes, production IDs or production profile writes. Benchmark IDs stay in the benchmark namespace. The runner prepares evidence for human review; it does not generate relevance labels or tune ranking weights automatically.
+No external calls, model inference, UI changes, production IDs or production profile writes. Benchmark IDs stay in the benchmark namespace. The runner prepares evidence for human review; it does not generate relevance labels or tune ranking weights automatically. The service adapter returns ranked output separately from the blinded reviewer packet. The JSON CLI remains retrieval-only because scorer functions are injected programmatically. Any caller persisting the service result must keep it private. This is a replay/evaluation seam only: its injected scorer must be evaluated against adjudicated labels before any production use.
 
 ## Example run-file shape
 
