@@ -306,12 +306,14 @@ describe("PostgreSQL persistent production catalogue generations", () => {
       expectedIdentityRevision: 4,
     });
     pool.client.identityRevision = 5;
+    const staleQueryStart = pool.client.queries.length;
     const stale = await store.readActiveGenerationSnapshot();
+    const staleQueries = pool.client.queries.slice(staleQueryStart);
     assert.equal(stale.status, "stale");
     if (stale.status !== "stale") return;
     assert.equal(stale.active.isCurrent, false);
     assert.equal(stale.active.currentIdentityRevision, 5);
-    assert.ok(!pool.client.queries.some(query =>
+    assert.ok(!staleQueries.some(query =>
       query.includes("FROM RECOMMENDATION_CATALOGUE_GENERATIONS") && query.includes("WHERE GENERATION_ID = $1"),
     ));
   });
