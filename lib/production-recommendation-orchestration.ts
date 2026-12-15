@@ -1,4 +1,3 @@
-import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import type { RecommendationRequest, PreferenceEvidence } from "./domain/recommendation.ts";
 import type { ProductionCatalogueRuntimeContext } from "./production-catalogue-runtime.ts";
 import {
@@ -133,7 +132,7 @@ export async function recommendFromProductionCatalogue(
     catalogueSnapshotId: input.catalogue.generationId,
     eligibilityFreshnessPolicy: input.eligibilityFreshnessPolicy,
     userState: input.userState,
-    itemProfilesById: input.catalogue.itemProfilesById as ReadonlyMap<CanonicalAnimeId, (typeof itemProfiles)[number]>,
+    itemProfilesById: input.catalogue.itemProfilesById,
     scoringPolicy: input.scoringPolicy,
     listPolicy: input.listPolicy,
     explanationPolicy: input.explanationPolicy,
