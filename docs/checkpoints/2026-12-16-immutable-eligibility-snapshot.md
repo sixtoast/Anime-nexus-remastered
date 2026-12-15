@@ -61,3 +61,11 @@ Reason: the current generation ID is content-addressed from the catalogue snapsh
   - The pre-existing idempotent-generation test expected equal generation IDs across different build times. Eligibility content now uses each source record's own capture/retrieval timestamp rather than the later build timestamp; the latest run confirmed this idempotency test now passes.
   - The persisted-tamper test attempted to mutate the deeply frozen object returned by the fake repository's first validation read. It now deep-clones the JSON payload before simulating database tampering.
 - The earlier quality workflow stopped at its artwork-layout selector because the shared library test command included the failing tamper test. The next exact-head run must confirm the test fix and continue through type-check.
+
+
+## Final validation (source/test head `7b74ca5967822017845c92aa7d8be12acae2bd49`)
+
+- Domain/library tests: **411/411 passed**, 0 failed (run `49661141037`).
+- Quality workflow: artwork analysis and artwork layout selector passed. Type-check failed only on the existing unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing); no new backend TypeScript errors were reported. Build was skipped because type-check failed (run `49661141013`).
+- The only commit after the tested source/test head is a documentation-only checkpoint update; implementation and tests are unchanged.
+- Migration `0004_catalogue_eligibility_metadata.sql` is committed but remains unapplied. No production DB writes or catalogue activation occurred.
