@@ -117,9 +117,8 @@ describe("recommendation list optimiser", () => {
 
     assert.deepEqual(result.selected.map(item => item.candidateId), [a, unrelated]);
     assert.equal(result.diagnostics.franchiseCapRejectedCount, 1);
-    assert.equal(result.selected[0]?.franchiseKey, result.selected[1]?.franchiseKey === null
-      ? result.selected[0]?.franchiseKey
-      : null);
+    assert.equal(result.selected[0]?.franchiseKey, [a, b].sort()[0]);
+    assert.equal(result.selected[1]?.franchiseKey, null);
   });
 
   it("does not grant a diversity bonus to candidates with missing feature evidence", () => {
