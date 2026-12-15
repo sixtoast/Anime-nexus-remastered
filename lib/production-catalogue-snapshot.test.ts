@@ -4,6 +4,7 @@ import {
   buildProductionCatalogueSnapshot,
   createLocalAnimeIndexFromSnapshot,
   validateProductionCatalogueSnapshot,
+  type ProductionCatalogueCoverage,
 } from "./production-catalogue-snapshot.ts";
 import {
   createCanonicalAnimeId,
@@ -63,12 +64,31 @@ function identity(id: number) {
     mappingStatus: "provider-only",
   });
 }
+function coverageFor(recordCount: number) {
+  return {
+    provider: "anilist" as const,
+    scope: "bounded-discovery-cohort" as const,
+    slices: [{
+      sort: "POPULARITY_DESC" as const,
+      pageSize: 50,
+      maxPages: 100,
+      pagesFetched: 1,
+      recordObservations: recordCount,
+      hasMoreBeyondWindow: false,
+    }],
+    sourceRecordCount: recordCount,
+    uniqueRecordCount: recordCount,
+    duplicateObservationCount: 0,
+  };
+}
+
 function build(records: readonly AnimeDetailRecord[]) {
   return buildProductionCatalogueSnapshot({
     records,
     identitiesByAniListId: new Map([[1, identity(1)], [2, identity(2)], [3, identity(3)]]),
     identityRevision: 7,
     createdAt: fetchedAt,
+    coverage: coverageFor(records.length),
   });
 }
 
@@ -81,6 +101,92 @@ test("production catalogue snapshots are deterministic regardless of input order
     identity(1).canonicalId,
     identity(2).canonicalId,
   ].sort());
+});
+
+test("includes bounded discovery coverage in the content-addressed generation", () => {
+  const item = record(1);
+  const identities = new Map([[1, identity(1)]]);
+  const base = buildProductionCatalogueSnapshot({
+    records: [item],
+    identitiesByAniListId: identities,
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage: coverageFor(1),
+  });
+  const differentScope = buildProductionCatalogueSnapshot({
+    records: [item],
+    identitiesByAniListId: identities,
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage: {
+      ...coverageFor(1),
+      slices: [{
+        sort: "ID_DESC",
+        pageSize: 50,
+        maxPages: 100,
+        pagesFetched: 1,
+        recordObservations: 1,
+        hasMoreBeyondWindow: false,
+      }],
+    },
+  });
+  assert.notEqual(base.snapshot.generationId, differentScope.snapshot.generationId);
+  assert.equal(base.snapshot.schemaVersion, 2);
+  assert.equal(base.snapshot.coverage.uniqueRecordCount, 1);
+});
+
+test("accepts an explicitly bounded 5,000-record slice without claiming exhaustive coverage", () => {
+  const result = buildProductionCatalogueSnapshot({
+    records: [record(1)],
+    identitiesByAniListId: new Map([[1, identity(1)]]),
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage: {
+      provider: "anilist",
+      scope: "bounded-discovery-cohort",
+      slices: [{
+        sort: "ID_DESC",
+        pageSize: 50,
+        maxPages: 100,
+        pagesFetched: 100,
+        recordObservations: 5_000,
+        hasMoreBeyondWindow: true,
+      }],
+      sourceRecordCount: 5_000,
+      uniqueRecordCount: 1,
+      duplicateObservationCount: 4_999,
+    },
+  });
+  assert.equal(result.snapshot.coverage.slices[0].hasMoreBeyondWindow, true);
+  assert.equal(result.snapshot.coverage.scope, "bounded-discovery-cohort");
+});
+
+test("rejects incomplete, duplicated or inconsistent coverage manifests", () => {
+  const item = record(1);
+  const identities = new Map([[1, identity(1)]]);
+  const base = coverageFor(1);
+  const buildWithCoverage = (coverage: ProductionCatalogueCoverage) => buildProductionCatalogueSnapshot({
+    records: [item],
+    identitiesByAniListId: identities,
+    identityRevision: 7,
+    createdAt: fetchedAt,
+    coverage,
+  });
+
+  assert.throws(() => buildWithCoverage({
+    ...base,
+    uniqueRecordCount: 2,
+  }), /record counts do not reconcile/);
+  assert.throws(() => buildWithCoverage({
+    ...base,
+    slices: [{ ...base.slices[0], hasMoreBeyondWindow: true }],
+  }), /window limit/);
+  assert.throws(() => buildWithCoverage({
+    ...base,
+    slices: [base.slices[0], base.slices[0]],
+    sourceRecordCount: 2,
+    duplicateObservationCount: 1,
+  }), /unique, sorted/);
 });
 
 test("excludes adult or unknown records and records without a resolved Nexus identity", () => {
@@ -108,6 +214,7 @@ test("rejects duplicate provider records and duplicate canonical assignments", (
     ]),
     identityRevision: 7,
     createdAt: fetchedAt,
+    coverage: coverageFor(2),
   }), /same canonical ID/);
 });
 
