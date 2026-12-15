@@ -52,6 +52,10 @@ export interface RecommendationFeedbackService {
   record(event: Exclude<RecommendationLedgerEvent, RecommendationConsentEvent>, expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
   recordBatch(events: readonly Exclude<RecommendationLedgerEvent, RecommendationConsentEvent>[], expectedRevision?: number): Promise<RecommendationLedgerSnapshot>;
   preferenceEvidence(): Promise<readonly PreferenceEvidence[]>;
+  outcomeAttribution(): Promise<{
+    readonly snapshotRevision: number;
+    readonly attribution: RecommendationOutcomeAttribution | null;
+  }>;
   buildProfile(input: {
     readonly asOf: string;
     readonly itemProfiles: readonly ItemProfile[];
