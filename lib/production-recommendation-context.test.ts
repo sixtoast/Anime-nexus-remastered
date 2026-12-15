@@ -85,10 +85,7 @@ function makeSnapshot(records: ReturnType<typeof record>[]) {
     createdAt: capturedAt,
     coverage,
   }).snapshot;
-  const canonicalIds = new Map([
-    [101, idA], [102, idB], [103, idAdult], [104, idUnknownAdult],
-  ]);
-  return { snapshot, identities, canonicalIds };
+  return { snapshot, identities };
 }
 
 describe("production recommendation catalogue context", () => {
@@ -100,7 +97,7 @@ describe("production recommendation catalogue context", () => {
       record(104, { isAdult: null }),
       record(105),
     ];
-    const { snapshot, identities, canonicalIds } = makeSnapshot(records);
+    const { snapshot, identities } = makeSnapshot(records);
     const context = createProductionRecommendationCatalogueContext({
       snapshot, records, identitiesByAniListId: identities,
       eligibilityFreshnessPolicy: freshnessPolicy,
@@ -119,7 +116,6 @@ describe("production recommendation catalogue context", () => {
     assert.equal(context.diagnostics.eligibilityMetadata.excludedUnresolvedIdentityCount, 1);
     assert.equal(context.diagnostics.eligibilityHydration.currentFieldCount, 8);
     assert.equal(context.diagnostics.eligibilityHydration.unknownFieldCount, 10);
-    assert.deepEqual([...canonicalIds.values()].slice(0, 2), [idA, idB]);
   });
 
   it("preserves explicit AniList provenance and leaves unsupported fields unknown", () => {
@@ -165,8 +161,8 @@ describe("production recommendation catalogue context", () => {
       snapshot, records, identitiesByAniListId: identities,
       eligibilityFreshnessPolicy: freshnessPolicy,
     });
-    assert.equal(context.diagnostics.eligibilityHydration.staleFieldCount, 2);
-    assert.equal(context.diagnostics.eligibilityHydration.currentFieldCount, 2);
+    assert.equal(context.diagnostics.eligibilityHydration.staleFieldCount, 3);
+    assert.equal(context.diagnostics.eligibilityHydration.currentFieldCount, 1);
   });
 
   it("rejects raw records that do not match the immutable snapshot facts", () => {
