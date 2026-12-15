@@ -82,6 +82,8 @@ test("production profile maps controlled genre and tag evidence with provenance"
   assert.ok(profile.features.some(feature => feature.feature === "action-intensity" && feature.source === "structured-metadata"));
   assert.ok(profile.features.some(feature => feature.feature === "relationship-progression" && feature.source === "provider-tag"));
   assert.ok(profile.features.every(feature => feature.sourceRef.startsWith("anilist:100:")));
+  assert.ok(profile.facts.some(fact => fact.field === "contentTag" &&
+    fact.value === "Friends to Lovers" && fact.sourceRef === "anilist:100:tag:1"));
 });
 
 test("relationships are linked only through already-resolved canonical identities", () => {
@@ -122,6 +124,7 @@ test("unknown tag rank or safety flags never become production preference eviden
   const rankProfile = buildProductionItemProfile({ record: unknownRank, identity: identity() });
   assert.equal(rankProfile.features.some(feature => feature.feature === "relationship-progression"), false);
   assert.equal(rankProfile.facts.some(fact => fact.field === "tags"), false);
+  assert.equal(rankProfile.facts.some(fact => fact.field === "contentTag"), false);
 
   const unknownSafety = record();
   if (!unknownSafety.tags.value) throw new Error("Expected fixture tag");
@@ -129,4 +132,5 @@ test("unknown tag rank or safety flags never become production preference eviden
   const safetyProfile = buildProductionItemProfile({ record: unknownSafety, identity: identity() });
   assert.equal(safetyProfile.features.some(feature => feature.feature === "relationship-progression"), false);
   assert.equal(safetyProfile.facts.some(fact => fact.field === "tags"), false);
+  assert.equal(safetyProfile.facts.some(fact => fact.field === "contentTag"), false);
 });
