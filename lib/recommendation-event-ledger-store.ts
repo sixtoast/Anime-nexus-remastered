@@ -178,9 +178,10 @@ function applyRetentionPolicy(
     selected = selected.slice(-policy.maxEvents);
   }
   if (latestConsent && !selected.some(record => record.event.eventId === latestConsent.eventId)) {
-    selected = [...selected.slice(-(policy.maxEvents - 1)), records.find(
-      record => record.event.eventId === latestConsent.eventId,
-    )!].filter(Boolean);
+    const latestConsentRecord = records.find(record => record.event.eventId === latestConsent.eventId);
+    const nonConsentSlots = policy.maxEvents - 1;
+    const recentNonConsent = nonConsentSlots > 0 ? selected.slice(-nonConsentSlots) : [];
+    selected = latestConsentRecord ? [...recentNonConsent, latestConsentRecord] : recentNonConsent;
     selected.sort((left, right) => (left.sequence ?? 0) - (right.sequence ?? 0));
   }
 
