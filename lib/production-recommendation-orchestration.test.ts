@@ -17,8 +17,8 @@ import {
 const now = "2026-12-16T12:00:00.000Z";
 const generationId = "catalogue-aaaaaaaaaaaaaaaaaaaaaaaa";
 const ids = [
-  createCanonicalAnimeId("01JPRODREC00000000000000001"),
-  createCanonicalAnimeId("01JPRODREC00000000000000002"),
+  createCanonicalAnimeId("01JPRODREC0001"),
+  createCanonicalAnimeId("01JPRODREC0002"),
 ];
 
 function profile(canonicalId: typeof ids[number], romance: number): ItemProfile {
