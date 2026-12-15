@@ -1,4 +1,3 @@
-import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import type { RecommendationRequest } from "./domain/recommendation.ts";
 import type { RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
 import type { RecommendationPreferenceContext } from "./recommendation-feedback-service.ts";
