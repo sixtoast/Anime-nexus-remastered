@@ -79,12 +79,15 @@ export function createProductionRecommendationCatalogueContext(input: {
   readonly indexPolicy?: LocalAnimeIndexPolicy;
 }): ProductionRecommendationCatalogueContext {
   const snapshot = validateProductionCatalogueSnapshot(input.snapshot);
-  const canonicalIdByAniListId = new Map<number, CanonicalAnimeId>(
-    [...input.identitiesByAniListId].map(([providerId, identity]) => [
-      providerId,
-      identity.canonicalId,
-    ] as const),
-  );
+  const canonicalIdByAniListId = new Map<number, CanonicalAnimeId>();
+  for (const [providerId, identity] of input.identitiesByAniListId) {
+    const anilistIdentifiers = identity.identifiers.filter(item => item.provider === "anilist");
+    if (identity.state !== "resolved" || anilistIdentifiers.length !== 1 ||
+        anilistIdentifiers[0]?.id !== String(providerId)) {
+      throw new TypeError("Production identity map contains an unresolved or mismatched AniList identifier");
+    }
+    canonicalIdByAniListId.set(providerId, identity.canonicalId);
+  }
   const eligibility = buildProductionEligibilityMetadata({
     records: input.records,
     canonicalIdByAniListId,
