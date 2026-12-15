@@ -68,3 +68,8 @@ Item-neighbour search uses the union of inverted feature postings for the known 
 ## Lexical retrieval index efficiency
 
 The local BM25 lexical index maintains an inverted term-to-document posting map alongside document frequencies. Query evaluation unions the postings for normalised query terms and scores only documents containing at least one query term; document-frequency and average-document-length statistics still use the full indexed catalogue. `searchLexicalWithDiagnostics` reports query-term count, posting visits, candidate-document count and total indexed documents. The existing `searchLexical` method remains a hits-only compatibility wrapper. Posting visits count repeated document entries across query terms.
+
+
+## Relationship-graph retrieval index efficiency
+
+The local index maintains reverse relationship adjacency keyed by target canonical ID. Graph retrieval reads each anchor's outgoing relationships and the incoming relationships indexed for that anchor, rather than scanning every catalogue profile for reverse edges. `searchRelatedWithDiagnostics` reports unique anchor count, relationship-edge visits, non-anchor candidate-profile count and total indexed profiles. The existing `searchRelated` method remains a hits-only compatibility wrapper. Edge visits include conflicted or relation-filtered edges because those edges are still inspected before eligibility filtering.
