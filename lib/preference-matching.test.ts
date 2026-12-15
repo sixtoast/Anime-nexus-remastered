@@ -225,6 +225,28 @@ describe("candidate-to-preference matching", () => {
     }));
   });
 
+  it("carries candidate source references and preference event IDs into match evidence", () => {
+    const candidate = itemProfile([{
+      feature: "romance", value: 0.9, sourceRef: "human-review:romance",
+    }]);
+    const result = matchCandidateToPreferences({
+      candidate,
+      preferences: preferenceProfile([]),
+      aggregates: aggregates({
+        stable: [{
+          feature: "romance", balance: 1, positiveSupport: 1,
+          negativeSupport: 0, evidenceCount: 1, distinctItemCount: 1,
+          meanEvidenceConfidence: 0.9, lastObservedAt: timestamp,
+          sourceEventIds: ["like-event-1", "like-event-2"],
+        }],
+      }),
+    });
+    assert.deepEqual(result.stable.features[0]?.candidateSourceRefs, ["human-review:romance"]);
+    assert.deepEqual(result.stable.features[0]?.preferenceSourceEventIds, [
+      "like-event-1", "like-event-2",
+    ]);
+  });
+
   it("accepts fractional decayed support values from evidence aggregation", () => {
     const result = matchCandidateToPreferences({
       candidate: itemProfile([{ feature: "romance", value: 0.9 }]),

@@ -37,6 +37,7 @@ describe("preference evidence aggregation", () => {
     assert.equal(romance.negativeSupport, 1);
     assert.equal(romance.balance, 0);
     assert.equal(romance.distinctItemCount, 2);
+    assert.deepEqual(romance.sourceEventIds, ["dislike-b", "like-a"]);
   });
 
   it("does not turn completion, exposure or save intent into directional preference", () => {

@@ -33,6 +33,8 @@ export interface FeaturePreferenceAggregate {
   /** Weighted mean of source confidence; not a calibrated probability. */
   readonly meanEvidenceConfidence: number | null;
   readonly lastObservedAt: string | null;
+  /** Directional source events contributing to this aggregate feature. */
+  readonly sourceEventIds?: readonly string[];
 }
 
 export interface PreferenceWindowAggregate {
@@ -58,6 +60,7 @@ type DirectionalEvidence = {
   readonly confidence: number;
   readonly itemId: string;
   readonly occurredAt: string;
+  readonly sourceEventId: string;
 };
 
 function assertPolicy(policy: PreferenceAggregationPolicy): void {
@@ -129,6 +132,7 @@ function directionalEvidence(
     confidence: evidence.confidence,
     itemId: evidence.itemId,
     occurredAt: evidence.occurredAt,
+    sourceEventId: evidence.sourceEventId,
   };
 }
 
@@ -155,6 +159,7 @@ function aggregateWindow(
     count: number;
     items: Set<string>;
     latest: string;
+    sourceEventIds: Set<string>;
   }>();
 
   for (const { signal } of directional) {
@@ -169,6 +174,7 @@ function aggregateWindow(
     const group = groups.get(signal.feature) ?? {
       positive: 0, negative: 0, confidenceNumerator: 0,
       weight: 0, count: 0, items: new Set<string>(), latest: signal.occurredAt,
+      sourceEventIds: new Set<string>(),
     };
     if (signal.direction === "positive") group.positive += weight;
     else group.negative += weight;
@@ -176,6 +182,7 @@ function aggregateWindow(
     group.weight += weight;
     group.count += 1;
     group.items.add(signal.itemId);
+    group.sourceEventIds.add(signal.sourceEventId);
     if (Date.parse(signal.occurredAt) > Date.parse(group.latest)) group.latest = signal.occurredAt;
     groups.set(signal.feature, group);
   }
@@ -192,6 +199,7 @@ function aggregateWindow(
         distinctItemCount: group.items.size,
         meanEvidenceConfidence: group.weight > 0 ? group.confidenceNumerator / group.weight : null,
         lastObservedAt: group.latest,
+        sourceEventIds: [...group.sourceEventIds].sort(),
       };
     })
     .sort((a, b) => a.feature.localeCompare(b.feature));
