@@ -27,6 +27,13 @@ describe("AniList benchmark catalogue snapshots", () => {
       {id:"score",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media(),media({id:4,idMal:null})]}]});
     assert.equal(value.items.length,2); assert.equal(value.selection.slices[1].itemCount,2);
   });
+  it("rejects conflicting provider facts for the same ID across slices", () => {
+    assert.throws(() => createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
+      {id:"popular",sort:"POPULARITY_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]},
+      {id:"score",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media({averageScore:91})]},
+    ]}),/changed between catalogue slices/);
+  });
+
   it("supports exact required-ID slices and deduplicates them into the frozen catalogue", () => {
     assert.match(ANILIST_BENCHMARK_QUERY,/id_in:\s*\$ids/);
     const value=createAniListBenchmarkSnapshot({capturedAt:"2026-12-13T12:00:00.000Z",pagesPerSliceLimit:1,slices:[
