@@ -214,11 +214,23 @@ describe("provider-neutral local anime index", () => {
   });
 
   it("uses BM25 lexical retrieval over local title and synopsis facts", () => {
-    const index = new LocalAnimeIndex(profiles);
-    const hits = index.searchLexical(["romance", "friendship"], 10);
-    assert.deepEqual(hits.map((hit) => hit.canonicalId), [ids[0], ids[2]]);
-    assert.ok(hits[0].score > hits[1].score);
-    assert.ok(hits[0].evidenceRefs.includes(`synopsis:${ids[0]}`));
+    const unrelatedProfiles = Array.from({ length: 24 }, (_, index) =>
+      makeProfile(
+        createCanonicalAnimeId(`01JINDEX${String(index + 200).padStart(4, "0")}`),
+        `Unrelated Action ${index}`,
+        "An unrelated tactical action story.",
+        ["action-intensity"],
+      ),
+    );
+    const index = new LocalAnimeIndex([...profiles, ...unrelatedProfiles]);
+    const result = index.searchLexicalWithDiagnostics(["romance", "friendship"], 10);
+    assert.deepEqual(result.hits.map((hit) => hit.canonicalId), [ids[0], ids[2]]);
+    assert.ok(result.hits[0].score > result.hits[1].score);
+    assert.ok(result.hits[0].evidenceRefs.includes(`synopsis:${ids[0]}`));
+    assert.equal(result.diagnostics.indexDocumentCount, 27);
+    assert.equal(result.diagnostics.lexicalPostingVisitCount, 2);
+    assert.equal(result.diagnostics.candidateDocumentCount, 2);
+    assert.deepEqual(index.searchLexical(["romance", "friendship"], 10), result.hits);
   });
 
   it("retrieves item neighbours with weighted feature overlap", () => {
