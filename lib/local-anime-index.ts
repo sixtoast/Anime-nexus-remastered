@@ -25,6 +25,17 @@ export interface LocalIndexHit {
   readonly relationTypes?: readonly AnimeRelationshipType[];
 }
 
+export interface LocalSimilarSearchResult {
+  readonly hits: readonly LocalIndexHit[];
+  readonly diagnostics: {
+    readonly anchorCount: number;
+    /** Posting entries visited across all anchor features, including overlaps. */
+    readonly featurePostingVisitCount: number;
+    readonly candidateProfileCount: number;
+    readonly indexProfileCount: number;
+  };
+}
+
 export interface LocalPreferenceRetrievalChannel {
   readonly id: string;
   readonly kind: "taste-cluster" | "stable" | "recent" | "session" | "explicit-target";
@@ -438,15 +449,49 @@ export class LocalAnimeIndex {
     anchorIds: readonly CanonicalAnimeId[],
     limit: number,
   ): LocalIndexHit[] {
+    return [...this.searchSimilarWithDiagnostics(anchorIds, limit).hits];
+  }
+
+  searchSimilarWithDiagnostics(
+    anchorIds: readonly CanonicalAnimeId[],
+    limit: number,
+  ): LocalSimilarSearchResult {
     this.assertLimit(limit);
-    const anchors = [...new Set(anchorIds)]
+    const uniqueAnchorIds = [...new Set(anchorIds)];
+    const anchors = uniqueAnchorIds
       .map((id) => this.features.get(id))
       .filter((features): features is Map<ItemFeatureKey, IndexedFeature> => Boolean(features));
-    if (!anchors.length) return [];
+    if (!anchors.length) {
+      return {
+        hits: [],
+        diagnostics: {
+          anchorCount: 0,
+          featurePostingVisitCount: 0,
+          candidateProfileCount: 0,
+          indexProfileCount: this.profiles.size,
+        },
+      };
+    }
 
+    // Weighted Jaccard is zero when two profiles share no indexed feature.
+    // Union anchor postings first so unrelated catalogue profiles are never
+    // scanned merely to calculate a guaranteed-zero similarity.
+    const candidateIds = new Set<CanonicalAnimeId>();
+    let featurePostingVisitCount = 0;
+    for (const anchor of anchors) {
+      for (const feature of anchor.keys()) {
+        for (const canonicalId of this.featurePostings.get(feature) ?? []) {
+          featurePostingVisitCount += 1;
+          candidateIds.add(canonicalId);
+        }
+      }
+    }
+    const anchorIdSet = new Set(uniqueAnchorIds);
     const hits: LocalIndexHit[] = [];
-    for (const [canonicalId, features] of this.features) {
-      if (anchorIds.includes(canonicalId)) continue;
+    for (const canonicalId of candidateIds) {
+      if (anchorIdSet.has(canonicalId)) continue;
+      const features = this.features.get(canonicalId);
+      if (!features) continue;
       const scores = anchors.map((anchor) => weightedJaccard(anchor, features));
       const score = Math.max(...scores);
       if (score > 0) {
@@ -457,7 +502,16 @@ export class LocalAnimeIndex {
         });
       }
     }
-    return hits.sort((a, b) => b.score - a.score || a.canonicalId.localeCompare(b.canonicalId)).slice(0, limit);
+    hits.sort((a, b) => b.score - a.score || a.canonicalId.localeCompare(b.canonicalId));
+    return {
+      hits: hits.slice(0, limit),
+      diagnostics: {
+        anchorCount: anchors.length,
+        featurePostingVisitCount,
+        candidateProfileCount: candidateIds.size,
+        indexProfileCount: this.profiles.size,
+      },
+    };
   }
 
   searchLexical(queryTerms: readonly string[], limit: number): LocalIndexHit[] {
