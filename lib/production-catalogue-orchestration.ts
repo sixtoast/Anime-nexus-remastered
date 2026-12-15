@@ -7,6 +7,7 @@ import type {
 import {
   buildProductionCatalogueSnapshot,
   type ProductionCatalogueBuildDiagnostics,
+  type ProductionCatalogueCoverage,
   type ProductionCatalogueSnapshot,
 } from "./production-catalogue-snapshot.ts";
 import {
@@ -21,6 +22,7 @@ export interface BuildAndActivateProductionCatalogueInput {
     PostgresProductionCatalogueRepository,
     "persistGeneration" | "readActiveGeneration" | "activateGeneration"
   >;
+  readonly coverage: ProductionCatalogueCoverage;
   readonly createdAt?: string;
 }
 
@@ -88,6 +90,7 @@ export async function buildAndActivateProductionCatalogue(
     identitiesByAniListId,
     identityRevision: identityBatch.revision,
     createdAt: input.createdAt ?? new Date().toISOString(),
+    coverage: input.coverage,
   });
 
   // Persist first. An unactivated generation is safe and remains available for audit
