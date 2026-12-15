@@ -3,10 +3,7 @@ import {
   type CanonicalAnimeId,
   type ItemProfile,
 } from "./domain/recommendation.ts";
-import {
-  summariseCandidateFeatures,
-  type FeatureObservationSummary,
-} from "./preference-matching.ts";
+import { summariseCandidateFeatures } from "./preference-matching.ts";
 
 export interface RecommendationListCandidate {
   readonly item: ItemProfile;
@@ -167,14 +164,14 @@ function featureSimilarity(
   right: ItemProfile,
   minimumComparableFeatures: number,
 ): number | null {
-  const leftFeatures: ReadonlyMap<string, FeatureObservationSummary> = summariseCandidateFeatures(left);
+  const leftFeatures = summariseCandidateFeatures(left);
   const rightFeatures = summariseCandidateFeatures(right);
   let weightedSimilarity = 0;
   let totalWeight = 0;
   let comparableCount = 0;
 
   for (const [feature, leftObservation] of leftFeatures) {
-    const rightObservation = rightFeatures.get(feature as never);
+    const rightObservation = rightFeatures.get(feature);
     if (!rightObservation) continue;
     const weight = Math.min(
       leftObservation.confidence * leftObservation.coverage,
