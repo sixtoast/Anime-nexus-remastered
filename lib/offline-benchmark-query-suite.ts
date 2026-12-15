@@ -45,6 +45,18 @@ export interface OfflineBenchmarkQuerySuiteTemplate {
 export interface PreparedOfflineBenchmarkRunFile extends Omit<OfflineRecommendationBenchmarkInput,"snapshot"> {
   readonly schemaVersion: 1;
   readonly snapshotPath: string;
+  readonly catalogueSnapshotId: string;
+}
+
+/** Verify that the frozen snapshot loaded at execution is the exact snapshot bound during preparation. */
+export function assertPreparedRunSnapshotIdentity(
+  expectedSnapshotId: string,
+  snapshot: AniListBenchmarkSnapshot,
+): void {
+  validateAniListBenchmarkSnapshot(snapshot);
+  if (!expectedSnapshotId || expectedSnapshotId !== snapshot.snapshotId) {
+    throw new TypeError("Prepared benchmark run catalogueSnapshotId does not match the loaded frozen snapshot");
+  }
 }
 
 function assertCanonicalTimestamp(value:string,label:string):void {
@@ -220,6 +232,7 @@ export function compileOfflineBenchmarkRunFile(input:{
     benchmarkId:suite.benchmarkId,
     createdAt:input.createdAt,
     snapshotPath:input.snapshotPath,
+    catalogueSnapshotId:input.snapshot.snapshotId,
     randomSeed:suite.randomSeed,
     randomControlCount:suite.randomControlCount,
     baselinePopularCount:suite.baselinePopularCount,
