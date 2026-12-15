@@ -92,7 +92,7 @@ A production recommendation request must not assemble its index, item-profile ma
 
 `createProductionCatalogueRuntimeContext()` validates that snapshot again and materialises the `LocalAnimeIndex`, `itemProfilesById` and `eligibilityMetadataById` from that same immutable generation. It attaches the exact generation ID to eligibility records only after the content hash is validated. Recommendation callers should use these paired structures together; they must not combine maps from different generations or retain raw AniList responses as a second source of truth.
 
-This is a read-only integration boundary. It does not apply database migrations, crawl providers, persist generations, activate a generation or expose an HTTP route.
+This is a read-only integration boundary. It does not apply database migrations, crawl providers, persist generations, activate a generation or expose an HTTP route. The asynchronous `runProductionRecommendation()` adapter composes this catalogue context with `RecommendationFeedbackService.buildPreferenceSnapshot()`. It passes the verified preference profile and aggregates from one consented ledger revision into the single `recommendAnime` service. If no consented, revision-verifiable snapshot is available, it uses an empty cold-start profile instead of stale or independently fetched evidence. Scoring and freshness/list/explanation policies remain explicit; this adapter does not introduce calibrated production weights.
 
 ### 3.3 User preference model
 
