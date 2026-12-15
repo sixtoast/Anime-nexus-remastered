@@ -117,6 +117,30 @@ describe("provider-neutral anime identity", () => {
     );
   });
 
+  it("requires evidence for same-provider identifier collision conflicts", () => {
+    const malOne = createProviderIdentifier("mal", 987);
+    const malTwo = createProviderIdentifier("mal", 988);
+    const anilist = createProviderIdentifier("anilist", 654);
+    const evidence = createIdentityMappingEvidence({
+      source: malOne,
+      target: anilist,
+      method: "provider-cross-reference",
+      confidence: 0.95,
+      observedAt: "2026-12-11T00:00:00.000Z",
+    });
+    assert.throws(() => createConflictedAnimeIdentity({
+      identifiers: [malOne, malTwo, anilist],
+      conflicts: [],
+      reason: "provider-identifier-collision",
+    }));
+    assert.equal(createConflictedAnimeIdentity({
+      identifiers: [malOne, malTwo, anilist],
+      conflicts: [],
+      reason: "provider-identifier-collision",
+      conflictEvidence: [evidence],
+    }).reason, "provider-identifier-collision");
+  });
+
   it("requires at least two competing identifiers for a conflict", () => {
     const one = createProviderIdentifier("mal", 987);
     const canonicalA = createCanonicalAnimeId("01JEXAMPLE9ABC");

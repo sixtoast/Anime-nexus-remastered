@@ -111,13 +111,31 @@ export function resolveAnimeIdentity(
 
   const evidence = relevantEvidence(component, input.evidence);
 
-  if (canonicalIds.length > 1) {
+  const identifiersByProvider = new Map<string, Set<string>>();
+  for (const identifier of identifiers) {
+    const providerIds = identifiersByProvider.get(identifier.provider) ?? new Set<string>();
+    providerIds.add(identifier.id);
+    identifiersByProvider.set(identifier.provider, providerIds);
+  }
+  const providerCollision = [...identifiersByProvider.values()].some(ids => ids.size > 1);
+
+  if (canonicalIds.length > 1 || providerCollision) {
     return {
       status: "conflicted",
       identity: createConflictedAnimeIdentity({
         identifiers,
         evidence,
         conflicts: matchingAssignments,
+        ...(providerCollision
+          ? {
+              reason: "provider-identifier-collision" as const,
+              conflictEvidence: evidence.filter(item =>
+                isAuthoritativeIdentityMapping(item) &&
+                componentKeys.has(providerIdentifierKey(item.source)) &&
+                componentKeys.has(providerIdentifierKey(item.target)),
+              ),
+            }
+          : { reason: "canonical-assignment-conflict" as const }),
       }),
     };
   }

@@ -96,6 +96,26 @@ describe("pure anime identity resolution", () => {
     assert.equal(result.identity.conflicts.length, 2);
   });
 
+  it("rejects two different IDs from the same provider joined through one cross-reference", () => {
+    const secondAniList = createProviderIdentifier("anilist", 201);
+    const result = resolveAnimeIdentity({
+      observed: mal,
+      evidence: [mapping(mal, anilist), mapping(mal, secondAniList)],
+      assignments: [],
+      newCanonicalId: fresh,
+    });
+    assert.equal(result.status, "conflicted");
+    if (result.status !== "conflicted") return;
+    assert.equal(result.identity.reason, "provider-identifier-collision");
+    assert.equal(result.identity.canonicalId, null);
+    assert.equal(result.identity.conflicts.length, 0);
+    assert.equal(result.identity.conflictEvidence.length, 2);
+    assert.deepEqual(
+      result.identity.identifiers.filter(item => item.provider === "anilist").map(item => item.id),
+      ["200", "201"],
+    );
+  });
+
   it("also detects one provider ID assigned to two different canonical IDs", () => {
     const assignments: IdentityAssignment[] = [
       { identifier: mal, canonicalId: canonicalA },
