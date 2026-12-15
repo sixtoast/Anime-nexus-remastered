@@ -304,7 +304,7 @@ describe("PostgreSQL persistent production catalogue generations", () => {
     await store.persistGeneration(prior);
     await store.persistGeneration(current);
     await store.activateGeneration({
-      generationId: prior.generationId,
+      generationId: current.generationId,
       expectedActiveGenerationId: null,
       expectedIdentityRevision: 4,
     });
