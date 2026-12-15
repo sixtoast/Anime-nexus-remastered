@@ -22,8 +22,8 @@ describe("AniList GraphQL page response validation", () => {
   it("accepts valid records and documented nullable metadata", () => {
     const parsed = parseAniListPagePayload(payload(), 1);
     assert.equal(parsed.media.length, 1);
-    assert.equal(parsed.media[0].tags?.[0].rank, null);
-    assert.equal(parsed.media[0].tags?.[0].isGeneralSpoiler, null);
+    assert.equal(parsed.media[0].tags?.[0]?.rank, null);
+    assert.equal(parsed.media[0].tags?.[0]?.isGeneralSpoiler, null);
   });
 
   it("accepts nullable list entries and nullable relation targets without inventing metadata", () => {
