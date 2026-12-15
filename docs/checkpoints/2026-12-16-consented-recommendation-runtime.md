@@ -32,3 +32,15 @@ The orchestrator must not invent a scorer or policies. All ranking/list/explanat
 - Any consent withdrawal or ledger revision change during scoring discards the result.
 - All library tests pass and quality contains no new backend TS errors beyond the known UI baseline.
 - Merge only after exact-head CI; reset branch and verify 0 ahead / 0 behind.
+
+
+## Implementation progress
+
+- Added `lib/consented-production-recommendation.ts`, which composes the validated catalogue runtime context, coherent feedback-service preference snapshot and existing `recommendAnime` function.
+- Requires explicit eligibility freshness, scoring, list and explanation policies; retrieval, preference aggregation and taste-cluster policies remain optional caller overrides.
+- Checks recommendation-learning consent before building preferences; does not invoke the scorer if consent is absent or a coherent preference snapshot cannot be obtained.
+- Uses the exact active catalogue ItemProfiles to build stable/recent/session preferences and requires the preference snapshot as-of time to match request time.
+- Re-reads the ledger after scoring. If consent is withdrawn or ledger revision changes, the computed result is discarded and no recommendation payload is returned.
+- Blocked/hidden/seen/in-progress/deferred state remains an explicit caller input; no unsupported inference from ledger events was introduced.
+- Added tests for no consent, successful composition, consent withdrawal during scoring, concurrent ledger mutation, unavailable preference snapshots and as-of mismatch.
+- Pending CI. No HTTP route, UI, default scorer, ranking weights or production persistence added.
