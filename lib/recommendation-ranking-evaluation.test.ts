@@ -133,7 +133,7 @@ describe("graded recommendation ranking evaluation", () => {
     }), /Final list positions must be contiguous/);
   });
 
-  it("returns null recall, MRR and nDCG when a query has no relevant candidates", () => {
+  it("returns null recall and MRR without score-2+ candidates while retaining weak graded nDCG", () => {
     const noRelevant = compiled({
       queries: [{
         ...compiled().queries[0],
@@ -153,6 +153,6 @@ describe("graded recommendation ranking evaluation", () => {
     });
     assert.equal(report.relevanceRank.overall[0].macroRecallAtK, null);
     assert.equal(report.relevanceRank.overall[0].macroMrrAtK, null);
-    assert.equal(report.relevanceRank.overall[0].macroNdcgAtK, null);
+    assert.equal(report.relevanceRank.overall[0].macroNdcgAtK, 1);
   });
 });
