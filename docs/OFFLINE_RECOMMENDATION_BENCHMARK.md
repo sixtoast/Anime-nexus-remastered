@@ -110,3 +110,16 @@ Replace the snapshot path, benchmark IDs, dates and query details with values fr
 ```
 
 The placeholder provider ID is illustrative only. Replace it with an actual AniList ID present in the frozen snapshot; the runner resolves it to the benchmarkEntityId before retrieval. Optional preferences and aggregates may be included together on a query fixture when testing the preference-profile channel. The run-file's request time must be at or after snapshot capture and no later than createdAt.
+
+
+## Consented behavioural outcome evaluation
+
+The offline catalogue benchmark and the local consented-outcome evaluator are intentionally separate. The former uses frozen catalogue snapshots and blinded human relevance judgements; the latter describes actual interactions linked to recommendation impressions from the local consent-aware ledger. Do not import production or personal ledger data into benchmark query fixtures, reviewer packets, annotation files or retrieval sidecars.
+
+To produce a descriptive outcome report, export the ledger through the recommendation feedback service, place the export in the git-ignored `data/recommendation-outcomes/` directory, then run:
+
+```bash
+npm run benchmark:outcomes:evaluate -- --input data/recommendation-outcomes/<export>.json
+```
+
+The evaluator reports engagement and explicit feedback separately, with task/engine/position/retrieval-source slices. Its default minimum is 20 exposures per group before rates and reason breakdowns are shown. This threshold is a reporting floor, not statistical power. The report is local-only and observational; it cannot establish population-level effects or causal ranking lift because the current ledger has no cross-user cohort identity. Retrieval-source slices overlap when multiple channels contributed to an impression and must not be summed. Completion is not treated as satisfaction, and no-interaction exposures remain unlabelled.

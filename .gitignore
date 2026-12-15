@@ -22,3 +22,7 @@ data/benchmarks/retrieval-results/**/*.json
 
 # Generated, snapshot-specific offline benchmark run files
 data/benchmarks/queries/prepared/**/*.json
+
+# Personal recommendation outcome exports and reports (local only)
+data/recommendation-outcomes/**/*.json
+data/recommendation-outcomes/*.json
