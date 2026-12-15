@@ -177,7 +177,12 @@ describe("production catalogue build and activation orchestration", () => {
     const deps = dependencies(batch([]));
     await assert.rejects(buildAndActivateProductionCatalogue({
       records: [record(99)],
-      identityRepository: deps.identityRepository,
+      identityRepository: {
+        async readResolvedIdentities() {
+          deps.calls.push("read-identities");
+          return batch([]);
+        },
+      },
       catalogueRepository: deps.catalogueRepository,
       createdAt: fetchedAt,
     }), /Cannot create an empty production catalogue generation/);
