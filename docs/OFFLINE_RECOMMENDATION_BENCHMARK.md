@@ -37,6 +37,8 @@ The snapshot ID fingerprints the capture timestamp, as-of date, provider endpoin
 
 The prepared run file stores the expected `catalogueSnapshotId`. Execution validates the loaded snapshot and rejects it if its ID differs from the ID bound during preparation. The retrieval manifest also records the snapshot capture time, as-of date, provider endpoint, query hash and full slice-selection metadata. Annotation compilation validates the snapshot and requires the same snapshot ID carried by the reviewer annotations.
 
+Snapshot files and prepared run files created before the complete fingerprint and prepared-run identity check must be regenerated. Do not edit their IDs by hand to bypass validation.
+
 ## Popularity and retrieval separation
 
 The local index is built only from benchmark ItemProfiles. Popularity, favourites, average score and catalogue URLs are not part of those profiles. The top-popularity baseline is selected separately from snapshot popularity, excluding query anchors, and is added as a benchmark control source. It is never blended into channel scores.
