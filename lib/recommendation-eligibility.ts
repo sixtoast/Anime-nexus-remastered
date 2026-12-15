@@ -117,10 +117,14 @@ function evaluateHardConstraints(
     else if (facts.episodes > constraints.maxEpisodes) reasons.push("episode-limit-exceeded");
   }
   if (constraints.maxRuntimeMinutes !== undefined) {
+    const derivedEpisodeRuntime = facts.format !== null &&
+      facts.format !== "MOVIE" && facts.format !== "MANGA" &&
+      facts.episodes !== null && facts.episodeDurationMinutes !== null
+      ? facts.episodes * facts.episodeDurationMinutes
+      : null;
     const runtime = facts.totalRuntimeMinutes ??
-      (facts.format !== null && facts.format !== "MOVIE" && facts.format !== "MANGA" &&
-        facts.episodes !== null && facts.episodeDurationMinutes !== null
-        ? facts.episodes * facts.episodeDurationMinutes
+      (derivedEpisodeRuntime !== null && Number.isFinite(derivedEpisodeRuntime)
+        ? derivedEpisodeRuntime
         : null);
     if (runtime === null || !Number.isFinite(runtime) || runtime <= 0) addUnknown(reasons, "runtime-unknown");
     else if (runtime > constraints.maxRuntimeMinutes) reasons.push("runtime-limit-exceeded");
