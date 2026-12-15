@@ -27,4 +27,7 @@ Distinct-feature counting is performed once per candidate rather than repeatedly
 
 ## Validation
 
-Pending pull-request CI.
+- PR #97 library test workflow `49606620953`: **309 tests / 41 suites / 0 failures**.
+- PR #97 quality workflow `49606621067`: artwork-layout tests passed; TypeScript check failed on the same pre-existing unrelated UI error `app/anime/[id]/page.tsx:83` (`ArtworkResolution` not narrowed to the approved-artwork shape). The UI file was not changed.
+- Merged squash commit: `f6c319cf051bc11403b15e81a7a74cffd7f541a9`.
+- Branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
