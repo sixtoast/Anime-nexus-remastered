@@ -256,7 +256,7 @@ function isTitleObject(value: unknown): boolean {
 }
 function isAniListMedia(value: unknown): value is AniListMedia {
   if (!isObject(value) || !Number.isSafeInteger(value.id) || Number(value.id) <= 0) return false;
-  if (!isNullableNumber(value.idMal) || !isTitleObject(value.title) ||
+  if (!("idMal" in value) || !isNullableNumber(value.idMal) || !isTitleObject(value.title) ||
       !isNullableString(value.description) || !isNullableString(value.format) ||
       !isNullableString(value.status) || !isNullableString(value.season) ||
       !isNullableNumber(value.seasonYear) || !isDateObject(value.startDate) ||
@@ -268,9 +268,11 @@ function isAniListMedia(value: unknown): value is AniListMedia {
   if (value.tags !== undefined && value.tags !== null && (
     !Array.isArray(value.tags) || !value.tags.every(tag =>
       isObject(tag) && Number.isSafeInteger(tag.id) && Number(tag.id) > 0 &&
-      typeof tag.name === "string" && isNullableString(tag.category) &&
-      isNullableNumber(tag.rank) && isNullableBoolean(tag.isGeneralSpoiler) &&
-      isNullableBoolean(tag.isMediaSpoiler) && isNullableBoolean(tag.isAdult)
+      typeof tag.name === "string" && "category" in tag && isNullableString(tag.category) &&
+      "rank" in tag && isNullableNumber(tag.rank) &&
+      "isGeneralSpoiler" in tag && isNullableBoolean(tag.isGeneralSpoiler) &&
+      "isMediaSpoiler" in tag && isNullableBoolean(tag.isMediaSpoiler) &&
+      "isAdult" in tag && isNullableBoolean(tag.isAdult)
     )
   )) return false;
   if (value.studios !== undefined && value.studios !== null && (
@@ -294,7 +296,7 @@ function isAniListMedia(value: unknown): value is AniListMedia {
     !isObject(value.relations) ||
     (value.relations.edges !== undefined && value.relations.edges !== null &&
       (!Array.isArray(value.relations.edges) || !value.relations.edges.every(edge =>
-        isObject(edge) && typeof edge.relationType === "string" &&
+        isObject(edge) && typeof edge.relationType === "string" && "node" in edge &&
         (edge.node === null || (isObject(edge.node) &&
           Number.isSafeInteger(edge.node.id) && Number(edge.node.id) > 0 &&
           isNullableString(edge.node.format) && isTitleObject(edge.node.title)))
