@@ -108,7 +108,7 @@ The collection stage returns only the rehydrated `AnimeDetailRecord[]` and recon
 
 The preview function has no catalogue repository dependency and cannot persist or activate. It is the dry-run boundary for reviewing the result of collection before a separately approved persistence/activation operation. A preview's identity revision may become stale later; the existing activation compare-and-swap remains mandatory and must reject stale revisions.
 
-`configuredWindows: "fetched-through-end"` means only that each configured slice reported no further page inside the fetched window. It does not mean the entire AniList catalogue has been discovered.
+`configuredWindows: "fetched-through-end"` means only that each configured slice reported no further page inside the fetched window. It does not mean the entire AniList catalogue has been discovered. `previewBoundedProductionCatalogue()` composes the collector and preview builder into one non-writing pipeline: bounded discovery → exact-ID hydration → one resolved-identity snapshot → validated schema-v3 preview. It exposes collection and build diagnostics but has no catalogue repository, persistence, activation or scheduler dependency. A collection failure short-circuits before identity lookup.
 
 ### 3.3 User preference model
 
