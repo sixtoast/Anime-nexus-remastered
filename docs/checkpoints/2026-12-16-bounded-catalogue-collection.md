@@ -29,3 +29,13 @@ Connect the existing single-page AniList production source and bounded exact-ID 
 ## Validation
 
 Pending exact-head CI. No database or production operation has been performed.
+
+
+## Final validation and merge
+
+- PR #126 merged by squash into `main` as `a079b607ea79b1f22377f6ddef5e6f18494d6cee`.
+- Exact tested PR head: `9ec18fe7e269f5cdf2a052ff46c97448cf513a28`.
+- Domain/library workflow run `49663411345`: **431/431 passed**, 0 failed.
+- Quality workflow run `49663411033`: artwork analysis and artwork layout selector passed; type-check failed only on the known unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing). No new backend TypeScript errors were reported; application build skipped because the type-check failed.
+- Vercel deployment status remains rate-limited for 24 hours; this is separate from GitHub Actions validation.
+- No UI, route, DB migration application, DB write, identity mutation, catalogue persistence/activation or scheduled job occurred.
