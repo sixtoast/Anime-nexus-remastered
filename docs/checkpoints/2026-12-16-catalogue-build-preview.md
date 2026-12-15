@@ -29,3 +29,17 @@ Provide a safe dry-run stage that consumes the bounded collection output, reads 
 - The API has no persistence/activation dependency.
 - Existing build-and-activate orchestration semantics and tests remain unchanged.
 - Library suite passes; quality has no new backend TypeScript errors beyond the known UI baseline issue.
+
+
+## Implementation on feature branch
+
+- Extracted the one-read identity mapping and schema-v3 snapshot construction into a shared `buildFromIdentitySnapshot()` helper.
+- Added `previewProductionCatalogue()`, which returns a validated content-addressed snapshot, `previewOnly: true`, identity revision, generation ID/hash, build diagnostics and configured-window truncation counts.
+- The preview input requires only records, coverage and a read-only identity repository. It has no catalogue repository dependency and no persistence/activation code path.
+- Refactored `buildAndActivateProductionCatalogue()` to use the shared build helper while retaining the existing persist → read active pointer → CAS activate order.
+- Added tests for validated preview output, exactly one identity read, no activation field/dependency, adult/unresolved exclusions and truncated-window diagnostics.
+- Updated `docs/RECOMMENDATION_ENGINE_SPEC.md`.
+
+## Validation
+
+Pending exact-head CI. No production database operation has been performed.
