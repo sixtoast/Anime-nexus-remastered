@@ -35,3 +35,17 @@ The persistent catalogue migration from PR #108 must be applied through the appr
 ## Validation status
 
 CI pending.
+
+## CI and merge outcome
+
+- Initial CI exposed one faulty test fixture: the fully unresolved input case reused a mock that asserted the requested AniList ID list was empty. The fixture now returns an empty identity batch for the supplied record, allowing the snapshot builder's empty-generation guard to be exercised.
+- Final library workflow: **368/368 tests passed across 48 suites**.
+- Artwork-analysis and artwork-layout checks passed.
+- Quality workflow reaches the existing application type-check and fails only at the pre-existing unrelated UI error `app/anime/[id]/page.tsx:83`: `ArtworkResolution` is not assignable to the approved artwork type. No new backend TypeScript errors were reported.
+- PR #110 merged successfully by squash. Merge commit: `5a4b7f763cd92ed52439f3bd65abd178816a29ae`.
+- Feature branch `backend/catalogue-build-activation-orchestration` reset to main; compare verified identical, **0 ahead / 0 behind**.
+- No UI files changed.
+
+## Operational follow-up
+
+This completes the orchestration code path but does not make the catalogue live by itself. The migration from PR #108 is still unapplied, and no bounded AniList ingestion source/job is configured by this PR. Before production activation, apply the migration through the approved Neon process, provide a bounded live-record batch from an explicitly configured ingestion job, and run a dry-run/build verification before first activation. No automatic crawl, schedule, API route or UI integration was added.
