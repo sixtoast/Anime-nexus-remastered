@@ -43,3 +43,13 @@ Provide a safe dry-run stage that consumes the bounded collection output, reads 
 ## Validation
 
 Pending exact-head CI. No production database operation has been performed.
+
+
+## Final validation and merge
+
+- PR #129 merged by squash into `main` as `cdfda59547d8477ddb5871643ddb5d8795bb8126`.
+- Exact tested PR head: `09ea81b68e17d1624984999ab17d25142142a92b`.
+- Domain/library workflow run `49663935633`: **440/440 passed**, 0 failed.
+- Quality workflow run `49663935792`: artwork analysis and artwork layout selector passed; type-check failed only on the known unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing). No new backend TypeScript errors were reported; application build skipped because the type-check failed.
+- Vercel deployment status remains rate-limited for 24 hours; this is separate from GitHub Actions validation.
+- No UI, route, database migration application, database write, catalogue persistence/activation or scheduled job occurred.
