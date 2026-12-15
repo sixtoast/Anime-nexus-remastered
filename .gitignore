@@ -26,3 +26,7 @@ data/benchmarks/queries/prepared/**/*.json
 # Personal recommendation outcome exports and reports (local only)
 data/recommendation-outcomes/**/*.json
 data/recommendation-outcomes/*.json
+
+# Generated production-identity dry-run audit outputs (local only)
+data/identity-audits/*.json
+data/identity-audits/**/*.json
