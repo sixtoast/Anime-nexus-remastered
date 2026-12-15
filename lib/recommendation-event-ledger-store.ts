@@ -186,18 +186,19 @@ function applyRetentionPolicy(
     selected.sort((left, right) => (left.sequence ?? 0) - (right.sequence ?? 0));
   }
 
-  const retainedIds = new Set(selected.map(record => record.event.eventId));
   const retainedImpressionIds = new Set(
     selected.flatMap(record => record.event.kind === "impression" ? [record.event.impressionId] : []),
   );
-
   selected = selected.filter(record => {
     const event = record.event;
-    if (event.kind === "interaction" && event.impressionId &&
-        !retainedImpressionIds.has(event.impressionId)) return false;
-    if (event.kind === "retraction" && !retainedIds.has(event.targetEventId)) return false;
-    return true;
+    return !(event.kind === "interaction" && event.impressionId &&
+      !retainedImpressionIds.has(event.impressionId));
   });
+
+  const retainedIds = new Set(selected.map(record => record.event.eventId));
+  selected = selected.filter(record =>
+    record.event.kind !== "retraction" || retainedIds.has(record.event.targetEventId),
+  );
 
   return selected;
 }
