@@ -102,7 +102,8 @@ function buildFacts(record: AnimeDetailRecord): ObservedCatalogueFact[] {
   addFact(facts, record, "genres", record.genres.value?.filter(Boolean).join(" ") ?? null, "Media.genres");
   const safeTags = (record.tags.value ?? []).filter(tag =>
     tag.isAdult === false && tag.isGeneralSpoiler === false &&
-    tag.isMediaSpoiler === false && Number.isFinite(tag.rank) && tag.rank >= 18,
+    tag.isMediaSpoiler === false && typeof tag.rank === "number" &&
+    Number.isFinite(tag.rank) && tag.rank >= 18,
   );
   addFact(facts, record, "tags", [...new Set(safeTags.map(tag => tag.name))].join(" ") || null, "Media.tags");
   if (record.seasonYear.value !== null) addFact(facts, record, "releaseYear", record.seasonYear.value, "Media.seasonYear");
@@ -132,7 +133,8 @@ function buildFeatures(record: AnimeDetailRecord): ItemProfile["features"] {
   }
   for (const tag of record.tags.value ?? []) {
     if (tag.isAdult !== false || tag.isGeneralSpoiler !== false ||
-        tag.isMediaSpoiler !== false || !Number.isFinite(tag.rank) || tag.rank < 18) continue;
+        tag.isMediaSpoiler !== false || typeof tag.rank !== "number" ||
+        !Number.isFinite(tag.rank) || tag.rank < 18) continue;
     const relevance = Math.max(0, Math.min(100, tag.rank)) / 100;
     for (const rule of TAG_RULES[normalise(tag.name)] ?? []) {
       output.push(createInterpretedFeatureEvidence({
