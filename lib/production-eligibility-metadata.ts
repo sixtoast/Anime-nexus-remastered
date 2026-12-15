@@ -79,7 +79,8 @@ function mapContentTags(
   if (!aggregate.fact || typeof aggregate.fact.value !== "string" || !aggregate.fact.value.trim()) {
     return { value: null, provenance: null, count: 0, conflict: false };
   }
-  if (tagFacts.some(fact => typeof fact.value !== "string" || !fact.value.trim())) {
+  if (tagFacts.some(fact => typeof fact.value !== "string" || !fact.value.trim() ||
+      fact.source !== aggregate.fact!.source)) {
     return { value: null, provenance: null, count: 0, conflict: true };
   }
   const values = [...new Set(tagFacts.map(fact => String(fact.value).trim()))].sort((a, b) => a.localeCompare(b));
