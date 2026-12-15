@@ -180,7 +180,7 @@ Every recommendation should be explainable from stored evidence:
 - friction/unknowns that may matter;
 - evidence coverage and confidence.
 
-Do not say “you will love this”, “very strong match” or “likely to finish” from an uncalibrated score. Explanations must not invent facts about a series or claim that a user likes something based on mere exposure. Matched feature evidence now carries the candidate's source references and the preference source-event IDs that contributed to its aggregate; taste clusters also retain the selected supporting like-event IDs, so later explanations can be audited back to their evidence. A deterministic explanation builder now emits structured reason codes, provenance and caveats without generating unsupported natural-language claims.
+Do not say “you will love this”, “very strong match” or “likely to finish” from an uncalibrated score. Explanations must not invent facts about a series or claim that a user likes something based on mere exposure. Matched feature evidence now carries the candidate's source references and the preference source-event IDs that contributed to its aggregate; taste clusters also retain the selected supporting like-event IDs, so later explanations can be audited back to their evidence. A deterministic explanation builder now emits structured reason codes, provenance and caveats without generating unsupported natural-language claims. The versioned backend orchestration facade composes retrieval, eligibility, preference matching, ranking evidence, an injected scoring policy, list optimisation and explanations; unresolved hard-constraint evidence is excluded from scoring. Impression persistence remains a separate ledger operation.
 
 ### 3.9 Feedback and outcome ledger
 
