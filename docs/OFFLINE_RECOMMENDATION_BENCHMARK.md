@@ -31,6 +31,12 @@ Each frozen snapshot slice records the actual `pagesRequested` and `pagesFetched
 
 A truncated snapshot is still a valid bounded benchmark catalogue, but its slice metadata must remain visible in the run manifest and must not be described as a complete provider catalogue.
 
+## Frozen snapshot identity and run provenance
+
+The snapshot ID fingerprints the capture timestamp, as-of date, provider endpoint, GraphQL query hash, selection policy, configured page budget, per-slice pagination metadata and frozen item contents. This means even an empty snapshot has a distinct identity when its capture time or page budget changes.
+
+The prepared run file stores the expected `catalogueSnapshotId`. Execution validates the loaded snapshot and rejects it if its ID differs from the ID bound during preparation. The retrieval manifest also records the snapshot capture time, as-of date, provider endpoint, query hash and full slice-selection metadata. Annotation compilation validates the snapshot and requires the same snapshot ID carried by the reviewer annotations.
+
 ## Popularity and retrieval separation
 
 The local index is built only from benchmark ItemProfiles. Popularity, favourites, average score and catalogue URLs are not part of those profiles. The top-popularity baseline is selected separately from snapshot popularity, excluding query anchors, and is added as a benchmark control source. It is never blended into channel scores.
