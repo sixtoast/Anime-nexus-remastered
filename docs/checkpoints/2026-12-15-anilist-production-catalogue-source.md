@@ -16,7 +16,7 @@ Provide a production-only, rate-limited AniList page source that maps live provi
 
 - `perPage` is limited to 50 and `page * perPage` to 5,000 records, matching AniList's documented Page depth limit.
 - Pagination must use `hasNextPage`; the provider docs warn that total/lastPage can be inaccurate.
-- The source fetches one page at a time. It does **not** claim that one sort slice or one 5,000-record window is the complete AniList catalogue. A later crawl coordinator must persist slice coverage/diagnostics and refuse activation if a configured slice is truncated.
+- The page source fetches one page at a time. `collectBoundedProductionCatalogue()` now composes explicit sort slices, follows `hasNextPage` through each configured window, records truncation in the coverage manifest and rehydrates the exact unique ID set. It still does **not** claim that one bounded discovery cohort is the complete AniList catalogue. The collection stage itself does not persist or activate generations.
 - Default request spacing is 2,100 ms, below the currently documented degraded 30 requests/minute ceiling. The source serialises concurrent callers, respects `Retry-After` / `X-RateLimit-Reset`, and bounds retries to five.
 - HTTP/GraphQL rate limits, network failures and malformed responses remain distinct failure outcomes.
 
