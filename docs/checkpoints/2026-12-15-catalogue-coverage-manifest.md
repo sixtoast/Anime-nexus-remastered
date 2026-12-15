@@ -38,3 +38,15 @@ The AniList production page source intentionally respects the provider's 5,000-r
 ## Validation status
 
 CI pending.
+
+## Orchestration integration
+
+- `buildAndActivateProductionCatalogue` now requires a coverage manifest and passes it into snapshot construction. It cannot persist or activate a generation without reconciled coverage metadata.
+- Existing orchestration tests were updated to supply explicit bounded coverage for each fixture.
+
+## Validation
+
+- Library suite: **384/384 passed**.
+- Quality workflow: artwork checks and all 384 tests passed.
+- Application type-check fails only at the known, unrelated UI issue `app/anime/[id]/page.tsx:83` (`ArtworkResolution` union not assignable to the approved-artwork-only prop). No new backend or test TypeScript errors.
+- Migration `0003_catalogue_coverage_manifest.sql` is not applied to Neon.
