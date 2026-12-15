@@ -201,7 +201,7 @@ describe("production recommendation runtime", () => {
     assert.equal(result.runtime.missingEligibilityMetadataCount, 0);
     assert.equal(result.recommendation.diagnostics.retrievedCount, 1);
     assert.equal(result.recommendation.diagnostics.scoredCount, 1);
-    assert.equal(result.recommendation.list.selected[0]?.item.canonicalId, canonicalId);
+    assert.equal(result.recommendation.list.selected[0]?.candidateId, canonicalId);
     assert.equal(scoreCalls, 1);
   });
 
