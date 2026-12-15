@@ -116,18 +116,22 @@ function validateMedia(value: unknown, index: number): asserts value is AniListB
   requireNullableInt(requireField(value, "updatedAt", path), `${path}.updatedAt`, 0);
 }
 
-/** Require an ID-filtered response to contain exactly the requested unique records and no further page. */
+/**
+ * Require an ID-filtered response to contain exactly the requested unique records.
+ * Do not use Page.pageInfo.hasNextPage as a completeness signal here: the observed
+ * AniList id_in response returned every requested ID while still setting it true.
+ * The bounded request (at most 50 IDs and perPage=50) is complete only when the
+ * returned ID set exactly equals the requested set.
+ */
 export function assertExactAniListIdSet(
   media: readonly AniListBenchmarkMedia[],
   requestedIds: readonly number[],
-  hasNextPage: boolean,
 ): void {
   if (requestedIds.length === 0 || requestedIds.length > 50 ||
       requestedIds.some(id => !Number.isSafeInteger(id) || id < 1) ||
       new Set(requestedIds).size !== requestedIds.length) {
     throw new TypeError("Requested AniList ID set must contain 1 to 50 unique positive safe integers");
   }
-  if (hasNextPage) throw new Error("AniList returned an unexpected additional page for the required-ID slice");
   const returnedIds = new Set(media.map(item => item.id));
   if (returnedIds.size !== media.length) throw new Error("AniList returned duplicate records for the required-ID slice");
   const requested = new Set(requestedIds);
