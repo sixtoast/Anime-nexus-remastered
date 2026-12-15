@@ -85,10 +85,16 @@ export interface IdentityAssignment {
   readonly canonicalId: CanonicalAnimeId;
 }
 
+export type IdentityConflictReason =
+  | "canonical-assignment-conflict"
+  | "provider-identifier-collision";
+
 export interface ConflictedAnimeIdentity extends IdentityRecordBase {
   readonly state: "conflicted";
   readonly canonicalId: null;
+  readonly reason: IdentityConflictReason;
   readonly conflicts: readonly IdentityAssignment[];
+  readonly conflictEvidence: readonly IdentityMappingEvidence[];
 }
 
 export type AnimeIdentityRecord =
@@ -254,6 +260,46 @@ export function createConflictedAnimeIdentity(input: {
   identifiers: readonly ProviderIdentifier[];
   evidence?: readonly IdentityMappingEvidence[];
   conflicts: readonly IdentityAssignment[];
+  reason?: IdentityConflictReason;
+  conflictEvidence?: readonly IdentityMappingEvidence[];
+}): ConflictedAnimeIdentity {
+  const distinctConflicts = new Set(
+    input.conflicts.map((item) =>
+      `${providerIdentifierKey(item.identifier)}=>${item.canonicalId}`,
+    ),
+  );
+  const hasAssignmentConflict = distinctConflicts.size >= 2;
+  const identifiersByProvider = new Map<string, Set<string>>();
+  for (const identifier of input.identifiers) {
+    const ids = identifiersByProvider.get(identifier.provider) ?? new Set<string>();
+    ids.add(identifier.id);
+    identifiersByProvider.set(identifier.provider, ids);
+  }
+  const hasProviderCollision = [...identifiersByProvider.values()].some(ids => ids.size > 1);
+  const reason = input.reason ?? (
+    hasAssignmentConflict ? "canonical-assignment-conflict" : "provider-identifier-collision"
+  );
+  const conflictEvidence = [...(input.conflictEvidence ?? [])];
+
+  if (reason === "canonical-assignment-conflict" && !hasAssignmentConflict) {
+    throw new TypeError("A canonical assignment conflict requires at least two distinct competing assignments");
+  }
+  if (
+    reason === "provider-identifier-collision" &&
+    (!hasProviderCollision || conflictEvidence.length === 0)
+  ) {
+    throw new TypeError("A provider identifier collision requires multiple IDs in one provider namespace and supporting mapping evidence");
+  }
+
+  return {
+    state: "conflicted",
+    canonicalId: null,
+    reason,
+    identifiers: [...input.identifiers],
+    evidence: [...(input.evidence ?? [])],
+    conflicts: [...input.conflicts],
+    conflictEvidence,
+  };
 }): ConflictedAnimeIdentity {
   const distinctConflicts = new Set(
     input.conflicts.map((item) =>
