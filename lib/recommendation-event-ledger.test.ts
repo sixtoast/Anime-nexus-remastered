@@ -142,6 +142,14 @@ describe("recommendation event ledger", () => {
     })), /cannot mix requests/);
   });
 
+  it("preserves unknown pre-optimisation rank instead of inventing one", () => {
+    const ledger = appendRecommendationLedgerEvent(consentedLedger(), impression({
+      rank: null, position: 0,
+    }));
+    const saved = ledger.events.find(event => event.kind === "impression");
+    assert.equal(saved?.kind === "impression" ? saved.rank : -1, null);
+  });
+
   it("does not project learning evidence after consent is withdrawn", () => {
     const ledger = appendRecommendationLedgerEvent(consentedLedger(), impression());
     const withdrawn = appendRecommendationLedgerEvent(
