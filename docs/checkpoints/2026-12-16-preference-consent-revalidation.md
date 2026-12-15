@@ -44,3 +44,9 @@ Preserve the existing cold-start contract: when no consented preference snapshot
 - Added tests for stable revision, withdrawal during scoring, ledger mutation during scoring and cold-start without consent.
 - Updated the recommendation engine specification.
 - Pending exact-head CI. No production operation has been performed.
+
+
+## Pull request
+
+- Draft PR #130: https://github.com/sixtoast/Anime-nexus-remustered/pull/130
+- Exact-head CI is pending. No production operation has been performed.
