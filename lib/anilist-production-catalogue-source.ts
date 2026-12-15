@@ -268,7 +268,7 @@ export class AniListProductionCatalogueSource {
   private readonly maxAttempts: number;
   private readonly now: () => number;
   private readonly sleep: (milliseconds: number) => Promise<void>;
-  private lastRequestAt = 0;
+  private lastRequestAt: number | null = null;
 
   constructor(options: AniListProductionCatalogueSourceOptions = {}) {
     this.fetcher = options.fetcher ?? ((input, init) => fetch(input, init));
@@ -286,7 +286,7 @@ export class AniListProductionCatalogueSource {
   }
 
   private async waitForRequestSlot(): Promise<void> {
-    if (!this.lastRequestAt) return;
+    if (this.lastRequestAt === null) return;
     const remaining = this.minimumRequestIntervalMs - (this.now() - this.lastRequestAt);
     if (remaining > 0) await this.sleep(remaining);
   }
@@ -306,7 +306,7 @@ export class AniListProductionCatalogueSource {
     for (let attempt = 0; attempt < this.maxAttempts; attempt += 1) {
       await this.waitForRequestSlot();
       this.lastRequestAt = this.now();
-      let response: Response | null = null;
+      let response: Response;
       try {
         response = await this.fetcher(ANILIST_PRODUCTION_CATALOGUE_ENDPOINT, {
           method: "POST",
@@ -318,39 +318,53 @@ export class AniListProductionCatalogueSource {
           body: JSON.stringify(request),
           signal: AbortSignal.timeout(15_000),
         });
-        if (!response.ok) {
-          const retryable = response.status === 408 || response.status === 425 ||
-            response.status === 429 || response.status >= 500;
-          if (!retryable) return { status: "unavailable", reason: "provider-error" };
-          if (attempt === this.maxAttempts - 1) {
-            return {
-              status: "unavailable",
-              reason: response.status === 429 ? "rate-limited" : "provider-error",
-            };
-          }
+      } catch {
+        if (attempt === this.maxAttempts - 1) {
+          return { status: "unavailable", reason: "provider-error" };
+        }
+        await this.sleep(Math.min(1_000 * 2 ** attempt, 60_000));
+        continue;
+      }
+
+      if (!response.ok) {
+        const retryable = response.status === 408 || response.status === 425 ||
+          response.status === 429 || response.status >= 500;
+        if (!retryable) return { status: "unavailable", reason: "provider-error" };
+        if (attempt === this.maxAttempts - 1) {
+          return {
+            status: "unavailable",
+            reason: response.status === 429 ? "rate-limited" : "provider-error",
+          };
+        }
+        const delay = retryAfterMs(response, this.now()) ?? Math.min(1_000 * 2 ** attempt, 60_000);
+        if (delay > 15 * 60_000) return { status: "unavailable", reason: "rate-limited" };
+        await this.sleep(delay);
+        continue;
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return { status: "unavailable", reason: "invalid-response" };
+      }
+      if (isObject(payload) && graphQLError(payload)) {
+        const rateLimited = Array.isArray(payload.errors) && payload.errors.some(error =>
+          isObject(error) && (
+            error.status === 429 ||
+            (typeof error.message === "string" && /too many requests/i.test(error.message))
+          ),
+        );
+        if (rateLimited && attempt < this.maxAttempts - 1) {
           const delay = retryAfterMs(response, this.now()) ?? Math.min(1_000 * 2 ** attempt, 60_000);
           if (delay > 15 * 60_000) return { status: "unavailable", reason: "rate-limited" };
           await this.sleep(delay);
           continue;
         }
+        return { status: "unavailable", reason: rateLimited ? "rate-limited" : "invalid-response" };
+      }
 
-        const payload: unknown = await response.json();
-        if (isObject(payload) && graphQLError(payload)) {
-          const rateLimited = Array.isArray(payload.errors) && payload.errors.some(error =>
-            isObject(error) && (
-              error.status === 429 ||
-              (typeof error.message === "string" && /too many requests/i.test(error.message))
-            ),
-          );
-          if (rateLimited && attempt < this.maxAttempts - 1) {
-            const delay = retryAfterMs(response, this.now()) ?? Math.min(1_000 * 2 ** attempt, 60_000);
-            if (delay > 15 * 60_000) return { status: "unavailable", reason: "rate-limited" };
-            await this.sleep(delay);
-            continue;
-          }
-          return { status: "unavailable", reason: rateLimited ? "rate-limited" : "invalid-response" };
-        }
-
+      try {
         const fetchedAt = new Date(this.now()).toISOString();
         const page = parseAniListProductionCataloguePage(payload, {
           page: request.variables.page,
@@ -369,14 +383,8 @@ export class AniListProductionCatalogueSource {
             },
           },
         };
-      } catch (error) {
-        if (error instanceof TypeError) {
-          return { status: "unavailable", reason: "invalid-response" };
-        }
-        if (attempt === this.maxAttempts - 1) {
-          return { status: "unavailable", reason: "provider-error" };
-        }
-        await this.sleep(Math.min(1_000 * 2 ** attempt, 60_000));
+      } catch {
+        return { status: "unavailable", reason: "invalid-response" };
       }
     }
     return { status: "unavailable", reason: "provider-error" };
