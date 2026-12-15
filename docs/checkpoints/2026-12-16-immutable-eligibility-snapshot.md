@@ -45,3 +45,9 @@ Reason: the current generation ID is content-addressed from the catalogue snapsh
 - Updated adapter documentation to describe schema-v3 immutable binding.
 - Added tests for eligibility-only provenance changes changing the generation ID even when ItemProfile content is unchanged, exact metadata/profile identity alignment, missing provenance rejection, no circular generation-ID field in the hashed content, and request-time freshness downgrade after persistence.
 - Pending exact-head CI. No DB migration or production catalogue activation has been performed.
+
+
+## Pull request
+
+- Draft PR #118: https://github.com/sixtoast/Anime-nexus-remustered/pull/118
+- Exact-head CI is pending. Migration `0004` is committed only; it has not been applied.
