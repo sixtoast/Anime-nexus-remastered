@@ -55,3 +55,9 @@ Connect the live AniList catalogue boundary to the existing hard-eligibility pip
 ## Validation
 
 Pending CI on the exact feature branch head. Do not merge until the library workflow passes and the quality workflow is inspected for new backend TypeScript errors.
+
+
+## Pull request
+
+- Draft PR #115: https://github.com/sixtoast/Anime-nexus-remustered/pull/115
+- CI is pending on the exact branch head. No merge or production operation has been performed.
