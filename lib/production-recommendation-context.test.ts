@@ -141,6 +141,11 @@ describe("production recommendation catalogue context", () => {
     assert.equal(tv.episodeDurationMinutes, 24);
     assert.equal(tv.releaseYear, 2024);
     assert.deepEqual(tv.contentTags, ["Friends to Lovers"]);
+    const tvMetadata = context.eligibilityMetadataById.get(identity(1).canonicalId)!;
+    assert.equal(tvMetadata.provenance.format?.sourceField, "Media.format");
+    assert.equal(tvMetadata.provenance.episodes?.sourceField, "Media.episodes");
+    assert.equal(tvMetadata.provenance.episodeDurationMinutes?.sourceField, "Media.duration");
+    assert.equal(tvMetadata.provenance.releaseYear?.sourceField, "Media.seasonYear");
     assert.equal(tv.audioLanguages, null);
     assert.equal(tv.hasDub, null);
     assert.equal(tv.availability, null);
