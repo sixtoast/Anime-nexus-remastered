@@ -62,10 +62,34 @@ function exactAgreement<T>(pairs: readonly Pair<T>[]): number | null {
 export function evaluateRecommendationBenchmarkAgreement(
   annotations: Pick<RecommendationBenchmarkAnnotationSet, "benchmarkId" | "catalogueSnapshotId" | "candidatePools" | "ratings">,
 ): RecommendationBenchmarkAgreementReport {
+  if (!annotations.benchmarkId.trim() || !annotations.catalogueSnapshotId.trim()) {
+    throw new TypeError("Benchmark and catalogue snapshot IDs are required");
+  }
+  if (!Array.isArray(annotations.candidatePools) || !Array.isArray(annotations.ratings)) {
+    throw new TypeError("Candidate pools and ratings must be arrays");
+  }
+  const pooledPairs = new Set<string>();
+  const poolQueryIds = new Set<string>();
+  for (const pool of annotations.candidatePools) {
+    if (!pool.queryId.trim() || poolQueryIds.has(pool.queryId) || pool.blindReview !== true) {
+      throw new TypeError("Candidate pools must have unique query IDs and retain blind-review status");
+    }
+    poolQueryIds.add(pool.queryId);
+    if (!Array.isArray(pool.candidateEntityIds) || new Set(pool.candidateEntityIds).size !== pool.candidateEntityIds.length) {
+      throw new TypeError("Candidate IDs must be unique within each review pool");
+    }
+    for (const candidateId of pool.candidateEntityIds) pooledPairs.add(pool.queryId + "\\u0000" + candidateId);
+  }
   const ratingsByPair = new Map<string, typeof annotations.ratings[number][]>();
   for (const rating of annotations.ratings) {
-    const key = `${rating.queryId}\u0000${rating.candidateEntityId}`;
-    ratingsByPair.set(key, [...(ratingsByPair.get(key) ?? []), rating]);
+    const key = rating.queryId + "\\u0000" + rating.candidateEntityId;
+    if (!pooledPairs.has(key)) throw new TypeError("Rating references a candidate outside its declared review pool");
+    const existing = ratingsByPair.get(key) ?? [];
+    if (existing.length >= 2) throw new TypeError("A candidate cannot have more than two initial reviewer ratings");
+    if (existing.some(item => item.reviewerId === rating.reviewerId)) {
+      throw new TypeError("Initial reviewer ratings must come from independent reviewers");
+    }
+    ratingsByPair.set(key, [...existing, rating]);
   }
   const scorePairs: Pair<BenchmarkRelevanceScore>[] = [];
   const constraintPairs: Pair<BenchmarkConstraintFit>[] = [];
