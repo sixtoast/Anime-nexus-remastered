@@ -98,3 +98,16 @@ The freshness-policy version and stale/unknown counts are retained in hydration 
 - Records are sorted by canonical ID and validated for field types, provenance and timestamp chronology before the snapshot hash is accepted.
 - Metadata is committed in the same immutable generation payload; it is not stored in a separately mutable table.
 - Changing an eligibility fact changes the generation hash/ID, even if the interpreted ItemProfile features remain unchanged.
+
+
+## Consented recommendation request orchestration
+
+`lib/consented-production-recommendation.ts` is the in-process composition boundary between the production catalogue context and `recommendAnime`.
+
+- Requires recommendation-learning consent before projecting user preferences.
+- Builds the preference profile and stable/recent/session aggregates from one verified ledger revision and the exact ItemProfiles in the active catalogue generation.
+- Requires the preference snapshot's `asOf` timestamp to match the recommendation request time.
+- Runs the existing pure recommendation service only with explicit scoring, list, explanation and eligibility-freshness policies.
+- Re-reads the ledger after scoring and discards the result if consent was withdrawn or the ledger revision changed during the request.
+
+This is not an HTTP route and does not define a production scorer. Blocked, hidden, seen, in-progress and deferred state is still supplied explicitly by the caller; no unsupported inference from feedback events is made.
