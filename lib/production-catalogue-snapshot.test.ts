@@ -260,6 +260,7 @@ test("commits eligibility provenance into the generation hash independently of I
 test("requires one sorted eligibility record for each exact profile identity", () => {
   const snapshot = build([record(1), record(2)]).snapshot;
   assert.equal(snapshot.eligibilityMetadata.length, 2);
+  assert.equal("catalogueSnapshotId" in snapshot.eligibilityMetadata[0]!, false);
   assert.deepEqual(
     snapshot.eligibilityMetadata.map(item => item.canonicalId),
     snapshot.profiles.map(item => item.canonicalId),
