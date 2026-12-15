@@ -59,6 +59,33 @@ export interface AniListBenchmarkSnapshot {
 function sha256(value: string): string { return createHash("sha256").update(value).digest("hex"); }
 function validTimestamp(value: string): boolean { return Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value; }
 
+function snapshotFingerprint(input: {
+  readonly capturedAt: string;
+  readonly asOfDate: string;
+  readonly querySha256: string;
+  readonly pagesPerSliceLimit: number;
+  readonly slices: AniListBenchmarkSnapshot["selection"]["slices"];
+  readonly items: readonly AniListBenchmarkItem[];
+}): string {
+  return sha256(JSON.stringify({
+    schemaVersion: 1,
+    capturedAt: input.capturedAt,
+    asOfDate: input.asOfDate,
+    source: {
+      provider: "anilist",
+      endpoint: ANILIST_BENCHMARK_ENDPOINT,
+      querySha256: input.querySha256,
+    },
+    selection: {
+      mediaType: "ANIME",
+      adultPolicy: "exclude-true-and-unknown",
+      pagesPerSliceLimit: input.pagesPerSliceLimit,
+      slices: input.slices,
+    },
+    items: input.items,
+  })).slice(0, 16);
+}
+
 /** Stable benchmark-only identity; never use it in production profiles or persistence. */
 export function createBenchmarkEntityId(anilistId: number): CanonicalAnimeId {
   if (!Number.isSafeInteger(anilistId) || anilistId <= 0) throw new RangeError("AniList ID must be a positive safe integer");
@@ -115,10 +142,16 @@ export function createAniListBenchmarkSnapshot(input: {
   });
   const items = [...itemsById.values()].sort((a,b) => Number(a.providerIdentifier.id)-Number(b.providerIdentifier.id));
   const asOfDate = input.capturedAt.slice(0,10); const querySha256 = sha256(ANILIST_BENCHMARK_QUERY);
-  const descriptor = JSON.stringify({ asOfDate, querySha256, slices, items });
   const snapshot: AniListBenchmarkSnapshot = {
     schemaVersion: 1,
-    snapshotId: `anilist-${asOfDate}-${sha256(descriptor).slice(0,16)}`,
+    snapshotId: `anilist-${asOfDate}-${snapshotFingerprint({
+      capturedAt: input.capturedAt,
+      asOfDate,
+      querySha256,
+      pagesPerSliceLimit: input.pagesPerSliceLimit,
+      slices,
+      items,
+    })}`,
     capturedAt: input.capturedAt,
     asOfDate,
     source: { provider: "anilist", endpoint: ANILIST_BENCHMARK_ENDPOINT, querySha256, documentation: ANILIST_BENCHMARK_DOCUMENTATION },
@@ -181,12 +214,13 @@ export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnaps
     if (item.benchmarkEntityId !== createBenchmarkEntityId(Number(id))) throw new TypeError("Benchmark entity ID does not match the provider-only benchmark identity");
     if (item.capturedAt !== snapshot.capturedAt) throw new TypeError("Item capture time must match the frozen snapshot capture time");
   }
-  const descriptor = JSON.stringify({
+  const expectedId = `anilist-${snapshot.asOfDate}-${snapshotFingerprint({
+    capturedAt: snapshot.capturedAt,
     asOfDate: snapshot.asOfDate,
     querySha256: snapshot.source.querySha256,
+    pagesPerSliceLimit: snapshot.selection.pagesPerSliceLimit,
     slices: snapshot.selection.slices,
     items: snapshot.items,
-  });
-  const expectedId = `anilist-${snapshot.asOfDate}-${sha256(descriptor).slice(0,16)}`;
+  })}`;
   if (snapshot.snapshotId !== expectedId) throw new TypeError("Snapshot ID does not match its frozen contents");
 }
