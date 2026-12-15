@@ -17,6 +17,20 @@ const ratings:BenchmarkCandidateRating[]=[
 function annotation(overrides:Partial<RecommendationBenchmarkAnnotationSet>={}):RecommendationBenchmarkAnnotationSet{return{schemaVersion:1,protocolVersion:"1.0.0",benchmarkId:"benchmark-v1",catalogueSnapshotId:snapshot.snapshotId,createdAt:"2026-12-13T12:00:00.000Z",queries:[{queryId:"mood-1",task:"mood",intentText:"Find a funny fantasy anime with strong character chemistry.",asOfDate:snapshot.asOfDate,anchorEntityIds:[],sliceLabels:["mood","comedy"]}],candidatePools:[{queryId:"mood-1",candidateEntityIds:[a,b,c,d],blindReview:true}],ratings,adjudications:[],...overrides};}
 describe("recommendation benchmark annotations",()=>{
 it("compiles only relevant items that also satisfy hard constraints",()=>{const r=compileRecommendationBenchmarkRelevance({annotations:annotation(),snapshot,compiledAt:"2026-12-13T13:00:00.000Z"});assert.deepEqual(r.queries[0].relevantCanonicalIds,[a]);assert.equal(r.queries[0].task,"mood");assert.equal(r.queries[0].unresolvedConstraintCount,1);assert.equal(r.queries[0].ineligibleCandidateCount,1);assert.equal(r.queries[0].nonRelevantCandidateCount,1);assert.equal(r.totals.pooledCandidateCount,4);assert.deepEqual(r.queries[0].gradedJudgements?.map(item=>[item.candidateEntityId,item.score,item.constraintFit,item.adjudicated]),[[a,3,"pass",false],[b,1,"pass",false],[c,3,"fail",false],[d,2,"unknown",false]]);});
+it("rejects annotation sets created before the frozen snapshot",()=>{
+  const beforeCapture=annotation({createdAt:"2026-12-13T11:59:59.000Z"});
+  assert.throws(()=>validateRecommendationBenchmarkAnnotations(beforeCapture,snapshot),/cannot precede the frozen snapshot capture/);
+});
+it("rejects reviewer decisions timestamped before the annotation set existed",()=>{
+  const laterCreated=annotation({createdAt:"2026-12-13T12:12:00.000Z"});
+  assert.throws(()=>validateRecommendationBenchmarkAnnotations(laterCreated,snapshot),/ratings cannot precede annotation set creation/);
+  const earlyAdjudication=annotation({
+    ratings:ratings.map(item=>item.candidateEntityId===a&&item.reviewerId==="reviewer-b"?{...item,score:1 as const}:item),
+    adjudications:[{queryId:"mood-1",candidateEntityId:a,adjudicatorId:"reviewer-c",score:2,constraintFit:"pass",reasonCodes:["premise-fit"],adjudicatedAt:"2026-12-13T12:11:00.000Z",decisionNote:"The title matches the requested tone and premise."}],
+    createdAt:"2026-12-13T12:12:00.000Z",
+  });
+  assert.throws(()=>validateRecommendationBenchmarkAnnotations(earlyAdjudication,snapshot),/ratings cannot precede annotation set creation/);
+});
 it("requires two independent reviewers for every pooled candidate",()=>{const partial=annotation({ratings:ratings.filter(item=>item.reviewerId==="reviewer-a")});assert.throws(()=>compileRecommendationBenchmarkRelevance({annotations:partial,snapshot,compiledAt:"2026-12-13T13:00:00.000Z"}),/exactly two independent initial reviewer ratings/);});
 it("does not compile labels before the latest review or adjudication",()=>{assert.throws(()=>compileRecommendationBenchmarkRelevance({annotations:annotation(),snapshot,compiledAt:"2026-12-13T12:00:00.000Z"}),/must not precede the latest reviewer decision/);const disagreed=ratings.map(item=>item.candidateEntityId===a&&item.reviewerId==="reviewer-b"?{...item,score:1 as const}:item);const resolved=annotation({ratings:disagreed,adjudications:[{queryId:"mood-1",candidateEntityId:a,adjudicatorId:"reviewer-c",score:2,constraintFit:"pass",reasonCodes:["premise-fit"],adjudicatedAt:"2026-12-13T12:30:00.000Z",decisionNote:"The title matches the requested tone and premise."}]});assert.throws(()=>compileRecommendationBenchmarkRelevance({annotations:resolved,snapshot,compiledAt:"2026-12-13T12:29:00.000Z"}),/must not precede the latest reviewer decision/);});
 it("requires exactly two initial reviewers per candidate",()=>{const extra=[...ratings,{...ratings[0],reviewerId:"reviewer-c"}];assert.throws(()=>validateRecommendationBenchmarkAnnotations(annotation({ratings:extra}),snapshot,true),/exactly two independent initial reviewer ratings/);});
