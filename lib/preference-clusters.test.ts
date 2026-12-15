@@ -75,6 +75,7 @@ describe("multi-interest taste cluster discovery", () => {
       ["action-intensity", "romance"],
     ]);
     assert.equal(result.clusters[0].supportingItemCount, 2);
+    assert.deepEqual(result.clusters[0].supportingEventIds, ["like:3", "like:4"]);
     assert.equal(result.clusters[0].cohesion, 0.5);
     assert.equal(result.diagnostics.abstained, false);
   });
