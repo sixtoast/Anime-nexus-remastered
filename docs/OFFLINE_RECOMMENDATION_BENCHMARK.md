@@ -29,7 +29,7 @@ Random controls are seeded per query. Editorial controls are optional and must r
 
 For each query:
 - private retrieval result JSON, including channel scores, admission order and pre/post-quota audit sets;
-- when the programmatic service adapter is enabled, a private `RecommendationServiceResult` containing eligibility diagnostics, relevance-only ranks, scores and explanations;
+- through the programmatic API, an optional `RecommendationServiceResult` containing eligibility diagnostics, relevance-only ranks, scores and explanations. Callers must persist this output separately and privately;
 - reviewer-pool JSON, containing only blind candidate details;
 - annotation-template JSON, ready for two independent reviewers;
 - private provenance sidecar, including channel and baseline source attribution.
@@ -54,7 +54,7 @@ By default it writes `data/benchmarks/catalogue-snapshots/anilist-YYYY-MM-DD.jso
 
 ## Boundaries
 
-No external calls, model inference, UI changes, production IDs or production profile writes. Benchmark IDs stay in the benchmark namespace. The runner prepares evidence for human review; it does not generate relevance labels or tune ranking weights automatically. The service adapter keeps ranked output separate from the blinded reviewer packet. It is a replay/evaluation seam only: its injected scorer must be evaluated against adjudicated labels before any production use.
+No external calls, model inference, UI changes, production IDs or production profile writes. Benchmark IDs stay in the benchmark namespace. The runner prepares evidence for human review; it does not generate relevance labels or tune ranking weights automatically. The service adapter returns ranked output separately from the blinded reviewer packet. The JSON CLI remains retrieval-only because scorer functions are injected programmatically. Any caller persisting the service result must keep it private. This is a replay/evaluation seam only: its injected scorer must be evaluated against adjudicated labels before any production use.
 
 ## Example run-file shape
 
