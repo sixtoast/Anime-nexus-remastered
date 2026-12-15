@@ -36,3 +36,17 @@ Schema v3 now stores eligibility metadata content in the same immutable content 
 - Active pointer and generation are read in one repeatable-read transaction.
 - A stale active pointer cannot be served.
 - Existing library tests pass; quality logs contain no new backend TypeScript errors beyond the known UI baseline issue.
+
+
+## Implementation on feature branch
+
+- Added `lib/production-catalogue-runtime.ts` with `createProductionCatalogueRuntimeContext()`.
+- It validates one schema-v3 immutable generation and materialises the local index, canonical-ID keyed ItemProfile map and eligibility map. Eligibility records receive the exact generation ID only after snapshot validation.
+- Added `PostgresProductionCatalogueRepository.readActiveGenerationSnapshot()`. It reads identity revision, active pointer and generation payload in one repeatable-read, read-only transaction.
+- The repository returns explicit `empty`, `stale` or `ready` states. Stale pointers expose no generation payload. Missing payloads and stored-row/payload mismatches fail closed.
+- Added tests for paired runtime map consistency, tampered snapshot rejection, active generation read ordering, empty catalogue, stale identity pointer and missing generation payload.
+- Updated `docs/RECOMMENDATION_ENGINE_SPEC.md` with the production read boundary.
+
+## Validation
+
+Pending exact-head CI. No merge or production database operation has been performed.
