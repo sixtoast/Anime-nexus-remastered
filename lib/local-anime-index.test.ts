@@ -208,6 +208,9 @@ describe("provider-neutral local anime index", () => {
     assert.deepEqual(result.hits.map(hit => hit.canonicalId), [ids[1]]);
     assert.equal(result.diagnostics.truncated, true);
     assert.deepEqual(result.hits[0].matchedFeatures, ["humour", "romance"]);
+    // One visit per matching feature posting: action (1), romance (2), humour (1).
+    // The lookup does not scan all catalogue profiles for each channel.
+    assert.equal(result.diagnostics.featurePostingVisitCount, 4);
   });
 
   it("uses BM25 lexical retrieval over local title and synopsis facts", () => {
