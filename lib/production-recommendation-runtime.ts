@@ -13,6 +13,7 @@ import type { RecommendationEligibilityUserState } from "./recommendation-eligib
 import type { CandidateRetrievalPolicy } from "./recommendation-retrieval.ts";
 import { buildUserPreferenceProfile } from "./user-preference-profile.ts";
 import type { RecommendationFeedbackService } from "./recommendation-feedback-service.ts";
+import { hasRecommendationLearningConsent } from "./recommendation-event-ledger.ts";
 import {
   recommendAnime,
   type RecommendationScoringPolicy,
@@ -21,19 +22,30 @@ import {
 import type { RecommendationListOptimisationPolicy } from "./recommendation-list-optimiser.ts";
 import type { RecommendationExplanationPolicy } from "./recommendation-explanation.ts";
 
-export interface ProductionRecommendationRuntimeResult {
-  readonly recommendation: RecommendationServiceResult;
-  readonly runtime: {
-    readonly catalogueGenerationId: string;
-    readonly identityRevision: number;
-    readonly indexedProfileCount: number;
-    readonly eligibilityMetadataRecordCount: number;
-    readonly missingEligibilityMetadataCount: number;
-    readonly preferenceSnapshotRevision: number | null;
-    readonly hasConsentedPreferenceSnapshot: boolean;
-    readonly preferenceEvidenceUsedCount: number;
-  };
+export interface ProductionRecommendationRuntimeDiagnostics {
+  readonly catalogueGenerationId: string;
+  readonly identityRevision: number;
+  readonly indexedProfileCount: number;
+  readonly eligibilityMetadataRecordCount: number;
+  readonly missingEligibilityMetadataCount: number;
+  readonly preferenceSnapshotRevision: number | null;
+  readonly hasConsentedPreferenceSnapshot: boolean;
+  readonly preferenceEvidenceUsedCount: number;
 }
+
+export type ProductionRecommendationRuntimeResult =
+  | {
+      readonly status: "ready";
+      readonly recommendation: RecommendationServiceResult;
+      readonly runtime: ProductionRecommendationRuntimeDiagnostics;
+    }
+  | {
+      readonly status: "discarded";
+      readonly reason: "consent-withdrawn" | "ledger-revision-changed";
+      readonly preferenceSnapshotRevision: number;
+      readonly currentLedgerRevision: number;
+      readonly runtime: ProductionRecommendationRuntimeDiagnostics;
+    };
 
 /**
  * Compose the canonical catalogue runtime context and one revision-verified
@@ -47,7 +59,7 @@ export async function runProductionRecommendation(input: {
   readonly snapshot: ProductionCatalogueSnapshot;
   readonly request: RecommendationRequest;
   readonly now: string;
-  readonly feedbackService: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot">;
+  readonly feedbackService: Pick<RecommendationFeedbackService, "buildPreferenceSnapshot" | "snapshot">;
   readonly userState: RecommendationEligibilityUserState;
   readonly eligibilityFreshnessPolicy: EligibilityMetadataFreshnessPolicy;
   readonly scoringPolicy: RecommendationScoringPolicy;
@@ -127,20 +139,44 @@ export async function runProductionRecommendation(input: {
     explanationPolicy: input.explanationPolicy,
   });
 
-  return {
-    recommendation,
-    runtime: {
-      catalogueGenerationId: catalogueRuntime.generationId,
-      identityRevision: catalogueRuntime.identityRevision,
-      indexedProfileCount: catalogueRuntime.profileCount,
-      eligibilityMetadataRecordCount: catalogueRuntime.eligibilityMetadataById.size,
-      missingEligibilityMetadataCount: Math.max(
-        0,
-        catalogueRuntime.profileCount - catalogueRuntime.eligibilityMetadataById.size,
-      ),
-      preferenceSnapshotRevision: preferenceSnapshot?.snapshotRevision ?? null,
-      hasConsentedPreferenceSnapshot: preferenceSnapshot !== null,
-      preferenceEvidenceUsedCount: preferences.stableEvidence.length,
-    },
+  const runtime: ProductionRecommendationRuntimeDiagnostics = {
+    catalogueGenerationId: catalogueRuntime.generationId,
+    identityRevision: catalogueRuntime.identityRevision,
+    indexedProfileCount: catalogueRuntime.profileCount,
+    eligibilityMetadataRecordCount: catalogueRuntime.eligibilityMetadataById.size,
+    missingEligibilityMetadataCount: Math.max(
+      0,
+      catalogueRuntime.profileCount - catalogueRuntime.eligibilityMetadataById.size,
+    ),
+    preferenceSnapshotRevision: preferenceSnapshot?.snapshotRevision ?? null,
+    hasConsentedPreferenceSnapshot: preferenceSnapshot !== null,
+    preferenceEvidenceUsedCount: preferences.stableEvidence.length,
   };
+
+  // Cold-start recommendations use no preference evidence and remain available
+  // without learning consent. Only a result that used a consented snapshot
+  // requires a post-score ledger revalidation.
+  if (preferenceSnapshot) {
+    const latestLedger = await input.feedbackService.snapshot();
+    if (!hasRecommendationLearningConsent(latestLedger.ledger)) {
+      return {
+        status: "discarded",
+        reason: "consent-withdrawn",
+        preferenceSnapshotRevision: preferenceSnapshot.snapshotRevision,
+        currentLedgerRevision: latestLedger.revision,
+        runtime,
+      };
+    }
+    if (latestLedger.revision !== preferenceSnapshot.snapshotRevision) {
+      return {
+        status: "discarded",
+        reason: "ledger-revision-changed",
+        preferenceSnapshotRevision: preferenceSnapshot.snapshotRevision,
+        currentLedgerRevision: latestLedger.revision,
+        runtime,
+      };
+    }
+  }
+
+  return { status: "ready", recommendation, runtime };
 }
