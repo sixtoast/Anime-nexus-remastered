@@ -33,7 +33,7 @@ function impression(overrides: Partial<RecommendationImpressionEvent> = {}): Rec
     impressionId: "impression-1", recommendationSetId: "set-1",
     requestId: "request-1", itemId: itemA, task: "for_you",
     rank: 2, position: 0, engineVersion: "ranker-v1",
-    retrievalSources: ["feature-index", "item-neighbour"],
+    retrievalSources: ["preference-profile", "item-neighbour"],
     occurredAt: t1, recordedAt: t1, ...overrides,
   };
 }
