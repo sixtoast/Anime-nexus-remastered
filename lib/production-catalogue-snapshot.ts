@@ -123,7 +123,8 @@ function validateProductionCatalogueCoverage(
   coverage: ProductionCatalogueCoverage,
   inputRecordCount: number,
 ): ProductionCatalogueCoverage {
-  if (coverage.provider !== "anilist" || coverage.scope !== "bounded-discovery-cohort") {
+  if (!coverage || typeof coverage !== "object" ||
+      coverage.provider !== "anilist" || coverage.scope !== "bounded-discovery-cohort") {
     throw new TypeError("Production catalogue coverage scope is invalid");
   }
   if (!Array.isArray(coverage.slices) || coverage.slices.length === 0) {
@@ -137,7 +138,8 @@ function validateProductionCatalogueCoverage(
   let observedRecords = 0;
   const seenSorts = new Set<string>();
   for (const slice of coverage.slices) {
-    if (!allowedSorts.has(slice.sort) || seenSorts.has(slice.sort) ||
+    if (!slice || typeof slice !== "object" ||
+        !allowedSorts.has(slice.sort) || seenSorts.has(slice.sort) ||
         slice.sort <= previousSort) {
       throw new TypeError("Production catalogue coverage slices must use unique, sorted AniList sort modes");
     }
