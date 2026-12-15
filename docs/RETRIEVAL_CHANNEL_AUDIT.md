@@ -53,3 +53,8 @@ All candidates are checked against the exact frozen catalogue snapshot by the ex
 ## Boundaries
 
 Backend-only. No UI, ranking weights, cross-channel score blending or live provider calls. The work improves measurement and auditability; it does not claim that any channel is more relevant until human judgements exist.
+
+
+## Preference retrieval index efficiency
+
+Preference-profile lookup traverses the inverted posting list for each positive preference channel instead of scanning every catalogue profile repeatedly. Its diagnostics expose `featurePostingVisitCount`, the total posting entries visited across channels. This is an operational work counter, not a relevance or ranking signal. It makes sparse-query behaviour observable and allows future catalogue-scale benchmarks to compare work against the total profile count without relying on wall-clock timing.
