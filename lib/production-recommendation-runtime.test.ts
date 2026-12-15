@@ -315,7 +315,7 @@ describe("production recommendation runtime", () => {
     };
     await assert.rejects(
       () => run({ feedbackService: mismatchedService }),
-      /Preference snapshot timestamp does not match/,
+      /Preference snapshot revision or timestamp is invalid/,
     );
   });
 
