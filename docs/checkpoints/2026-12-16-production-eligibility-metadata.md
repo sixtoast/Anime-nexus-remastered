@@ -77,3 +77,10 @@ Pending CI on the exact feature branch head. Do not merge until the library work
 - Type-check failed only on the existing unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing). No new backend TypeScript errors were reported. Application build was skipped because type-check failed (run `49659333163`).
 - The only commit after the tested code head is a documentation-only checkpoint update; no source or test files changed after `f365b23...`.
 - PR #115 remains draft and unmerged pending final exact-head confirmation and review of the integration boundary.
+
+
+## Final provenance hardening
+
+- Added a chronology invariant to generic eligibility hydration: an observed fact cannot post-date the retrieval that recorded it.
+- Added a regression test where both timestamps are otherwise valid and within the snapshot, but observation occurs after retrieval.
+- This is a source change after the earlier 404/404 run; rerun CI on the new head before merge.
