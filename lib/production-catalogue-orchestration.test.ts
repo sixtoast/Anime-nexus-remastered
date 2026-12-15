@@ -12,7 +12,11 @@ import type {
   ActiveProductionCatalogueGeneration,
   PostgresProductionCatalogueRepository,
 } from "./postgres-production-catalogue-repository.ts";
-import { buildAndActivateProductionCatalogue } from "./production-catalogue-orchestration.ts";
+import {
+  buildAndActivateProductionCatalogue,
+  previewProductionCatalogue,
+} from "./production-catalogue-orchestration.ts";
+import { validateProductionCatalogueSnapshot } from "./production-catalogue-snapshot.ts";
 
 const fetchedAt = "2026-12-15T12:00:00.000Z";
 function fact<T>(value: T | null) {
@@ -209,4 +213,63 @@ describe("production catalogue build and activation orchestration", () => {
     }), /Cannot create an empty production catalogue generation/);
     assert.deepEqual(deps.calls, ["read-identities"]);
   });
+
+  it("previews and validates a generation with one identity read and no persistence dependency", async () => {
+    const deps = dependencies(batch([1, 2]));
+    const preview = await previewProductionCatalogue({
+      records: [record(1), record(2)],
+      identityRepository: deps.identityRepository,
+      coverage: coverageFor(2),
+      createdAt: fetchedAt,
+    });
+
+    assert.deepEqual(deps.calls, ["read-identities"]);
+    assert.equal(preview.previewOnly, true);
+    assert.equal(validateProductionCatalogueSnapshot(preview.snapshot), preview.snapshot);
+    assert.equal(preview.snapshot.profileCount, 2);
+    assert.equal(preview.diagnostics.generationId, preview.snapshot.generationId);
+    assert.equal(preview.diagnostics.contentSha256, preview.snapshot.contentSha256);
+    assert.equal(preview.diagnostics.identityRevision, 12);
+    assert.equal(preview.diagnostics.configuredWindows, "fetched-through-end");
+    assert.equal(preview.diagnostics.truncatedSliceCount, 0);
+    assert.equal("activation" in preview, false);
+  });
+
+  it("reports adult, unresolved and bounded-window exclusions without writing", async () => {
+    const deps = dependencies(batch([1]));
+    const records = [record(1), record(2), ...Array.from({ length: 48 }, (_, index) => record(index + 3, true))];
+    const coverage = {
+      ...coverageFor(50),
+      slices: [{
+        sort: "POPULARITY_DESC" as const,
+        pageSize: 50,
+        maxPages: 1,
+        pagesFetched: 1,
+        recordObservations: 50,
+        hasMoreBeyondWindow: true,
+      }],
+      sourceRecordCount: 50,
+      uniqueRecordCount: 50,
+      duplicateObservationCount: 0,
+    };
+    const preview = await previewProductionCatalogue({
+      records,
+      identityRepository: {
+        async readResolvedIdentities() {
+          deps.calls.push("read-identities");
+          return batch([1]);
+        },
+      },
+      coverage,
+      createdAt: fetchedAt,
+    });
+
+    assert.deepEqual(deps.calls, ["read-identities"]);
+    assert.equal(preview.snapshot.profileCount, 1);
+    assert.equal(preview.diagnostics.excludedUnresolvedIdentityCount, 1);
+    assert.equal(preview.diagnostics.excludedAdultOrUnknownCount, 48);
+    assert.equal(preview.diagnostics.configuredWindows, "truncated-at-window");
+    assert.equal(preview.diagnostics.truncatedSliceCount, 1);
+  });
+
 });
