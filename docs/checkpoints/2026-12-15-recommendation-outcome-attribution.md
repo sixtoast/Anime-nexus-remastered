@@ -29,4 +29,4 @@ The ledger stores exposures and interactions, but evaluation and model-learning 
 
 ## Validation
 
-Pending CI after commit.
+Library CI passed: 266 tests across 38 suites, 0 failures. The quality workflow's artwork-analysis and layout-selector checks passed. Application typecheck then failed only on the existing, untouched UI mismatch at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` versus the approved-artwork shape); the build was skipped after that failure. No errors were reported in the new attribution module or its tests.
