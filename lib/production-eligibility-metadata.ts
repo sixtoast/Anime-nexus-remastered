@@ -119,7 +119,8 @@ function mapProfile(
   let conflicts = 0;
 
   const formatSelection = selectFact(profile.facts, "format");
-  const format = !formatSelection.conflict && typeof formatSelection.fact?.value === "string" &&
+  const format = !formatSelection.conflict && formatSelection.fact &&
+    typeof formatSelection.fact.value === "string" &&
     FORMATS.has(formatSelection.fact.value as AnimeFormat)
     ? formatSelection.fact.value as AnimeFormat
     : null;
@@ -132,7 +133,8 @@ function mapProfile(
   }
 
   const episodesSelection = selectFact(profile.facts, "episodes");
-  const episodes = !episodesSelection.conflict && validPositiveInteger(episodesSelection.fact?.value)
+  const episodes = !episodesSelection.conflict && episodesSelection.fact &&
+    validPositiveInteger(episodesSelection.fact.value)
     ? episodesSelection.fact.value
     : null;
   if (episodes !== null && episodesSelection.fact) {
@@ -144,7 +146,8 @@ function mapProfile(
   }
 
   const durationSelection = selectFact(profile.facts, "episodeDurationMinutes");
-  const episodeDurationMinutes = !durationSelection.conflict && validPositiveNumber(durationSelection.fact?.value)
+  const episodeDurationMinutes = !durationSelection.conflict && durationSelection.fact &&
+    validPositiveNumber(durationSelection.fact.value)
     ? durationSelection.fact.value
     : null;
   if (episodeDurationMinutes !== null && durationSelection.fact) {
@@ -158,7 +161,8 @@ function mapProfile(
   // AniList Media.duration is episode length, not total film runtime. A separate
   // provider fact must explicitly supply totalRuntimeMinutes before it is used.
   const runtimeSelection = selectFact(profile.facts, "totalRuntimeMinutes");
-  const totalRuntimeMinutes = !runtimeSelection.conflict && validPositiveNumber(runtimeSelection.fact?.value)
+  const totalRuntimeMinutes = !runtimeSelection.conflict && runtimeSelection.fact &&
+    validPositiveNumber(runtimeSelection.fact.value)
     ? runtimeSelection.fact.value
     : null;
   if (totalRuntimeMinutes !== null && runtimeSelection.fact) {
@@ -170,7 +174,8 @@ function mapProfile(
   }
 
   const yearSelection = selectFact(profile.facts, "releaseYear");
-  const releaseYear = !yearSelection.conflict && validYear(yearSelection.fact?.value)
+  const releaseYear = !yearSelection.conflict && yearSelection.fact &&
+    validYear(yearSelection.fact.value)
     ? yearSelection.fact.value
     : null;
   if (releaseYear !== null && yearSelection.fact) {
@@ -215,7 +220,7 @@ function mapProfile(
       provenance,
     },
     mapped,
-    unknown: 4 + (tags.value ? 0 : 1),
+    unknown,
     conflicts,
     contentTagCount: tags.count,
   };
