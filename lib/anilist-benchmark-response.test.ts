@@ -79,7 +79,7 @@ describe("AniList GraphQL page response validation", () => {
     assert.throws(() => parseAniListPagePayload(payload(), 1, 51), /requestedPerPage must be an integer from 1 to 50/);
   });
 
-  it("requires exact requested IDs with no missing, extra, duplicate or paginated results", () => {
+  it("requires exact requested IDs with no missing, extra or duplicate records", () => {
     const first = validMedia();
     const second = { ...validMedia(), id: 2 };
     const parsed = parseAniListPagePayload(payload([first, second]), 1);
