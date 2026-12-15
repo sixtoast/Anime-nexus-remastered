@@ -30,6 +30,15 @@ export interface ActiveProductionCatalogueGeneration {
   readonly isCurrent: boolean;
 }
 
+export type ActiveProductionCatalogueSnapshotReadResult =
+  | { readonly status: "empty"; readonly active: ActiveProductionCatalogueGeneration }
+  | { readonly status: "stale"; readonly active: ActiveProductionCatalogueGeneration }
+  | {
+      readonly status: "ready";
+      readonly active: ActiveProductionCatalogueGeneration;
+      readonly snapshot: ProductionCatalogueSnapshot;
+    };
+
 export interface PostgresProductionCatalogueRepositoryOptions {
   readonly connectionString?: string;
   /** Injection point for tests; production callers should omit this. */
@@ -260,6 +269,69 @@ export class PostgresProductionCatalogueRepository {
       const active = hydrateActive(result.rows[0], currentIdentityRevision);
       await client.query("COMMIT");
       return active;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Read the identity revision, active pointer and immutable payload from one
+   * repeatable-read snapshot. This prevents assembling a runtime from a pointer
+   * observed at one revision and a payload read from a different transaction.
+   */
+  async readActiveGenerationSnapshot(): Promise<ActiveProductionCatalogueSnapshotReadResult> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      const identityState = await client.query<{ revision: string } & QueryResultRow>(
+        `SELECT revision::text AS revision
+           FROM anime_identity_repository_state
+          WHERE singleton = true`,
+      );
+      if (!identityState.rows[0]) throw new Error("Anime identity repository state row is missing");
+      const currentIdentityRevision = safeRevision(
+        identityState.rows[0].revision,
+        "Current identity revision",
+      );
+      const activeResult = await client.query<ActiveGenerationRow>(
+        `SELECT generation_id, identity_revision::text AS identity_revision,
+                activation_version::text AS activation_version,
+                activated_at::text AS activated_at
+           FROM recommendation_catalogue_active_generation
+          WHERE singleton = true`,
+      );
+      if (!activeResult.rows[0]) throw new Error("Active production catalogue pointer row is missing");
+      const active = hydrateActive(activeResult.rows[0], currentIdentityRevision);
+      if (active.generationId === null) {
+        await client.query("COMMIT");
+        return { status: "empty", active };
+      }
+      if (!active.isCurrent) {
+        await client.query("COMMIT");
+        return { status: "stale", active };
+      }
+
+      const generationResult = await client.query<GenerationRow>(
+        `SELECT generation_id, identity_revision::text AS identity_revision,
+                profile_count, content_sha256, payload, created_at::text AS created_at
+           FROM recommendation_catalogue_generations
+          WHERE generation_id = $1`,
+        [active.generationId],
+      );
+      if (!generationResult.rows[0]) {
+        throw new CatalogueGenerationNotFoundError(active.generationId);
+      }
+      const snapshot = hydrateGeneration(generationResult.rows[0]);
+      if (snapshot.generationId !== active.generationId ||
+          snapshot.identityRevision !== active.identityRevision ||
+          snapshot.identityRevision !== currentIdentityRevision) {
+        throw new TypeError("Active catalogue pointer does not match its immutable generation payload");
+      }
+      await client.query("COMMIT");
+      return { status: "ready", active, snapshot };
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       throw error;
