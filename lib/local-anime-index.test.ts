@@ -168,6 +168,48 @@ describe("provider-neutral local anime index", () => {
     assert.ok(tagHit.evidenceRefs.includes("anilist:tags"));
   });
 
+  it("uses breadth-first admission when a preference pool must be truncated", () => {
+    const index = new LocalAnimeIndex([
+      makeProfile(ids[0], "Action Only", "An action story.", ["action-intensity"]),
+      makeProfile(ids[1], "Romance Comedy", "A romance comedy.", ["romance", "humour"]),
+      makeProfile(ids[2], "Romance Only", "A romance story.", ["romance"]),
+    ]);
+    const preferences = {
+      schemaVersion: 1 as const,
+      stableEvidence: [],
+      recentEvidence: [],
+      sessionEvidence: [],
+      clusters: [{
+        id: "multi-interest",
+        label: "Multiple interests",
+        features: [
+          { feature: "action-intensity" as const, direction: "prefer" as const, strength: 0.8, evidenceCount: 1, confidence: 0.8 },
+          { feature: "romance" as const, direction: "prefer" as const, strength: 0.8, evidenceCount: 1, confidence: 0.8 },
+          { feature: "humour" as const, direction: "prefer" as const, strength: 0.8, evidenceCount: 1, confidence: 0.8 },
+        ],
+        supportingItemCount: 3,
+        cohesion: 0.7,
+        lastActiveAt: timestamp,
+      }],
+      dimensionCoverage: [],
+      generatedAt: timestamp,
+    };
+    const emptyWindow = (window: "stable" | "recent" | "session") => ({
+      window, asOf: timestamp, features: [], includedEvidenceCount: 0, ignoredNonDirectionalCount: 0,
+    });
+    const aggregates = {
+      schemaVersion: 1 as const,
+      generatedAt: timestamp,
+      stable: emptyWindow("stable"),
+      recent: emptyWindow("recent"),
+      session: emptyWindow("session"),
+    };
+    const result = index.searchByPreferenceProfile({ preferences, aggregates, limit: 1 });
+    assert.deepEqual(result.hits.map(hit => hit.canonicalId), [ids[1]]);
+    assert.equal(result.diagnostics.truncated, true);
+    assert.deepEqual(result.hits[0].matchedFeatures, ["humour", "romance"]);
+  });
+
   it("uses BM25 lexical retrieval over local title and synopsis facts", () => {
     const index = new LocalAnimeIndex(profiles);
     const hits = index.searchLexical(["romance", "friendship"], 10);
