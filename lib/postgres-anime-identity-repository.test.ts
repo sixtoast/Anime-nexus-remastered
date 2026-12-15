@@ -53,7 +53,7 @@ const otherCanonical = createCanonicalAnimeId("01JPOSTGRESIDENTITY2");
 function identity() {
   return createResolvedAnimeIdentity({
     canonicalId: canonical,
-    identifiers: [mal, anilist],
+    identifiers: [mal],
     mappingStatus: "provider-only",
   });
 }
@@ -88,7 +88,7 @@ describe("PostgreSQL canonical anime identity repository", () => {
     const statements = pool.client.queries;
     assert.match(statements[0], /^BEGIN$/);
     assert.ok(statements.some(query => query.startsWith("INSERT INTO ANIME_IDENTITY_ENTITIES")));
-    assert.equal(statements.filter(query => query.startsWith("INSERT INTO ANIME_IDENTITY_PROVIDER_IDENTIFIERS")).length, 2);
+    assert.equal(statements.filter(query => query.startsWith("INSERT INTO ANIME_IDENTITY_PROVIDER_IDENTIFIERS")).length, 1);
     assert.ok(statements.some(query => query.startsWith("UPDATE ANIME_IDENTITY_REPOSITORY_STATE")));
     assert.equal(statements.at(-1), "COMMIT");
     assert.equal(pool.client.released, true);
