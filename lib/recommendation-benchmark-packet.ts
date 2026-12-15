@@ -18,6 +18,7 @@ export interface BenchmarkReviewPacketCandidate {
   readonly title: string | null;
   readonly titleVariants: { readonly english: string | null; readonly romaji: string | null; readonly native: string | null };
   readonly format: string | null;
+  readonly status: string | null;
   readonly releaseYear: number | null;
   readonly episodes: number | null;
   readonly episodeDurationMinutes: number | null;
@@ -76,6 +77,7 @@ function candidateDetails(id: CanonicalAnimeId, snapshot: AniListBenchmarkSnapsh
     title: item.titles.preferred ?? item.titles.english ?? item.titles.romaji ?? item.titles.native,
     titleVariants: { english: item.titles.english, romaji: item.titles.romaji, native: item.titles.native },
     format: item.format,
+    status: item.status,
     releaseYear: item.releaseYear,
     episodes: item.episodes,
     episodeDurationMinutes: item.episodeDurationMinutes,
