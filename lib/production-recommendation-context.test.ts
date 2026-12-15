@@ -165,6 +165,16 @@ describe("production recommendation catalogue context", () => {
     assert.equal(context.diagnostics.eligibilityHydration.currentFieldCount, 1);
   });
 
+  it("rejects provider identity-map keys that do not match the resolved AniList identifier", () => {
+    const records = [record(101)];
+    const { snapshot } = makeSnapshot(records);
+    const mismatchedIdentities = new Map([[101, resolvedIdentity(102, idA)]]);
+    assert.throws(() => createProductionRecommendationCatalogueContext({
+      snapshot, records, identitiesByAniListId: mismatchedIdentities,
+      eligibilityFreshnessPolicy: freshnessPolicy,
+    }), /mismatched AniList identifier/);
+  });
+
   it("rejects raw records that do not match the immutable snapshot facts", () => {
     const snapshotRecords = [record(101)];
     const { snapshot, identities } = makeSnapshot(snapshotRecords);
