@@ -32,3 +32,20 @@ Connect the validated active catalogue runtime context and the coherent consente
 - No consent yields an empty content-only profile without accessing stale personal data.
 - Ranking requires an explicitly supplied scoring/list/explanation policy bundle.
 - Library suite passes; quality logs contain no new backend TypeScript errors beyond the known UI baseline issue.
+
+
+## Implementation on feature branch
+
+- Added `lib/production-recommendation-orchestration.ts` with `recommendFromProductionCatalogue()`.
+- Validates that the runtime index, ItemProfile map and eligibility map have matching counts and canonical IDs, and that every eligibility record is bound to the exact catalogue generation ID.
+- Requests one consent-verified preference snapshot using the exact ItemProfiles from that runtime generation and the request's `now`.
+- Validates preference ledger revision and timestamp consistency before using consented personalisation.
+- If consent is absent or the ledger cannot provide a stable snapshot, constructs an empty content-only profile/aggregate pair. It never reuses stale personal evidence.
+- Calls the existing `recommendAnime()` service with the runtime's index/maps/generation ID and explicit freshness, scorer, list and explanation policies.
+- Returns catalogue generation/identity revision and preference snapshot revision/personalisation mode with the service result.
+- Added tests for consented integration, content-only fallback, timestamp mismatch rejection and generation mismatch rejection.
+- Updated `docs/RECOMMENDATION_ENGINE_SPEC.md`.
+
+## Validation
+
+Pending exact-head CI. No database, catalogue or production operation has been performed.
