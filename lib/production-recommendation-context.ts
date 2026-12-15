@@ -1,11 +1,7 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import type { ItemProfile } from "./domain/recommendation.ts";
-import {
-  createLocalAnimeIndexFromSnapshot,
-  validateProductionCatalogueSnapshot,
-  type ProductionCatalogueSnapshot,
-} from "./production-catalogue-snapshot.ts";
-import type { LocalAnimeIndex, LocalAnimeIndexPolicy } from "./local-anime-index.ts";
+import type { ProductionCatalogueSnapshot } from "./production-catalogue-snapshot.ts";
+import { LocalAnimeIndex, type LocalAnimeIndexPolicy } from "./local-anime-index.ts";
 import {
   buildProductionEligibilityMetadata,
   type ProductionEligibilityMetadataBuildResult,
@@ -41,7 +37,10 @@ export function createProductionRecommendationCatalogueContext(
   snapshotInput: ProductionCatalogueSnapshot,
   indexPolicy?: LocalAnimeIndexPolicy,
 ): ProductionRecommendationCatalogueContext {
-  const snapshot = validateProductionCatalogueSnapshot(snapshotInput);
+  // This validates and deep-freezes the generation before any of its parts
+  // are assembled into recommendation inputs.
+  const eligibility = buildProductionEligibilityMetadata(snapshotInput);
+  const snapshot = snapshotInput;
   const itemProfilesById = new Map<CanonicalAnimeId, ItemProfile>();
   for (const profile of snapshot.profiles) {
     if (itemProfilesById.has(profile.canonicalId)) {
@@ -50,14 +49,13 @@ export function createProductionRecommendationCatalogueContext(
     itemProfilesById.set(profile.canonicalId, profile);
   }
 
-  const eligibility = buildProductionEligibilityMetadata(snapshot);
   const eligibilityHydration = hydrateCandidateEligibilityMetadata({
     candidateIds: [...itemProfilesById.keys()],
     recordsById: eligibility.recordsById,
     catalogueSnapshotId: snapshot.generationId,
     now: snapshot.createdAt,
   });
-  const index = createLocalAnimeIndexFromSnapshot(snapshot, indexPolicy);
+  const index = new LocalAnimeIndex(snapshot.profiles, indexPolicy);
   if (index.size !== snapshot.profileCount ||
       itemProfilesById.size !== snapshot.profileCount ||
       eligibility.recordsById.size !== snapshot.profileCount) {
