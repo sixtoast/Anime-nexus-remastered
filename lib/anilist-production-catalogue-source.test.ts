@@ -201,6 +201,32 @@ describe("AniList production catalogue page source", () => {
     assert.equal(result.page.rateLimit.remaining, 20);
   });
 
+  it("waits for the provider reset when a successful response exhausts the quota", async () => {
+    let now = 1_790_000_000_000;
+    let calls = 0;
+    const sleeps: number[] = [];
+    const source = new AniListProductionCatalogueSource({
+      fetcher: async (_url, init) => {
+        calls += 1;
+        const request = JSON.parse(String(init?.body)) as { variables: { page: number } };
+        const headers = request.variables.page === 1
+          ? { "x-ratelimit-limit": "30", "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1790000005" }
+          : { "x-ratelimit-limit": "30", "x-ratelimit-remaining": "29", "x-ratelimit-reset": "1790000060" };
+        return response(payload([media(request.variables.page + 10)], {
+          page: request.variables.page,
+        }), { headers });
+      },
+      minimumRequestIntervalMs: 2_100,
+      now: () => now,
+      sleep: async milliseconds => { sleeps.push(milliseconds); now += milliseconds; },
+    });
+
+    await source.fetchPage({ page: 1, perPage: 50, sort: "ID_DESC" });
+    await source.fetchPage({ page: 2, perPage: 50, sort: "ID_DESC" });
+    assert.equal(calls, 2);
+    assert.ok(sleeps.includes(5_000));
+  });
+
   it("enforces request spacing across separate page calls", async () => {
     let now = 0;
     const sleeps: number[] = [];
