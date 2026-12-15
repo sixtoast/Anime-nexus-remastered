@@ -6,7 +6,6 @@ import type { ItemProfile } from "./domain/recommendation.ts";
 import type { AnimeDetailRecord } from "./anime-catalogue.ts";
 import { LocalAnimeIndex, type LocalAnimeIndexPolicy } from "./local-anime-index.ts";
 import {
-  buildProductionCatalogueSnapshot,
   validateProductionCatalogueSnapshot,
   type ProductionCatalogueSnapshot,
 } from "./production-catalogue-snapshot.ts";
@@ -84,7 +83,7 @@ export function createProductionRecommendationCatalogueContext(input: {
     [...input.identitiesByAniListId].map(([providerId, identity]) => [
       providerId,
       identity.canonicalId,
-    ]),
+    ] as const),
   );
   const eligibility = buildProductionEligibilityMetadata({
     records: input.records,
