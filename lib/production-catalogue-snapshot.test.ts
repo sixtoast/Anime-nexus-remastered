@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildProductionCatalogueSnapshot,
+  createLocalAnimeIndexFromSnapshot,
+  validateProductionCatalogueSnapshot,
+} from "./production-catalogue-snapshot.ts";
+import {
+  createCanonicalAnimeId,
+  createProviderIdentifier,
+  createResolvedAnimeIdentity,
+} from "./domain/anime-identity.ts";
+import type { AnimeDetailRecord } from "./anime-catalogue.ts";
+
+const fetchedAt = "2026-12-15T12:00:00.000Z";
+function fact<T>(value: T | null) {
+  return {
+    value,
+    provenance: { source: "anilist" as const, sourceField: "fixture", reliability: "provider-record" as const, fetchedAt },
+  };
+}
+function record(id: number, adult: boolean | null = false): AnimeDetailRecord {
+  return {
+    identity: {
+      canonicalId: null,
+      anilistId: id,
+      malId: null,
+      providerIdentifiers: [createProviderIdentifier("anilist", id)],
+      mappingEvidence: [],
+      mappingStatus: "provider-only",
+    },
+    titles: { preferred: fact(`Anime ${id}`), english: fact(`Anime ${id}`), romaji: fact(null), native: fact(null) },
+    synopsis: fact("A test synopsis."),
+    format: fact("TV"),
+    status: fact("FINISHED"),
+    season: fact("SPRING"),
+    seasonYear: fact(2024),
+    startDate: fact("2024-04-01"),
+    endDate: fact(null),
+    episodes: fact(12),
+    episodeDurationMinutes: fact(24),
+    genres: fact(["Action"]),
+    tags: fact([]),
+    studios: fact([]),
+    averageScore: fact(80),
+    meanScore: fact(80),
+    popularity: fact(1000),
+    favourites: fact(10),
+    adult: fact(adult),
+    providerCoverAccent: fact(null),
+    trailer: fact(null),
+    relations: fact([]),
+    recommendations: fact([]),
+    sourceUrl: `https://anilist.co/anime/${id}`,
+    fetchedAt,
+    providerUpdatedAt: null,
+  };
+}
+function identity(id: number) {
+  return createResolvedAnimeIdentity({
+    canonicalId: createCanonicalAnimeId(`production-catalogue-${String(id).padStart(4, "0")}`),
+    identifiers: [createProviderIdentifier("anilist", id)],
+    mappingStatus: "provider-only",
+  });
+}
+function build(records: readonly AnimeDetailRecord[]) {
+  return buildProductionCatalogueSnapshot({
+    records,
+    identitiesByAniListId: new Map([[1, identity(1)], [2, identity(2)], [3, identity(3)]]),
+    identityRevision: 7,
+    createdAt: fetchedAt,
+  });
+}
+
+test("production catalogue snapshots are deterministic regardless of input order", () => {
+  const left = build([record(1), record(2)]);
+  const right = build([record(2), record(1)]);
+  assert.equal(left.snapshot.contentSha256, right.snapshot.contentSha256);
+  assert.equal(left.snapshot.generationId, right.snapshot.generationId);
+  assert.deepEqual(left.snapshot.profiles.map(profile => profile.canonicalId), [
+    identity(1).canonicalId,
+    identity(2).canonicalId,
+  ].sort());
+});
+
+test("excludes adult or unknown records and records without a resolved Nexus identity", () => {
+  const result = build([record(1, false), record(2, null), record(99, false)]);
+  assert.deepEqual(result.diagnostics, {
+    inputRecordCount: 3,
+    indexedProfileCount: 1,
+    excludedAdultOrUnknownCount: 1,
+    excludedUnresolvedIdentityCount: 1,
+  });
+  assert.equal(result.snapshot.profileCount, 1);
+});
+
+test("rejects duplicate provider records and duplicate canonical assignments", () => {
+  assert.throws(() => build([record(1), record(1)]), /Duplicate AniList record/);
+  const duplicateCanonical = buildProductionCatalogueSnapshot({
+    records: [record(1), record(2)],
+    identitiesByAniListId: new Map([[1, identity(1)], [2, identity(1)]]),
+    identityRevision: 7,
+    createdAt: fetchedAt,
+  });
+  assert.equal(duplicateCanonical.snapshot.profileCount, 2);
+});
+
+test("validates the immutable generation hash, ordering and payload", () => {
+  const snapshot = build([record(1), record(2)]).snapshot;
+  assert.equal(validateProductionCatalogueSnapshot(snapshot), snapshot);
+  const tampered = {
+    ...snapshot,
+    profiles: [snapshot.profiles[0], {
+      ...snapshot.profiles[1],
+      facts: [],
+    }],
+  };
+  assert.throws(() => validateProductionCatalogueSnapshot(tampered), /content hash/);
+  assert.ok(Object.isFrozen(snapshot));
+  assert.ok(Object.isFrozen(snapshot.profiles));
+  assert.ok(Object.isFrozen(snapshot.profiles[0].facts));
+});
+
+test("builds the existing local query index only from a validated production generation", () => {
+  const snapshot = build([record(1), record(2)]).snapshot;
+  const index = createLocalAnimeIndexFromSnapshot(snapshot);
+  assert.equal(index.size, 2);
+  assert.equal(index.diagnostics.profileCount, 2);
+  assert.ok(index.searchByFeatureTargets([
+    { feature: "action-intensity", direction: "prefer", importance: "strong" },
+  ], 10).length > 0);
+  const tampered = { ...snapshot, identityRevision: 8 };
+  assert.throws(() => createLocalAnimeIndexFromSnapshot(tampered), /content hash/);
+});
