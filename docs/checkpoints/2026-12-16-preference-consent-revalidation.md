@@ -32,3 +32,15 @@ Preserve the existing cold-start contract: when no consented preference snapshot
 - Cold-start recommendations remain available without using preference evidence.
 - Library tests pass; quality has no new backend TS errors beyond the known UI baseline.
 - Merge only after exact-head CI; reset branch and verify 0 ahead / 0 behind.
+
+
+## Implementation progress
+
+- Extended the canonical `runProductionRecommendation` feedback-service contract to permit a post-score ledger snapshot read.
+- After a consented preference snapshot is used and `recommendAnime` completes, the runtime now re-reads the ledger.
+- If consent is withdrawn, the runtime returns `status: "discarded"` with reason `consent-withdrawn`; if the revision changed, it returns `ledger-revision-changed`.
+- Discarded results deliberately omit the computed recommendation payload.
+- Cold-start behaviour is preserved: if no consented preference snapshot was used, the runtime returns the cold-start recommendation and does not perform an unnecessary post-score preference read.
+- Added tests for stable revision, withdrawal during scoring, ledger mutation during scoring and cold-start without consent.
+- Updated the recommendation engine specification.
+- Pending exact-head CI. No production operation has been performed.
