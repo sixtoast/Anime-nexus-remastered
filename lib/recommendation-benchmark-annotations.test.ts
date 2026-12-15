@@ -24,12 +24,13 @@ it("rejects annotation sets created before the frozen snapshot",()=>{
 it("rejects reviewer decisions timestamped before the annotation set existed",()=>{
   const laterCreated=annotation({createdAt:"2026-12-13T12:12:00.000Z"});
   assert.throws(()=>validateRecommendationBenchmarkAnnotations(laterCreated,snapshot),/ratings cannot precede annotation set creation/);
+  const lateRatings=ratings.map(item=>({...item,reviewedAt:item.reviewerId==="reviewer-a"?"2026-12-13T12:14:00.000Z":"2026-12-13T12:15:00.000Z"}));
   const earlyAdjudication=annotation({
-    ratings:ratings.map(item=>item.candidateEntityId===a&&item.reviewerId==="reviewer-b"?{...item,score:1 as const}:item),
-    adjudications:[{queryId:"mood-1",candidateEntityId:a,adjudicatorId:"reviewer-c",score:2,constraintFit:"pass",reasonCodes:["premise-fit"],adjudicatedAt:"2026-12-13T12:11:00.000Z",decisionNote:"The title matches the requested tone and premise."}],
-    createdAt:"2026-12-13T12:12:00.000Z",
+    ratings:lateRatings.map(item=>item.candidateEntityId===a&&item.reviewerId==="reviewer-b"?{...item,score:1 as const}:item),
+    adjudications:[{queryId:"mood-1",candidateEntityId:a,adjudicatorId:"reviewer-c",score:2,constraintFit:"pass",reasonCodes:["premise-fit"],adjudicatedAt:"2026-12-13T12:12:30.000Z",decisionNote:"The title matches the requested tone and premise."}],
+    createdAt:"2026-12-13T12:13:00.000Z",
   });
-  assert.throws(()=>validateRecommendationBenchmarkAnnotations(earlyAdjudication,snapshot),/ratings cannot precede annotation set creation/);
+  assert.throws(()=>validateRecommendationBenchmarkAnnotations(earlyAdjudication,snapshot),/Adjudication cannot precede annotation set creation/);
 });
 it("requires two independent reviewers for every pooled candidate",()=>{const partial=annotation({ratings:ratings.filter(item=>item.reviewerId==="reviewer-a")});assert.throws(()=>compileRecommendationBenchmarkRelevance({annotations:partial,snapshot,compiledAt:"2026-12-13T13:00:00.000Z"}),/exactly two independent initial reviewer ratings/);});
 it("does not compile labels before the latest review or adjudication",()=>{assert.throws(()=>compileRecommendationBenchmarkRelevance({annotations:annotation(),snapshot,compiledAt:"2026-12-13T12:00:00.000Z"}),/must not precede the latest reviewer decision/);const disagreed=ratings.map(item=>item.candidateEntityId===a&&item.reviewerId==="reviewer-b"?{...item,score:1 as const}:item);const resolved=annotation({ratings:disagreed,adjudications:[{queryId:"mood-1",candidateEntityId:a,adjudicatorId:"reviewer-c",score:2,constraintFit:"pass",reasonCodes:["premise-fit"],adjudicatedAt:"2026-12-13T12:30:00.000Z",decisionNote:"The title matches the requested tone and premise."}]});assert.throws(()=>compileRecommendationBenchmarkRelevance({annotations:resolved,snapshot,compiledAt:"2026-12-13T12:29:00.000Z"}),/must not precede the latest reviewer decision/);});
