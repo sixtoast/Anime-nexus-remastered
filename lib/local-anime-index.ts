@@ -383,7 +383,18 @@ export class LocalAnimeIndex {
         candidates.set(canonicalId, itemChannels);
       }
     }
-    const ordered = [...candidates.entries()].sort(([a], [b]) => a.localeCompare(b));
+    // When the bounded retrieval pool is smaller than the full union, admit
+    // candidates covering more distinct positive preference features first.
+    // This is a breadth-first retrieval policy, not a relevance score: it uses
+    // neither feature magnitude nor cross-channel score blending. Stable IDs
+    // break ties so identical inputs remain reproducible.
+    const ordered = [...candidates.entries()].sort(([leftId, leftChannels], [rightId, rightChannels]) => {
+      const leftFeatureCount = new Set([...leftChannels.values()].map(channel => channel.feature)).size;
+      const rightFeatureCount = new Set([...rightChannels.values()].map(channel => channel.feature)).size;
+      if (leftFeatureCount !== rightFeatureCount) return rightFeatureCount - leftFeatureCount;
+      if (leftChannels.size !== rightChannels.size) return rightChannels.size - leftChannels.size;
+      return leftId.localeCompare(rightId);
+    });
     const truncated = ordered.length > limit;
     const hits = ordered.slice(0, limit).map(([canonicalId, itemChannels]) => {
       const matchedChannels = [...itemChannels.values()].sort((a, b) =>
