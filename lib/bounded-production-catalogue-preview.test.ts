@@ -112,7 +112,7 @@ function identityRepository(ids: readonly number[], calls: string[]) {
       identifiers: Parameters<AnimeIdentityRepository["readResolvedIdentities"]>[0],
     ) {
       calls.push("read-identities");
-      assert.deepEqual(identifiers.map(item => item.id), ids);
+      assert.deepEqual(identifiers.map(item => item.id), ids.map(String));
       return identityBatch(ids);
     },
   };
