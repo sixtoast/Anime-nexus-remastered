@@ -27,6 +27,8 @@ Current bounded scans:
 
 `sourceTruncated` is conservative: reaching the cap does not prove that another result exists, but it warns that the scan may be incomplete. `quotaDroppedCount` counts observed results beyond the quota and is a lower bound when `sourceTruncated` is true.
 
+Retrieval policies must provide exactly one integer quota for each of the five known channels. A quota of zero intentionally disables a channel; missing or unknown channel keys are rejected rather than silently treated as disabled. Each quota is bounded from 0 to 500, and the global maximum is bounded from 1 to 5,000.
+
 ## Evaluation contract
 
 Candidate recall reports:
