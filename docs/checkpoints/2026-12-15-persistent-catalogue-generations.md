@@ -39,3 +39,18 @@ Add a PostgreSQL persistence boundary for the immutable production catalogue sna
 ## Validation status
 
 Implementation and unit tests are being prepared. CI results will be recorded here before merge. The migration requires the project's approved Neon migration process before runtime persistence can be enabled.
+
+## Additional fail-closed safeguards
+
+- Activation now validates the complete stored snapshot payload and hash while holding a key-share lock on the target generation row; it does not trust generation metadata alone.
+- Active-generation reads use one repeatable-read, read-only transaction to compare the pointer's identity revision with the current identity repository revision.
+- The read result exposes `currentIdentityRevision` and `isCurrent`. A pointer left behind by a later identity commit is explicitly marked stale and must not be used to build a live recommendation index.
+- The migration installs a database trigger rejecting UPDATE and DELETE on generation rows, in addition to the repository exposing no mutation methods.
+- Rollback tests activate a newer generation first, then restore the prior one using the same expected-current-pointer compare-and-swap.
+
+## CI results
+
+- Library suite: **362/362 passed** on the latest implementation commit before this documentation-only update.
+- Quality workflow: artwork analysis and all 362 tests passed.
+- Application type-check reports only the existing unrelated error at `app/anime/[id]/page.tsx:83` involving `ArtworkResolution`; no errors remain in the new persistence implementation or its tests.
+- Migration remains unapplied; production DB behaviour has not been exercised against Neon. The repository tests use an injected fake PostgreSQL pool.
