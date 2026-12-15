@@ -293,5 +293,28 @@ describe("multi-channel recommendation candidate retrieval", () => {
         },
       },
     }));
+
+    assert.throws(() => retrieveRecommendationCandidates({
+      index, request: request("mood"),
+      policy: {
+        maximumCandidates: 1,
+        channelQuotas: { "preference-profile": 1 },
+      } as unknown as import("./recommendation-retrieval.ts").CandidateRetrievalPolicy,
+    }), /channelQuotas must define exactly these channels/);
+
+    assert.throws(() => retrieveRecommendationCandidates({
+      index, request: request("mood"),
+      policy: {
+        maximumCandidates: 1,
+        channelQuotas: {
+          "preference-profile": 0,
+          "explicit-feature-target": 0,
+          "item-neighbour": 0,
+          lexical: 0,
+          "relationship-graph": 0,
+          unexpected: 0,
+        },
+      } as unknown as import("./recommendation-retrieval.ts").CandidateRetrievalPolicy,
+    }), /channelQuotas must define exactly these channels/);
   });
 });
