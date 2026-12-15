@@ -63,12 +63,31 @@ function identity(id: number) {
     mappingStatus: "provider-only",
   });
 }
+function coverageFor(recordCount: number) {
+  return {
+    provider: "anilist" as const,
+    scope: "bounded-discovery-cohort" as const,
+    slices: [{
+      sort: "POPULARITY_DESC" as const,
+      pageSize: 50,
+      maxPages: 100,
+      pagesFetched: 1,
+      recordObservations: recordCount,
+      hasMoreBeyondWindow: false,
+    }],
+    sourceRecordCount: recordCount,
+    uniqueRecordCount: recordCount,
+    duplicateObservationCount: 0,
+  };
+}
+
 function build(records: readonly AnimeDetailRecord[]) {
   return buildProductionCatalogueSnapshot({
     records,
     identitiesByAniListId: new Map([[1, identity(1)], [2, identity(2)], [3, identity(3)]]),
     identityRevision: 7,
     createdAt: fetchedAt,
+    coverage: coverageFor(records.length),
   });
 }
 
@@ -108,6 +127,7 @@ test("rejects duplicate provider records and duplicate canonical assignments", (
     ]),
     identityRevision: 7,
     createdAt: fetchedAt,
+    coverage: coverageFor(2),
   }), /same canonical ID/);
 });
 
