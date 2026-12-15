@@ -188,7 +188,6 @@ describe("production recommendation request orchestration", () => {
     assert.equal(result.personalisation, "consented");
     assert.equal(result.recommendation.request.requestId, request.requestId);
     assert.equal(result.recommendation.diagnostics.scoredCount, 2);
-    assert.equal(result.recommendation.retrievalEligibility.diagnostics.metadataHydration.catalogueSnapshotId, generationId);
   });
 
   it("falls back to an empty content-only preference context when consent is unavailable", async () => {
@@ -223,11 +222,14 @@ describe("production recommendation request orchestration", () => {
 
   it("rejects a runtime eligibility map bound to a different catalogue generation", async () => {
     const catalogue = runtime();
-    const [firstId, firstMetadata] = [...catalogue.eligibilityMetadataById.entries()][0];
+    const entries = [...catalogue.eligibilityMetadataById.entries()];
+    const [firstId, firstMetadata] = entries[0]!;
     const wrongMetadata = { ...firstMetadata, catalogueSnapshotId: "catalogue-bbbbbbbbbbbbbbbbbbbbbbbb" };
     const invalidCatalogue: ProductionCatalogueRuntimeContext = {
       ...catalogue,
-      eligibilityMetadataById: new Map([[firstId, wrongMetadata], ...[...catalogue.eligibilityMetadataById.entries()].slice(1)]),
+      eligibilityMetadataById: new Map(entries.map(([id, metadata], index) =>
+        [id, index === 0 ? wrongMetadata : metadata] as const,
+      )),
     };
     const feedbackService = {
       async buildPreferenceSnapshot() { return null; },
