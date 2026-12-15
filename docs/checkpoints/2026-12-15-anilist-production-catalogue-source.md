@@ -43,3 +43,12 @@ Provide a production-only, rate-limited AniList page source that maps live provi
 ## Validation status
 
 CI pending. The source tests cover page parsing, record mapping, bounds, duplicate detection, malformed responses, retry handling, rate-limit pacing and concurrent request serialisation.
+
+## Final safeguards and validation
+
+- Relation-title validation matches the exact nested GraphQL selection (`title { userPreferred }`) rather than requiring fields that the query does not request.
+- The source serialises concurrent callers through one request queue, preventing simultaneous requests from bypassing the shared rate limiter.
+- Successful responses with `X-RateLimit-Remaining: 0` block subsequent requests until `X-RateLimit-Reset`; 429 and GraphQL rate-limit responses also respect retry/reset headers.
+- Network failures are distinguished from malformed response bodies; only the latter return `invalid-response`.
+- Library suite: **381/381 passed**.
+- Quality workflow artwork checks and all 381 tests passed. Application type-check reports only the existing unrelated UI error at `app/anime/[id]/page.tsx:83`; no new source/test TypeScript errors remain.
