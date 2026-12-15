@@ -110,6 +110,16 @@ The preview function has no catalogue repository dependency and cannot persist o
 
 `configuredWindows: "fetched-through-end"` means only that each configured slice reported no further page inside the fetched window. It does not mean the entire AniList catalogue has been discovered.
 
+### 3.2.4 Production recommendation request orchestration
+
+`recommendFromProductionCatalogue()` is the backend request adapter that joins the validated active catalogue runtime context, the consent-verified preference snapshot and the unified `recommendAnime()` service.
+
+It builds the preference snapshot using the exact ItemProfiles from the supplied catalogue generation and the request's `now` timestamp. If consent is absent or the ledger cannot provide a stable revision, it creates an empty content-only preference context; it never falls back to stale personal evidence. A consented snapshot with a mismatched revision or timestamp is rejected.
+
+The adapter passes the runtime's index, ItemProfile map, eligibility map and generation ID together, along with the explicit eligibility freshness policy and user state. It returns the catalogue generation/identity revision and preference ledger revision/personalisation mode alongside the service result. Scoring, list and explanation policies remain explicit injected dependencies; there is no default ranker or uncalibrated production weight set.
+
+This is a backend composition boundary only. It does not expose an HTTP route, mutate the ledger, write the catalogue or activate generations.
+
 ### 3.3 User preference model
 
 Represent a user as a collection of evidence-backed preference profiles rather than a single genre-weight map.
