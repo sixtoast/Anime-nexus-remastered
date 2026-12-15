@@ -107,6 +107,7 @@ export function createAniListBenchmarkSnapshot(input: {
     selection: { mediaType: "ANIME", adultPolicy: "exclude-true-and-unknown", pagesPerSliceLimit: input.pagesPerSliceLimit, slices }, items };
 }
 export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnapshot): void {
+  if (!snapshot || typeof snapshot !== "object") throw new TypeError("Snapshot must be an object");
   if (snapshot.schemaVersion !== 1) throw new TypeError("Unsupported AniList benchmark snapshot schema");
   if (!snapshot.snapshotId.trim() || !validTimestamp(snapshot.capturedAt)) throw new TypeError("Snapshot ID and canonical capture timestamp are required");
   if (snapshot.asOfDate !== snapshot.capturedAt.slice(0,10)) throw new TypeError("Snapshot as-of date does not match capturedAt");
@@ -116,6 +117,37 @@ export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnaps
   }
   if (snapshot.selection.mediaType !== "ANIME" || snapshot.selection.adultPolicy !== "exclude-true-and-unknown") {
     throw new TypeError("Snapshot selection policy is invalid");
+  }
+  if (!Number.isInteger(snapshot.selection.pagesPerSliceLimit) ||
+      snapshot.selection.pagesPerSliceLimit < 1 || snapshot.selection.pagesPerSliceLimit > 100) {
+    throw new TypeError("Snapshot page-depth limit is invalid");
+  }
+  if (!Array.isArray(snapshot.selection.slices) || snapshot.selection.slices.length === 0) {
+    throw new TypeError("Snapshot must contain at least one catalogue slice");
+  }
+  const sliceIds = new Set<string>();
+  let declaredRecordCount = 0;
+  for (const slice of snapshot.selection.slices) {
+    if (!slice || typeof slice.id !== "string" || !slice.id.trim() || sliceIds.has(slice.id)) {
+      throw new TypeError("Snapshot slice IDs must be unique and non-empty");
+    }
+    sliceIds.add(slice.id);
+    if (!["POPULARITY_DESC", "SCORE_DESC", "ID_DESC"].includes(slice.sort)) {
+      throw new TypeError("Snapshot slice sort is invalid");
+    }
+    if (!Number.isInteger(slice.perPage) || slice.perPage < 1 || slice.perPage > 50 ||
+        !Number.isInteger(slice.pagesRequested) || slice.pagesRequested < 1 ||
+        slice.pagesRequested > snapshot.selection.pagesPerSliceLimit ||
+        !Number.isInteger(slice.pagesFetched) || slice.pagesFetched < 1 ||
+        slice.pagesFetched > slice.pagesRequested || typeof slice.hasNextPage !== "boolean" ||
+        !Number.isSafeInteger(slice.itemCount) || slice.itemCount < 0 ||
+        slice.itemCount > slice.pagesFetched * slice.perPage) {
+      throw new TypeError("Snapshot slice pagination or item-count metadata is invalid");
+    }
+    declaredRecordCount += slice.itemCount;
+  }
+  if (!Array.isArray(snapshot.items) || declaredRecordCount < snapshot.items.length) {
+    throw new TypeError("Snapshot slice counts cannot account for the unique catalogue items");
   }
   const ids = new Set<string>();
   for (const item of snapshot.items) {
