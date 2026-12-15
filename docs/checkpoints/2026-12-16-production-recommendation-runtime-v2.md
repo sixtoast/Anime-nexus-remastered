@@ -33,3 +33,12 @@ Compose one validated production catalogue generation and one revision-verified 
 ## Validation
 
 Pending exact-head CI on PR #120 replacement branch. Do not merge until the library suite passes and quality logs are inspected for new backend TypeScript errors.
+
+
+## Exact-head CI validation
+
+- PR #123 exact head `0929a60d01be121748fdb363f1531f2351b067b2`.
+- Domain/library workflow run `49662530085`: **429/429 tests passed**, 0 failed.
+- Quality workflow run `49662530367`: artwork analysis and artwork layout selector passed. Type-check failed only at the known unrelated UI baseline `app/anime/[id]/page.tsx:83` (TS2322, `ArtworkResolution` union not narrowed); no new backend TypeScript errors appeared. Build skipped after the baseline type-check failure.
+- The earlier superseded PR #120 was closed without merging; its branch `backend/production-recommendation-runtime` was reset to current `main` and verified identical (0 ahead / 0 behind).
+- PR #123 remains the active review candidate. No production DB migration/write, catalogue activation, identity mutation, ingestion scheduling or UI changes occurred.
