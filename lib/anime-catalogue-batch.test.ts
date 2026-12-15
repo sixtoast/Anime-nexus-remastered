@@ -16,7 +16,8 @@ function media(id: number): Record<string, unknown> {
     studios: { nodes: [{ name: "Studio" }, null] },
     averageScore: 80, meanScore: 80, popularity: 1000, favourites: 10,
     isAdult: false, coverImage: { color: "#123456" }, trailer: null,
-    relations: { edges: [] }, recommendations: { nodes: [] },
+    relations: { edges: [null, { relationType: "SEQUEL", node: null }] },
+    recommendations: { nodes: [null, { rating: 80, mediaRecommendation: null }] },
     siteUrl: `https://anilist.co/anime/${id}`, updatedAt: 1_700_000_000,
   };
 }
@@ -44,6 +45,8 @@ describe("bounded AniList batch hydration", () => {
     assert.equal(result.records[0].tags.value?.[0].category, null);
     assert.equal(result.records[0].tags.value?.[0].rank, null);
     assert.deepEqual(result.records[0].studios.value, ["Studio"]);
+    assert.deepEqual(result.records[0].relations.value, []);
+    assert.deepEqual(result.records[0].recommendations.value, []);
     assert.deepEqual(calls[0].variables, { ids: [2, 1], perPage: 2 });
     assert.match(calls[0].query, /media\(id_in: \$ids, type: ANIME\)/);
   });
