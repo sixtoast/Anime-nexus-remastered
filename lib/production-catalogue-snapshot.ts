@@ -359,7 +359,10 @@ export function validateProductionCatalogueSnapshot(
     "releaseYear", "audioLanguages", "hasDub", "contentTags", "availability",
   ];
   for (const record of snapshot.eligibilityMetadata) {
-    if (record.schemaVersion !== 1 || record.capturedAt !== snapshot.createdAt) {
+    if (record.schemaVersion !== 1 ||
+        !Number.isFinite(Date.parse(record.capturedAt)) ||
+        new Date(record.capturedAt).toISOString() !== record.capturedAt ||
+        Date.parse(record.capturedAt) > Date.parse(snapshot.createdAt)) {
       throw new TypeError("Production eligibility metadata schema or capture timestamp is invalid");
     }
     for (const field of fields) {
