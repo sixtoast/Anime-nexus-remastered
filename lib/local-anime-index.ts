@@ -47,6 +47,17 @@ export interface LocalLexicalSearchResult {
   };
 }
 
+export interface LocalRelationshipSearchResult {
+  readonly hits: readonly LocalIndexHit[];
+  readonly diagnostics: {
+    readonly anchorCount: number;
+    /** Relationship edges visited from forward and reverse adjacency lists. */
+    readonly relationshipEdgeVisitCount: number;
+    readonly candidateProfileCount: number;
+    readonly indexProfileCount: number;
+  };
+}
+
 export interface LocalPreferenceRetrievalChannel {
   readonly id: string;
   readonly kind: "taste-cluster" | "stable" | "recent" | "session" | "explicit-target";
@@ -260,6 +271,10 @@ export class LocalAnimeIndex {
   private readonly featurePostings = new Map<ItemFeatureKey, Set<CanonicalAnimeId>>();
   private readonly lexical = new Map<CanonicalAnimeId, LexicalDocument>();
   private readonly lexicalPostings = new Map<string, Set<CanonicalAnimeId>>();
+  private readonly incomingRelationships = new Map<CanonicalAnimeId, Array<{
+    readonly sourceId: CanonicalAnimeId;
+    readonly relationship: ItemProfile["relationships"][number];
+  }>>();
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageDocumentLength: number;
   private readonly policy: LocalAnimeIndexPolicy;
@@ -283,6 +298,11 @@ export class LocalAnimeIndex {
         throw new TypeError(`Duplicate canonical anime profile: ${profile.canonicalId}`);
       }
       this.profiles.set(profile.canonicalId, profile);
+      for (const relationship of profile.relationships) {
+        const incoming = this.incomingRelationships.get(relationship.target) ?? [];
+        incoming.push({ sourceId: profile.canonicalId, relationship });
+        this.incomingRelationships.set(relationship.target, incoming);
+      }
       const indexedFeatures = this.indexFeatures(profile);
       this.features.set(profile.canonicalId, indexedFeatures.features);
       this.acceptedFeatureObservationCount += indexedFeatures.acceptedObservationCount;
@@ -596,13 +616,24 @@ export class LocalAnimeIndex {
     relations?: readonly AnimeRelationshipType[],
     limit = 20,
   ): LocalIndexHit[] {
+    return [...this.searchRelatedWithDiagnostics(anchorIds, relations, limit).hits];
+  }
+
+  searchRelatedWithDiagnostics(
+    anchorIds: readonly CanonicalAnimeId[],
+    relations?: readonly AnimeRelationshipType[],
+    limit = 20,
+  ): LocalRelationshipSearchResult {
     this.assertLimit(limit);
+    const uniqueAnchorIds = [...new Set(anchorIds)];
+    const anchorIdSet = new Set(uniqueAnchorIds);
     const allowed = relations ? new Set(relations) : null;
     const hits = new Map<CanonicalAnimeId, {
       score: number;
       refs: Set<string>;
       relations: Set<AnimeRelationshipType>;
     }>();
+    let relationshipEdgeVisitCount = 0;
 
     const add = (target: CanonicalAnimeId, relation: AnimeRelationshipType, confidence: number, sourceRef: string) => {
       if (allowed && !allowed.has(relation)) return;
@@ -615,35 +646,42 @@ export class LocalAnimeIndex {
       hits.set(target, current);
     };
 
-    for (const anchorId of new Set(anchorIds)) {
+    for (const anchorId of uniqueAnchorIds) {
       const anchor = this.profiles.get(anchorId);
       for (const relationship of anchor?.relationships ?? []) {
+        relationshipEdgeVisitCount += 1;
         if (!relationship.conflict) {
           add(relationship.target, relationship.relation, relationship.confidence, relationship.sourceRef);
         }
       }
-      for (const [candidateId, profile] of this.profiles) {
-        if (candidateId === anchorId) continue;
-        for (const relationship of profile.relationships) {
-          if (relationship.target === anchorId && !relationship.conflict) {
-            add(candidateId, relationship.relation, relationship.confidence, relationship.sourceRef);
-          }
+      for (const incoming of this.incomingRelationships.get(anchorId) ?? []) {
+        relationshipEdgeVisitCount += 1;
+        const relationship = incoming.relationship;
+        if (!relationship.conflict) {
+          add(incoming.sourceId, relationship.relation, relationship.confidence, relationship.sourceRef);
         }
       }
     }
 
-    return [...hits.entries()]
-      .filter(([id]) => !anchorIds.includes(id))
+    const hitsList = [...hits.entries()]
+      .filter(([id]) => !anchorIdSet.has(id))
       .map(([canonicalId, value]) => ({
         canonicalId,
         score: value.score,
         evidenceRefs: [...value.refs],
         relationTypes: [...value.relations],
       }))
-      .sort((a, b) => b.score - a.score || a.canonicalId.localeCompare(b.canonicalId))
-      .slice(0, limit);
+      .sort((a, b) => b.score - a.score || a.canonicalId.localeCompare(b.canonicalId));
+    return {
+      hits: hitsList.slice(0, limit),
+      diagnostics: {
+        anchorCount: uniqueAnchorIds.length,
+        relationshipEdgeVisitCount,
+        candidateProfileCount: hits.size,
+        indexProfileCount: this.profiles.size,
+      },
+    };
   }
-
   private indexFeatures(profile: ItemProfile): {
     features: Map<ItemFeatureKey, IndexedFeature>;
     acceptedObservationCount: number;
