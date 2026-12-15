@@ -28,4 +28,4 @@ The bounded preference-profile retrieval union previously sorted every candidate
 
 ## Validation
 
-Pending GitHub CI on the pull request. Do not treat the regression test as passed until CI reports its result.
+The first PR CI run exposed an existing compatibility test that still asserted canonical-ID-only ordering. The delegated compatibility API uses the same canonical local-index implementation, so its expectation was updated to assert breadth-first ordering and matched-channel provenance. A second CI run is pending after that test correction. The new bounded-pool regression test passed in the first run; the full suite was 305 passed / 1 failed, with the sole failure being that stale expectation.
