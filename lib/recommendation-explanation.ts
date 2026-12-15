@@ -12,6 +12,7 @@ export interface RecommendationExplanationPolicy {
   readonly minimumFit: number;
   readonly minimumCandidateConfidence: number;
   readonly minimumCandidateCoverage: number;
+  readonly minimumPreferenceCoverage: number;
   readonly horizons: readonly RecommendationExplanationHorizon[];
   readonly includeClusters: boolean;
   readonly includeExplicitIntent: boolean;
@@ -79,6 +80,7 @@ function validatePolicy(policy: RecommendationExplanationPolicy): void {
   assertUnit(policy.minimumFit, "minimumFit");
   assertUnit(policy.minimumCandidateConfidence, "minimumCandidateConfidence");
   assertUnit(policy.minimumCandidateCoverage, "minimumCandidateCoverage");
+  assertUnit(policy.minimumPreferenceCoverage, "minimumPreferenceCoverage");
   if (!Number.isSafeInteger(policy.maxReasons) || policy.maxReasons < 1) {
     throw new RangeError("maxReasons must be a positive safe integer");
   }
@@ -189,7 +191,7 @@ export function buildRecommendationExplanation(input: {
 }): RecommendationExplanation {
   validatePolicy(input.policy);
   const { evidence, policy } = input;
-  const unknowns: RecommendationExplanationUnknown[] = evidence.explicitIntent
+  const unknowns: RecommendationExplanationUnknown[] = (policy.includeExplicitIntent ? evidence.explicitIntent : [])
     .filter(item => item.fit === null)
     .map(item => ({
       code: "explicit-intent-unknown",
@@ -232,7 +234,7 @@ export function buildRecommendationExplanation(input: {
   const reasons = eligible.slice(0, policy.maxReasons);
   const caveats: RecommendationExplanation["caveats"][number][] = [];
   if (evidence.preference.abstained) caveats.push("preference-match-abstained");
-  if (evidence.preference.stable.evidenceCoverage < policy.minimumCandidateCoverage) {
+  if (evidence.preference.stable.evidenceCoverage < policy.minimumPreferenceCoverage) {
     caveats.push("stable-preference-coverage-low");
   }
   if (unknowns.length > 0) caveats.push("explicit-intent-evidence-unknown");
