@@ -159,7 +159,7 @@ function clusterTargets(cluster: PreferenceCluster) {
     targetValue: feature.direction === "prefer" ? feature.strength : 1 - feature.strength,
     preferenceWeight: feature.confidence,
     preferenceConfidence: feature.confidence,
-    sourceEventIds: [],
+    sourceEventIds: cluster.supportingEventIds ?? [],
   }));
 }
 
