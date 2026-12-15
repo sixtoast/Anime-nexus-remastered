@@ -49,6 +49,30 @@ describe("AniList benchmark catalogue snapshots", () => {
       {id:"same",sort:"SCORE_DESC",perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[media()]}]}),/unique and non-empty/);
   });
 
+  it("rejects corrupted catalogue slice metadata", () => {
+    const value = snapshot();
+    assert.throws(() => validateAniListBenchmarkSnapshot({
+      ...value,
+      selection: { ...value.selection, slices: [{ ...value.selection.slices[0], pagesFetched: 0 }] },
+    }), /pagination or item-count metadata/);
+    assert.throws(() => validateAniListBenchmarkSnapshot({
+      ...value,
+      selection: { ...value.selection, slices: [{ ...value.selection.slices[0], itemCount: 101 }] },
+    }), /pagination or item-count metadata/);
+    assert.throws(() => validateAniListBenchmarkSnapshot({
+      ...value,
+      selection: { ...value.selection, slices: [{ ...value.selection.slices[0], id: "" }] },
+    }), /slice IDs/);
+  });
+
+  it("rejects slice metadata that cannot account for the unique catalogue", () => {
+    const value = snapshot();
+    assert.throws(() => validateAniListBenchmarkSnapshot({
+      ...value,
+      selection: { ...value.selection, slices: [{ ...value.selection.slices[0], itemCount: 0 }] },
+    }), /cannot account/);
+  });
+
   it("detects edits to frozen provider facts after the snapshot ID is assigned", () => {
     const value = snapshot();
     const corrupted = {
