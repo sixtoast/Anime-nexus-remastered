@@ -54,22 +54,26 @@ function stableJson(value: unknown): string {
   ).join(",")}}`;
 }
 
+function compareStableText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function canonicaliseProfile(profile: ItemProfile): ItemProfile {
   return {
     ...profile,
     facts: [...profile.facts].sort((a, b) =>
-      a.field.localeCompare(b.field) || a.sourceRef.localeCompare(b.sourceRef),
+      compareStableText(a.field, b.field) || compareStableText(a.sourceRef, b.sourceRef),
     ),
     features: [...profile.features].sort((a, b) =>
-      a.feature.localeCompare(b.feature) ||
-      a.source.localeCompare(b.source) ||
-      a.sourceRef.localeCompare(b.sourceRef) ||
-      a.observedAt.localeCompare(b.observedAt),
+      compareStableText(a.feature, b.feature) ||
+      compareStableText(a.source, b.source) ||
+      compareStableText(a.sourceRef, b.sourceRef) ||
+      compareStableText(a.observedAt, b.observedAt),
     ),
     relationships: [...profile.relationships].sort((a, b) =>
-      a.target.localeCompare(b.target) ||
-      a.relation.localeCompare(b.relation) ||
-      a.sourceRef.localeCompare(b.sourceRef),
+      compareStableText(a.target, b.target) ||
+      compareStableText(a.relation, b.relation) ||
+      compareStableText(a.sourceRef, b.sourceRef),
     ),
   };
 }
@@ -139,7 +143,7 @@ export function buildProductionCatalogueSnapshot(input: {
     profiles.push(canonicaliseProfile(buildProductionItemProfile({ record, identity })));
   }
 
-  profiles.sort((a, b) => a.canonicalId.localeCompare(b.canonicalId));
+  profiles.sort((a, b) => compareStableText(a.canonicalId, b.canonicalId));
   const canonicalIds = new Set<string>();
   for (const profile of profiles) {
     if (canonicalIds.has(profile.canonicalId)) {
