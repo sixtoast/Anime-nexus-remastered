@@ -56,3 +56,9 @@ Do not add an HTTP route or user-visible endpoint yet. The project has no produc
 
 - Draft PR #121: https://github.com/sixtoast/Anime-nexus-remustered/pull/121
 - Exact-head CI is pending. No production operation has been performed.
+
+
+## First CI feedback
+
+- The initial test run found one test-only query-scope assertion bug: the stale-pointer test inspected queries from earlier setup operations instead of only the read transaction. The assertion now scopes to the current transaction. Implementation behaviour was correct; the stale read returned before fetching the generation payload.
+- Exact-head rerun is required before merge.
