@@ -65,6 +65,23 @@ function identity(id: number) {
     mappingStatus: "provider-only",
   });
 }
+function coverageFor(recordCount: number) {
+  return {
+    provider: "anilist" as const,
+    scope: "bounded-discovery-cohort" as const,
+    slices: [{
+      sort: "POPULARITY_DESC" as const,
+      pageSize: 50,
+      maxPages: 100,
+      pagesFetched: 1,
+      recordObservations: recordCount,
+      hasMoreBeyondWindow: false,
+    }],
+    sourceRecordCount: recordCount,
+    uniqueRecordCount: recordCount,
+    duplicateObservationCount: 0,
+  };
+}
 function batch(ids: readonly number[], revision = 12): ResolvedAnimeIdentityBatch {
   const identities = ids.map(identity);
   const assignments: IdentityAssignment[] = ids.map((id, index) => ({
@@ -128,6 +145,7 @@ describe("production catalogue build and activation orchestration", () => {
       records: [record(1), record(2)],
       identityRepository: deps.identityRepository,
       catalogueRepository: deps.catalogueRepository,
+      coverage: coverageFor(2),
       createdAt: fetchedAt,
     });
 
@@ -154,6 +172,7 @@ describe("production catalogue build and activation orchestration", () => {
         },
       },
       catalogueRepository: deps.catalogueRepository,
+      coverage: coverageFor(3),
       createdAt: fetchedAt,
     });
 
@@ -168,6 +187,7 @@ describe("production catalogue build and activation orchestration", () => {
       records: [record(1), record(1)],
       identityRepository: deps.identityRepository,
       catalogueRepository: deps.catalogueRepository,
+      coverage: coverageFor(2),
       createdAt: fetchedAt,
     }), /Duplicate AniList record/);
     assert.deepEqual(deps.calls, []);
@@ -184,6 +204,7 @@ describe("production catalogue build and activation orchestration", () => {
         },
       },
       catalogueRepository: deps.catalogueRepository,
+      coverage: coverageFor(1),
       createdAt: fetchedAt,
     }), /Cannot create an empty production catalogue generation/);
     assert.deepEqual(deps.calls, ["read-identities"]);
