@@ -341,4 +341,145 @@ describe("recommendation feedback service", () => {
     };
     assert.throws(() => validateRecommendationLedgerExport(invalid), /duplicate recommendation event IDs/i);
   });
+
+  it("returns profile and aggregates from the same consented ledger revision", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await service.record(impression());
+      await service.record(like());
+
+      const context = await service.buildPreferenceContext({ asOf: t3, itemProfiles: [] });
+      assert.ok(context);
+      assert.equal(context.snapshotRevision, 3);
+      assert.equal(context.preferences.generatedAt, t3);
+      assert.equal(context.preferences.stableEvidence.length, 2);
+      assert.equal(context.aggregates.generatedAt, t3);
+      assert.equal(context.aggregates.stable.features.length, 1);
+      assert.equal(context.aggregates.stable.features[0].feature, "romance");
+      assert.equal(context.aggregates.stable.features[0].balance, 1);
+      assert.deepEqual(context.aggregates.stable.features[0].sourceEventIds, ["like-event"]);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
+  it("fails closed when consent is withdrawn during preference-context construction", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await service.record(impression());
+      await service.record(like());
+
+      const originalRead = store.read.bind(store);
+      let readCount = 0;
+      store.read = async () => {
+        readCount += 1;
+        if (readCount === 2) {
+          await store.append({
+            schemaVersion: 1, kind: "consent", eventId: "consent-withdrawn",
+            scope: "recommendation-learning", action: "withdrawn",
+            policyVersion: "recommendation-learning-v1",
+            occurredAt: t3, recordedAt: t3,
+          });
+        }
+        return originalRead();
+      };
+
+      assert.equal(await service.buildPreferenceContext({ asOf: t3, itemProfiles: [] }), null);
+      assert.equal(readCount, 2);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
+  it("retries and returns both preference projections after a concurrent ledger append", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await store.appendMany([impression(), like()]);
+
+      const originalRead = store.read.bind(store);
+      let readCount = 0;
+      store.read = async () => {
+        readCount += 1;
+        if (readCount === 2) {
+          await store.append({
+            schemaVersion: 1, kind: "interaction", eventId: "save-during-context",
+            action: "save", itemId, occurredAt: t3, recordedAt: t3,
+          });
+        }
+        return originalRead();
+      };
+
+      const context = await service.buildPreferenceContext({ asOf: t3, itemProfiles: [] });
+      assert.ok(context);
+      assert.equal(context.snapshotRevision, 3);
+      assert.equal(context.preferences.stableEvidence.length, 3);
+      assert.equal(context.aggregates.stable.features.length, 1);
+      assert.equal(context.aggregates.stable.features[0].feature, "romance");
+      assert.equal(readCount, 4);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
+
+  it("fails closed after bounded repeated ledger revision changes", async () => {
+    const factory = new IDBFactory();
+    const databaseName = name();
+    const store = await openRecommendationLedgerStore(factory, { databaseName });
+    const service = createRecommendationFeedbackService(store);
+    try {
+      await service.setConsent({
+        eventId: "consent-granted", action: "granted",
+        policyVersion: "recommendation-learning-v1",
+        occurredAt: t0, recordedAt: t0,
+      });
+      await store.appendMany([impression(), like()]);
+
+      const originalRead = store.read.bind(store);
+      let readCount = 0;
+      store.read = async () => {
+        readCount += 1;
+        if (readCount % 2 === 0) {
+          await store.append({
+            schemaVersion: 1, kind: "interaction",
+            eventId: `save-during-churn-${readCount}`,
+            action: "save", itemId, occurredAt: t3, recordedAt: t3,
+          });
+        }
+        return originalRead();
+      };
+
+      assert.equal(await service.buildPreferenceContext({ asOf: t3, itemProfiles: [] }), null);
+      assert.equal(readCount, 6);
+    } finally {
+      store.close();
+      await deleteDatabase(factory, databaseName);
+    }
+  });
 });
