@@ -24,6 +24,8 @@ export interface FeatureMatchSummary {
   readonly candidateConfidence: number;
   readonly candidateCoverage: number;
   readonly disagreement: number;
+  readonly candidateSourceRefs: readonly string[];
+  readonly preferenceSourceEventIds: readonly string[];
 }
 
 export interface PreferenceMatch {
@@ -91,6 +93,7 @@ function buildMatch(
     targetValue: number;
     preferenceWeight: number;
     preferenceConfidence: number;
+    sourceEventIds?: readonly string[];
   }[],
   candidateFeatures: ReadonlyMap<ItemFeatureKey, FeatureObservationSummary>,
 ): PreferenceMatch {
@@ -118,6 +121,8 @@ function buildMatch(
       candidateConfidence: candidate.confidence,
       candidateCoverage: candidate.coverage,
       disagreement: candidate.disagreement,
+      candidateSourceRefs: candidate.sourceRefs,
+      preferenceSourceEventIds: target.sourceEventIds ?? [],
     });
     coveredWeight += effectiveWeight;
     fitWeight += fit * effectiveWeight;
@@ -154,6 +159,7 @@ function clusterTargets(cluster: PreferenceCluster) {
     targetValue: feature.direction === "prefer" ? feature.strength : 1 - feature.strength,
     preferenceWeight: feature.confidence,
     preferenceConfidence: feature.confidence,
+    sourceEventIds: [],
   }));
 }
 
@@ -180,6 +186,13 @@ function validateAggregateWindow(window: PreferenceWindowAggregate): void {
     if (feature.lastObservedAt !== null && !Number.isFinite(Date.parse(feature.lastObservedAt))) {
       throw new TypeError("Preference lastObservedAt must be a valid timestamp");
     }
+    if (feature.sourceEventIds !== undefined) {
+      if (!Array.isArray(feature.sourceEventIds) ||
+          feature.sourceEventIds.some(id => typeof id !== "string" || !id.trim()) ||
+          new Set(feature.sourceEventIds).size !== feature.sourceEventIds.length) {
+        throw new TypeError("Preference sourceEventIds must be unique non-empty strings");
+      }
+    }
   }
 }
 
@@ -193,6 +206,7 @@ function windowTargets(window: PreferenceWindowAggregate) {
       targetValue: feature.balance > 0 ? 1 : 0,
       preferenceWeight: magnitude * feature.meanEvidenceConfidence,
       preferenceConfidence: feature.meanEvidenceConfidence,
+      sourceEventIds: feature.sourceEventIds ?? [],
     }];
   });
 }
