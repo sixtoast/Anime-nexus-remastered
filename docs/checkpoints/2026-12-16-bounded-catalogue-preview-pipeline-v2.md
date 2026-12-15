@@ -25,3 +25,12 @@ Provide one non-writing composition step that takes bounded AniList discovery, e
 ## Validation
 
 The first CI run found test fixture expectations using numeric provider IDs where the identity contract uses strings. The fixture assertion was corrected. Exact-head validation is recorded below.
+
+
+## Exact-head CI validation
+
+- PR #133 exact code/test head: `2998265338d59821dfa499af13ab899ee5151443`.
+- Domain/library workflow run `49665040940`: **452/452 tests passed**, 0 failed.
+- Quality workflow run `49665040862`: artwork analysis and layout selector passed. Type-check failed only at the known unrelated UI baseline `app/anime/[id]/page.tsx:83` (TS2322, `ArtworkResolution` union not narrowed); no new backend TypeScript errors appeared. Build skipped after the baseline type-check failure.
+- The earlier initial CI run exposed only a fixture assertion mismatch (provider identifier IDs are strings); corrected before the exact-head rerun.
+- No UI, route, DB migration/write, identity mutation, catalogue persistence/activation or scheduler was added.
