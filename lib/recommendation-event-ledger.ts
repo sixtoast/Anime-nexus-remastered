@@ -9,6 +9,7 @@ import {
   type ExplicitRatingValue,
 } from "./domain/recommendation.ts";
 import { parseCanonicalAnimeId, type CanonicalAnimeId } from "./domain/anime-identity.ts";
+import type { CandidateRetrievalChannel } from "./recommendation-retrieval.ts";
 
 export interface RecommendationLedgerEventBase {
   readonly schemaVersion: 1;
@@ -32,11 +33,11 @@ export interface RecommendationImpressionEvent extends RecommendationLedgerEvent
   readonly itemId: CanonicalAnimeId;
   readonly task: RecommendationTask;
   /** Rank before list-level reordering, when available. */
-  readonly rank: number;
+  readonly rank: number | null;
   /** Zero-based position actually presented to the user. */
   readonly position: number;
   readonly engineVersion: string;
-  readonly retrievalSources: readonly string[];
+  readonly retrievalSources: readonly CandidateRetrievalChannel[];
   /** Null/omitted means visibility duration was not measured. */
   readonly visibleDurationMs?: number | null;
 }
@@ -91,6 +92,10 @@ export interface RecommendationLedgerPurgeReceipt {
   readonly erasedAt: string;
   readonly removedEventCount: number;
 }
+
+const RETRIEVAL_CHANNELS: readonly CandidateRetrievalChannel[] = [
+  "preference-profile", "explicit-feature-target", "item-neighbour", "lexical", "relationship-graph",
+];
 
 const TASKS: readonly RecommendationTask[] = [
   "for_you", "tonight", "similar_to_title", "because_you_liked",
@@ -189,12 +194,14 @@ export function validateRecommendationLedgerEvent(
     assertNonEmpty(event.recommendationSetId, "recommendationSetId", 128);
     assertNonEmpty(event.requestId, "requestId", 128);
     assertNonEmpty(event.engineVersion, "engineVersion", 64);
-    if (!Number.isInteger(event.rank) || event.rank < 1) throw new RangeError("rank must be a positive integer");
+    if (event.rank !== null && (!Number.isInteger(event.rank) || event.rank < 1)) throw new RangeError("rank must be null or a positive integer");
     if (!Number.isInteger(event.position) || event.position < 0) throw new RangeError("position must be a non-negative integer");
     if (new Set(event.retrievalSources).size !== event.retrievalSources.length) {
       throw new TypeError("retrievalSources must be unique");
     }
-    for (const source of event.retrievalSources) assertNonEmpty(source, "retrieval source", 128);
+    for (const source of event.retrievalSources) {
+      if (!RETRIEVAL_CHANNELS.includes(source)) throw new TypeError("Unsupported retrieval source");
+    }
     if (event.visibleDurationMs !== undefined && event.visibleDurationMs !== null &&
         (!Number.isFinite(event.visibleDurationMs) || event.visibleDurationMs < 0)) {
       throw new RangeError("visibleDurationMs must be non-negative");
@@ -312,7 +319,7 @@ export function appendRecommendationLedgerEvent(
       throw new TypeError("A recommendation set cannot mix requests, tasks or engine versions");
     }
     if (sameSet.some(event => event.kind === "impression" &&
-      (event.position === input.position || event.rank === input.rank))) {
+      (event.position === input.position || (input.rank !== null && event.rank === input.rank)))) {
       throw new TypeError("Recommendation set positions and pre-optimisation ranks must be unique");
     }
   } else if (input.kind === "interaction" && input.impressionId) {
