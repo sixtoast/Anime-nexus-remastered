@@ -94,6 +94,14 @@ A production recommendation request must not assemble its index, item-profile ma
 
 This is a read-only integration boundary. It does not apply database migrations, crawl providers, persist generations, activate a generation or expose an HTTP route.
 
+### 3.2.2 Bounded production catalogue collection
+
+`collectBoundedProductionCatalogue()` is the collection stage between the one-page AniList source and the production snapshot builder. It accepts explicit bounded sort slices, follows `hasNextPage` sequentially, records every page observation, deduplicates provider IDs, and then rehydrates the sorted exact ID set through the bounded batch adapter. Discovery-page payloads are not reused as canonical build records because the same anime may have been observed at different times across slices.
+
+Each configured slice is limited to at most 5,000 observations. Reaching its configured maximum while `hasNextPage` remains true is recorded as `hasMoreBeyondWindow`; the coverage manifest explicitly remains a bounded discovery cohort, not an exhaustive catalogue. Any page failure, metadata mismatch, missing exact ID or malformed hydration batch aborts the collection and returns no partial result.
+
+The collection stage returns only the rehydrated `AnimeDetailRecord[]` and reconciled `ProductionCatalogueCoverage`. It does not resolve identities, persist a generation, activate a generation, run on a schedule or call a route. An explicitly configured caller may pass its result into the existing identity/snapshot/persistence orchestration after operational prerequisites are reviewed.
+
 ### 3.3 User preference model
 
 Represent a user as a collection of evidence-backed preference profiles rather than a single genre-weight map.
