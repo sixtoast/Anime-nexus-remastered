@@ -44,3 +44,9 @@ The orchestrator must not invent a scorer or policies. All ranking/list/explanat
 - Blocked/hidden/seen/in-progress/deferred state remains an explicit caller input; no unsupported inference from ledger events was introduced.
 - Added tests for no consent, successful composition, consent withdrawal during scoring, concurrent ledger mutation, unavailable preference snapshots and as-of mismatch.
 - Pending CI. No HTTP route, UI, default scorer, ranking weights or production persistence added.
+
+
+## Pull request
+
+- Draft PR #125: https://github.com/sixtoast/Anime-nexus-remustered/pull/125
+- Exact-head CI is pending. No production operation has been performed.
