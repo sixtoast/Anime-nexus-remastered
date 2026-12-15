@@ -54,3 +54,19 @@ Implementation and unit tests are being prepared. CI results will be recorded he
 - Quality workflow: artwork analysis and all 362 tests passed.
 - Application type-check reports only the existing unrelated error at `app/anime/[id]/page.tsx:83` involving `ArtworkResolution`; no errors remain in the new persistence implementation or its tests.
 - Migration remains unapplied; production DB behaviour has not been exercised against Neon. The repository tests use an injected fake PostgreSQL pool.
+
+## CI and merge outcome
+
+- Corrected the fake PostgreSQL test pool's generic row typing and corrected the payload-tampering fixture to replace the stored JSON object rather than mutate a frozen object.
+- Added active-generation freshness reporting. Reads now compare the pointer's identity revision with the current identity repository revision in one repeatable-read, read-only transaction and return `isCurrent`; callers can fail closed instead of serving stale catalogue generations after identity changes.
+- Activation validates the full target snapshot payload and hash while holding the generation row lock, not merely its metadata columns.
+- Added a regression test proving an active generation is marked stale when the identity revision advances.
+- Final library workflow: **362/362 tests passed across 47 suites**.
+- Quality workflow: artwork checks passed; application type-check failed only on the known unrelated baseline issue `app/anime/[id]/page.tsx:83` (`ArtworkResolution` not assignable to the approved artwork shape). No errors were reported in the new backend code.
+- PR #108 merged successfully by squash. Merge commit: `cac11aaf80da6613400c3adddd98f1747073213c`.
+- Feature branch `backend/persistent-catalogue-generations` reset to main; compare verified identical, **0 ahead / 0 behind**.
+- Main after merge and branch reset: `78c468b9d16e14d16d4bb03da9c4c0f35a2e97bc`.
+
+## Operational follow-up
+
+The migration remains unapplied. Before runtime use, apply `db/migrations/0002_persistent_recommendation_catalogue.sql` through the approved Neon migration process, then add an explicit service-level orchestration path that builds from a consistent identity snapshot, persists, verifies, and activates with CAS. No automatic crawling, scheduler, API route, or UI integration is part of this step.
