@@ -30,4 +30,4 @@ The unified recommendation service returns the actual list selected for display,
 
 ## Validation
 
-Pending CI after the branch commit.
+Library CI passed: 256 tests across 37 suites, 0 failures. The quality workflow's artwork-analysis and layout-selector checks passed. Application typecheck then failed only on the pre-existing, untouched UI mismatch at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` versus the approved-artwork shape); the build was skipped after that failure. No new ledger, impression or orchestration type errors remained.
