@@ -208,6 +208,8 @@ describe("PostgreSQL persistent production catalogue generations", () => {
 
     assert.equal(saved.generationId, built.generationId);
     assert.equal(loaded?.contentSha256, built.contentSha256);
+    assert.equal(loaded?.eligibilityMetadata.length, built.profileCount);
+    assert.deepEqual(loaded?.eligibilityMetadata, built.eligibilityMetadata);
     assert.ok(Object.isFrozen(loaded));
     assert.ok(pool.client.queries.includes("COMMIT"));
     assert.equal(pool.client.released, true);
@@ -237,6 +239,27 @@ describe("PostgreSQL persistent production catalogue generations", () => {
     row.payload = { ...payload, identityRevision: 99 };
 
     await assert.rejects(store.readGeneration(built.generationId), /content hash|metadata/);
+  });
+
+
+  it("rejects tampered persisted eligibility facts before returning the generation", async () => {
+    const pool = new FakePool();
+    const store = repository(pool);
+    const built = snapshot();
+    await store.persistGeneration(built);
+    const row = pool.client.generations.get(built.generationId)!;
+    const payload = JSON.parse(JSON.stringify(row.payload)) as Record<string, unknown>;
+    const eligibilityMetadata = payload.eligibilityMetadata as Array<Record<string, unknown>>;
+    eligibilityMetadata[0] = {
+      ...eligibilityMetadata[0],
+      facts: {
+        ...(eligibilityMetadata[0].facts as Record<string, unknown>),
+        episodes: 999,
+      },
+    };
+    row.payload = { ...payload, eligibilityMetadata };
+
+    await assert.rejects(store.readGeneration(built.generationId), /content hash/);
   });
 
   it("activates a generation only when both identity revision and active pointer match", async () => {
