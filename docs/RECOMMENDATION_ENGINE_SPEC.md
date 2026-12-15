@@ -1,6 +1,6 @@
 # Recommendation Engine — Remastered Architecture Specification
 
-**Status:** Design baseline; implementation not started  
+**Status:** Architecture baseline; implementation in progress  
 **Scope:** Backend/domain architecture only. UI presentation is out of scope.  
 **Primary constraint:** The core system must run deterministically without paid AI APIs, remote model inference or per-request token costs.
 
@@ -191,7 +191,7 @@ Use an append-only, consent-aware event model with stable identifiers:
 - `explicit_rating`, `like`, `dislike`, `reason_feedback`, `not_now`, `already_seen`.
 - optional satisfaction prompt with low-friction controls.
 
-Events should link to the exact impression and engine version where possible. Preserve repeated impressions; do not deduplicate all events by anime ID and event type. Keep exposure distinct from engagement. Support correction/undo, export, retention limits and deletion. Prefer local-first operation until account sync is explicitly enabled.
+Events should link to the exact impression and engine version where possible. Preserve repeated impressions; do not deduplicate all events by anime ID and event type. Keep exposure distinct from engagement. Support correction/undo, export, retention limits and deletion. Prefer local-first operation until account sync is explicitly enabled. The first implementation uses an origin-local IndexedDB adapter with atomic event writes, revision checks, explicit bounded retention and deletion of derived profile caches; it does not provide account sync.
 
 ### 3.10 Optional AI boundary
 
