@@ -45,7 +45,7 @@ function selectFact(profileFacts: readonly ObservedCatalogueFact[], field: strin
 
 function provenanceFromFact(
   fact: ObservedCatalogueFact,
-  sourceField = fact.field,
+  sourceField = fact.sourceRef.split(":").slice(2).join(":") || fact.field,
 ): EligibilityFactProvenance {
   return {
     source: fact.source,
