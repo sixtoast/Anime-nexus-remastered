@@ -100,7 +100,7 @@ export interface AniListMedia {
     id: number; name: string; category: string | null; rank: number | null;
     isGeneralSpoiler: boolean | null; isMediaSpoiler: boolean | null; isAdult: boolean | null;
   }> | null;
-  studios?: { nodes?: Array<{ name: string }> } | null;
+  studios?: { nodes?: Array<{ name: string } | null> } | null;
   averageScore?: number | null;
   meanScore?: number | null;
   popularity?: number | null;
@@ -108,8 +108,8 @@ export interface AniListMedia {
   isAdult?: boolean | null;
   coverImage?: { color?: string | null } | null;
   trailer?: { id: string; site: string; thumbnail?: string | null } | null;
-  relations?: { edges?: Array<{ relationType: string; node: { id: number; format?: string | null; title?: { userPreferred?: string | null } | null } }> } | null;
-  recommendations?: { nodes?: Array<{ rating?: number | null; mediaRecommendation?: { id: number; title?: { userPreferred?: string | null } | null } | null }> } | null;
+  relations?: { edges?: Array<{ relationType: string; node: { id: number; format?: string | null; title?: { userPreferred?: string | null } | null } | null> | null> } | null;
+  recommendations?: { nodes?: Array<{ rating?: number | null; mediaRecommendation?: { id: number; title?: { userPreferred?: string | null } | null } | null } | null> } | null;
   siteUrl?: string | null;
   updatedAt?: number | null;
 }
@@ -174,10 +174,12 @@ export function mapAniListMediaRecord(media: AniListMedia, fetchedAt: string): A
     observedAt: fetchedAt,
   });
   const relations = (media.relations?.edges ?? []).flatMap((edge) => {
+    if (!edge || !edge.node) return [];
     const title = edge.node.title?.userPreferred;
     return title ? [{ id: edge.node.id, relationType: edge.relationType, title, format: edge.node.format ?? null }] : [];
   });
   const recommendations = (media.recommendations?.nodes ?? []).flatMap((node) => {
+    if (!node) return [];
     const item = node.mediaRecommendation;
     const title = item?.title?.userPreferred;
     return item && title ? [{ id: item.id, title, rating: node.rating ?? null }] : [];
@@ -212,7 +214,7 @@ export function mapAniListMediaRecord(media: AniListMedia, fetchedAt: string): A
       id: tag.id, name: tag.name, category: tag.category, rank: tag.rank,
       isGeneralSpoiler: tag.isGeneralSpoiler, isMediaSpoiler: tag.isMediaSpoiler, isAdult: tag.isAdult,
     })), "Media.tags", fetchedAt),
-    studios: fact(media.studios?.nodes?.map((studio) => studio.name), "Media.studios.nodes", fetchedAt),
+    studios: fact(media.studios?.nodes?.flatMap(studio => studio ? [studio.name] : []), "Media.studios.nodes", fetchedAt),
     averageScore: fact(media.averageScore, "Media.averageScore", fetchedAt),
     meanScore: fact(media.meanScore, "Media.meanScore", fetchedAt),
     popularity: fact(media.popularity, "Media.popularity", fetchedAt),
