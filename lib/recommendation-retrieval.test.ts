@@ -104,6 +104,26 @@ describe("multi-channel recommendation candidate retrieval", () => {
     assert.ok(result.diagnostics.channels.some((channel) => channel.channel === "lexical"));
   });
 
+  it("keeps explicit request intent as a separate channel alongside long-term preferences", () => {
+    const index = new LocalAnimeIndex(profilesFixture);
+    const result = retrieveRecommendationCandidates({
+      index,
+      request: request("mood", {
+        featureTargets: [{ feature: "action-intensity", direction: "prefer", importance: "strong" }],
+      }),
+      preferences: preferences(),
+      aggregates: aggregates(),
+    });
+    const preference = result.channelCandidates?.find(item => item.channel === "preference-profile")!;
+    const explicit = result.channelCandidates?.find(item => item.channel === "explicit-feature-target")!;
+    assert.ok(preference.candidateIds.includes(ids[0]));
+    assert.deepEqual(explicit.candidateIds, [ids[1]]);
+    assert.ok(result.diagnostics.channels.some(item => item.channel === "preference-profile"));
+    assert.ok(result.diagnostics.channels.some(item => item.channel === "explicit-feature-target"));
+    const actionCandidate = result.candidates.find(item => item.canonicalId === ids[1])!;
+    assert.equal(actionCandidate.contributions[0].channel, "explicit-feature-target");
+  });
+
   it("uses item-neighbour and graph retrieval for title similarity tasks", () => {
     const index = new LocalAnimeIndex(profilesFixture);
     const result = retrieveRecommendationCandidates({

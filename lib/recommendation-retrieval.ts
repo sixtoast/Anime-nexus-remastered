@@ -200,7 +200,7 @@ export function retrieveRecommendationCandidates(input: {
     const result = input.index.searchByPreferenceProfile({
       preferences: input.preferences,
       aggregates: input.aggregates,
-      explicitTargets: request.featureTargets,
+      // Explicit request intent is retrieved as its own auditable channel below.
       limit,
     });
     batches.push(makeBatch(
@@ -210,7 +210,9 @@ export function retrieveRecommendationCandidates(input: {
       result.diagnostics.truncated,
       excludedAnchors,
     ));
-  } else if (includePersonalTaste && request.featureTargets?.length &&
+  }
+
+  if (includePersonalTaste && request.featureTargets?.length &&
       quota("explicit-feature-target") > 0) {
     const limit = INDEX_CHANNEL_SCAN_LIMIT;
     const hits = input.index.searchByFeatureTargets(request.featureTargets, limit);
