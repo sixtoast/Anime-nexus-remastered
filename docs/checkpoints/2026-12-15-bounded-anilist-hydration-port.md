@@ -20,6 +20,13 @@ The original PR #112 was based on the parent of merged PR #111 and modified the 
 
 No UI, API route, catalogue discovery policy, scheduled job, Neon write, production migration, snapshot persistence, generation activation, scoring-weight change or paid service was added. The batch adapter only hydrates caller-supplied IDs.
 
-## Validation
+## Validation history
 
-Pending CI for this exact branch head. Do not merge until library tests pass and the quality workflow has no new backend TypeScript failures. The pre-existing unrelated UI type error at `app/anime/[id]/page.tsx:83` remains outside this scope.
+- Initial CI exposed a syntax error in the new batch validator; corrected by rewriting the nested validation as explicit loops.
+- Follow-up CI exposed duplicate validator helper declarations; removed the duplicated definitions.
+- The next test run exposed nullable Studio connection entries reaching the shared mapper. The production mapper now safely skips null studio/relation/recommendation connection entries, and the batch tests exercise those cases.
+- Added a production ItemProfile regression test proving that unknown tag rank or safety flags do not create feature or tag evidence.
+
+## Current validation
+
+CI is being rerun after these fixes. Do not merge until library tests pass and the quality workflow has no new backend TypeScript failures. The pre-existing unrelated UI type error at `app/anime/[id]/page.tsx:83` remains outside this scope. The superseded PR #112 is closed and its branch has been reset to `main` (0 ahead / 0 behind).
