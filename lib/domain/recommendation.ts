@@ -194,6 +194,8 @@ export interface PreferenceCluster {
   }[];
   /** Number of distinct positively liked titles supporting every cluster feature. */
   readonly supportingItemCount: number;
+  /** Exact positive-like events selected as the cluster's supporting item evidence. */
+  readonly supportingEventIds?: readonly string[];
   /** Mean pairwise Jaccard overlap across the cluster's feature sets. */
   readonly cohesion: number;
   readonly lastActiveAt: string;
@@ -505,6 +507,13 @@ export function validateUserPreferenceProfile(profile: UserPreferenceProfile): U
     assertTimestamp(cluster.lastActiveAt, "Preference cluster lastActiveAt");
     if (!Number.isInteger(cluster.supportingItemCount) || cluster.supportingItemCount < 2) {
       throw new RangeError("Preference cluster requires at least two supporting items");
+    }
+    if (cluster.supportingEventIds !== undefined &&
+        (!Array.isArray(cluster.supportingEventIds) ||
+          cluster.supportingEventIds.length !== cluster.supportingItemCount ||
+          cluster.supportingEventIds.some(id => typeof id !== "string" || !id.trim()) ||
+          new Set(cluster.supportingEventIds).size !== cluster.supportingEventIds.length)) {
+      throw new TypeError("Preference cluster supportingEventIds must uniquely identify every supporting item");
     }
     assertUnitInterval(cluster.cohesion, "Preference cluster cohesion");
     const features = new Set<ItemFeatureKey>();
