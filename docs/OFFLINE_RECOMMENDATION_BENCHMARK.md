@@ -19,6 +19,18 @@ The query task must match the retrieval request task. Query anchors must exactly
 
 The runner supports three preference modes: no preference context; synthetic preferenceEvidence events (preferred for reproducibility), from which it builds UserPreferenceProfile and AggregatedPreferenceProfile; or a prebuilt profile/aggregate pair. The two evidence/profile modes cannot be mixed. Preference events may use benchmark item IDs or AniList itemProviderIds, which are resolved against the frozen snapshot. Events after request.requestedAt or items absent from the snapshot are rejected. These are benchmark fixtures, never the live user's personal profile.
 
+## Catalogue slice completeness
+
+Each frozen snapshot slice records the actual `pagesRequested` and `pagesFetched` counts, plus the provider's `hasNextPage` value from the final fetched page. The configured `pagesPerSliceLimit` is recorded separately.
+
+- `hasNextPage=false` means AniList reported that the slice was exhausted.
+- `hasNextPage=true` is valid only when the configured page limit was reached; that slice is explicitly truncated by the benchmark's collection budget.
+- A slice cannot claim more pages requested than were fetched, and duplicate IDs within one slice are rejected as possible pagination overlap.
+- Identical records may still be deduplicated across different sort slices, which intentionally overlap.
+- Required-ID slices must contain exactly the requested unique IDs, with no extras and no further page.
+
+A truncated snapshot is still a valid bounded benchmark catalogue, but its slice metadata must remain visible in the run manifest and must not be described as a complete provider catalogue.
+
 ## Popularity and retrieval separation
 
 The local index is built only from benchmark ItemProfiles. Popularity, favourites, average score and catalogue URLs are not part of those profiles. The top-popularity baseline is selected separately from snapshot popularity, excluding query anchors, and is added as a benchmark control source. It is never blended into channel scores.
