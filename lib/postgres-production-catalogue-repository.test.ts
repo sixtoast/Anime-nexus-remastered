@@ -90,6 +90,21 @@ function snapshot(input: {
     ]]),
     identityRevision: input.identityRevision ?? 4,
     createdAt: input.createdAt ?? fetchedAt,
+    coverage: {
+      provider: "anilist",
+      scope: "bounded-discovery-cohort",
+      slices: [{
+        sort: "POPULARITY_DESC",
+        pageSize: 50,
+        maxPages: 100,
+        pagesFetched: 1,
+        recordObservations: 1,
+        hasMoreBeyondWindow: false,
+      }],
+      sourceRecordCount: 1,
+      uniqueRecordCount: 1,
+      duplicateObservationCount: 0,
+    },
   }).snapshot;
 }
 
