@@ -274,20 +274,22 @@ describe("PostgreSQL persistent production catalogue generations", () => {
       expectedIdentityRevision: 4,
     });
 
+    const queryStart = pool.client.queries.length;
     const result = await store.readActiveGenerationSnapshot();
+    const readQueries = pool.client.queries.slice(queryStart);
     assert.equal(result.status, "ready");
     if (result.status !== "ready") return;
     assert.equal(result.active.generationId, built.generationId);
     assert.equal(result.snapshot.generationId, built.generationId);
     assert.equal(result.snapshot.identityRevision, result.active.currentIdentityRevision);
-    assert.equal(pool.client.queries[0], "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    const identityRead = pool.client.queries.findIndex(query => query.includes("FROM ANIME_IDENTITY_REPOSITORY_STATE"));
-    const pointerRead = pool.client.queries.findIndex(query => query.includes("FROM RECOMMENDATION_CATALOGUE_ACTIVE_GENERATION"));
-    const payloadRead = pool.client.queries.findIndex(query =>
+    assert.equal(readQueries[0], "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const identityRead = readQueries.findIndex(query => query.includes("FROM ANIME_IDENTITY_REPOSITORY_STATE"));
+    const pointerRead = readQueries.findIndex(query => query.includes("FROM RECOMMENDATION_CATALOGUE_ACTIVE_GENERATION"));
+    const payloadRead = readQueries.findIndex(query =>
       query.includes("FROM RECOMMENDATION_CATALOGUE_GENERATIONS") && query.includes("WHERE GENERATION_ID = $1"),
     );
     assert.ok(identityRead > 0 && pointerRead > identityRead && payloadRead > pointerRead);
-    assert.equal(pool.client.queries.at(-1), "COMMIT");
+    assert.equal(readQueries.at(-1), "COMMIT");
   });
 
   it("returns empty or stale status instead of a usable snapshot", async () => {
