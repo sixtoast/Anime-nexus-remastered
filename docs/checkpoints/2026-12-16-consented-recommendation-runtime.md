@@ -50,3 +50,9 @@ The orchestrator must not invent a scorer or policies. All ranking/list/explanat
 
 - Draft PR #125: https://github.com/sixtoast/Anime-nexus-remustered/pull/125
 - Exact-head CI is pending. No production operation has been performed.
+
+
+## First CI feedback
+
+- Library suite passed **428/428**.
+- The quality type-check reported one new test-only implicit-any error in the fake feedback service's `buildPreferenceSnapshot` input, in addition to the known unrelated UI baseline error. The fake input is now explicitly typed; exact-head quality rerun is pending.
