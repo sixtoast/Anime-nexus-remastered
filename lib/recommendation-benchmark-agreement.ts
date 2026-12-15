@@ -78,11 +78,11 @@ export function evaluateRecommendationBenchmarkAgreement(
     if (!Array.isArray(pool.candidateEntityIds) || new Set(pool.candidateEntityIds).size !== pool.candidateEntityIds.length) {
       throw new TypeError("Candidate IDs must be unique within each review pool");
     }
-    for (const candidateId of pool.candidateEntityIds) pooledPairs.add(pool.queryId + "\\u0000" + candidateId);
+    for (const candidateId of pool.candidateEntityIds) pooledPairs.add(pool.queryId + "\u0000" + candidateId);
   }
   const ratingsByPair = new Map<string, typeof annotations.ratings[number][]>();
   for (const rating of annotations.ratings) {
-    const key = rating.queryId + "\\u0000" + rating.candidateEntityId;
+    const key = rating.queryId + "\u0000" + rating.candidateEntityId;
     if (!pooledPairs.has(key)) throw new TypeError("Rating references a candidate outside its declared review pool");
     const existing = ratingsByPair.get(key) ?? [];
     if (existing.length >= 2) throw new TypeError("A candidate cannot have more than two initial reviewer ratings");
@@ -103,10 +103,6 @@ export function evaluateRecommendationBenchmarkAgreement(
       candidateCount += 1;
       const key = `${pool.queryId}\u0000${candidateId}`;
       const ratings = ratingsByPair.get(key) ?? [];
-      if (ratings.length > 2) throw new TypeError("A candidate cannot have more than two initial reviewer ratings");
-      if (new Set(ratings.map(item => item.reviewerId)).size !== ratings.length) {
-        throw new TypeError("Initial reviewer ratings must come from independent reviewers");
-      }
       if (ratings.length === 0) { unreviewedCandidateCount += 1; continue; }
       if (ratings.length === 1) { partiallyReviewedCandidateCount += 1; continue; }
       fullyReviewedCandidateCount += 1;
