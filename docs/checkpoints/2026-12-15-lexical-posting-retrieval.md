@@ -30,4 +30,7 @@ Query scoring is restricted to the union of query-term postings rather than ever
 
 ## Validation
 
-Pending pull-request CI.
+- PR #93 library test workflow `49604526426`: **307 tests / 41 suites / 0 failures**.
+- PR #93 quality workflow `49604526944`: artwork-layout tests passed; TypeScript check failed on the same pre-existing unrelated UI error `app/anime/[id]/page.tsx:83` (`ArtworkResolution` union not narrowed to the approved-artwork shape). The UI file was not changed.
+- Merged squash commit: `0d99d132b3d58043f7aaf388acbdcbee353b9cd1`.
+- Branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
