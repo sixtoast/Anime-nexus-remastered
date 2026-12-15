@@ -70,3 +70,23 @@ Official provider references:
 - https://docs.anilist.co/reference/object/page
 - https://docs.anilist.co/guide/graphql/pagination
 - https://docs.anilist.co/guide/rate-limiting
+
+
+## Production eligibility metadata
+
+`lib/production-eligibility-metadata.ts` maps the live AniList record into the separate hard-eligibility metadata contract, linked to the exact catalogue generation ID. It carries provider provenance for only these fields:
+
+- format (`Media.format`);
+- episode count (`Media.episodes`);
+- episode duration (`Media.duration`);
+- release year (`Media.seasonYear`, or `Media.startDate` only when seasonYear is absent).
+
+Total runtime is derived by the eligibility evaluator from episode count × episode duration when both are known; it is not stored as a second provider fact.
+
+The current AniList adapter does not establish audio language, English dub status, a controlled content-warning taxonomy, or region/provider streaming availability. Those values remain `null` with no provenance. Genres and general thematic tags are not repurposed as content warnings. Adult and unknown-adult records, and records without resolved canonical identity, are excluded.
+
+### Eligibility freshness
+
+A source's `freshness: "current"` label is not trusted indefinitely. `hydrateCandidateEligibilityMetadata` now requires a caller-supplied, versioned `EligibilityMetadataFreshnessPolicy` with a positive maximum age for every eligibility field. Retrieval older than that field's configured age is downgraded to unknown before hard-constraint evaluation. There is deliberately no hidden default TTL: the production caller must choose and version the policy appropriate to its refresh cadence. Expiring availability evidence is also checked against its own `expiresAt` value.
+
+The freshness-policy version and stale/unknown counts are retained in hydration diagnostics. The adapter and freshness policy are pure deterministic code; they do not persist metadata or activate catalogue generations.

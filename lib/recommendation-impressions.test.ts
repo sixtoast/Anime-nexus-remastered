@@ -7,7 +7,10 @@ import { LocalAnimeIndex } from "./local-anime-index.ts";
 import { aggregatePreferenceEvidence } from "./recommendation-preferences.ts";
 import { buildUserPreferenceProfile } from "./user-preference-profile.ts";
 import type { CandidateEligibilityFacts, RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
-import type { SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
+import type {
+  EligibilityMetadataFreshnessPolicy,
+  SourceAttributedEligibilityRecord,
+} from "./eligibility-metadata.ts";
 import { recommendAnime } from "./recommendation-service.ts";
 import { openRecommendationLedgerStore } from "./recommendation-event-ledger-store.ts";
 import { createRecommendationFeedbackService, type RecommendationFeedbackService } from "./recommendation-feedback-service.ts";
@@ -15,6 +18,16 @@ import { recordRecommendationImpressions, type RecommendationImpressionIdentity 
 
 const now = "2026-12-15T12:00:00.000Z";
 const snapshotId = "catalogue-impression-test-v1";
+const eligibilityFreshnessPolicy: EligibilityMetadataFreshnessPolicy = {
+  policyVersion: "impression-freshness-v1",
+  maxAgeMsByField: {
+    format: 30 * 86_400_000, episodes: 30 * 86_400_000,
+    episodeDurationMinutes: 30 * 86_400_000, totalRuntimeMinutes: 30 * 86_400_000,
+    releaseYear: 365 * 86_400_000, audioLanguages: 7 * 86_400_000,
+    hasDub: 7 * 86_400_000, contentTags: 30 * 86_400_000,
+    availability: 86_400_000,
+  },
+};
 const ids = [1, 2, 3].map(value => createCanonicalAnimeId(`01JIMPRESSION000${value}`));
 const facts: CandidateEligibilityFacts = {
   format: "TV", episodes: 12, episodeDurationMinutes: 24, totalRuntimeMinutes: null,
@@ -62,7 +75,7 @@ function buildRecommendation() {
   return recommendAnime({
     request, now, index: new LocalAnimeIndex(items), preferences, aggregates,
     eligibilityMetadataById: new Map(items.map(item => [item.canonicalId, metadata(item.canonicalId)] as const)),
-    catalogueSnapshotId: snapshotId, userState,
+    catalogueSnapshotId: snapshotId, eligibilityFreshnessPolicy, userState,
     itemProfilesById: new Map(items.map(item => [item.canonicalId, item] as const)),
     scoringPolicy: {
       policyVersion: "impression-test-scorer-v1",

@@ -2,6 +2,11 @@ import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import type { CandidateAvailabilityEvidence, CandidateEligibilityFacts } from "./recommendation-eligibility.ts";
 
 export type EligibilityFactField = keyof CandidateEligibilityFacts;
+export interface EligibilityMetadataFreshnessPolicy {
+  readonly policyVersion: string;
+  /** Maximum age of retrieval evidence for each field, in milliseconds. */
+  readonly maxAgeMsByField: Readonly<Record<EligibilityFactField, number>>;
+}
 export interface EligibilityFactProvenance {
   readonly source: string;
   readonly sourceField: string;
@@ -28,6 +33,7 @@ export interface EligibilityMetadataHydrationResult {
     readonly staleFieldCount: number;
     readonly unknownFieldCount: number;
     readonly missingProvenanceFieldCount: number;
+    readonly freshnessPolicyVersion: string;
   };
 }
 const FIELDS: readonly EligibilityFactField[] = [
@@ -59,6 +65,9 @@ function validateProvenance(value: EligibilityFactProvenance, now: string, captu
   const retrievedAt = Date.parse(value.retrievedAt);
   if (observedAt > Date.parse(now) || retrievedAt > Date.parse(now)) {
     throw new TypeError("Eligibility provenance cannot be observed or retrieved in the future");
+  }
+  if (observedAt > retrievedAt) {
+    throw new TypeError("Eligibility observation cannot post-date its retrieval");
   }
   if (observedAt > Date.parse(capturedAt) || retrievedAt > Date.parse(capturedAt)) {
     throw new TypeError("Eligibility provenance cannot post-date its catalogue snapshot capture");
@@ -126,10 +135,27 @@ export function hydrateCandidateEligibilityMetadata(input: {
   readonly candidateIds: readonly CanonicalAnimeId[];
   readonly recordsById: ReadonlyMap<CanonicalAnimeId, SourceAttributedEligibilityRecord>;
   readonly catalogueSnapshotId: string;
+  readonly freshnessPolicy: EligibilityMetadataFreshnessPolicy;
   readonly now: string;
 }): EligibilityMetadataHydrationResult {
   if (!input.catalogueSnapshotId.trim()) throw new TypeError("A catalogue snapshot ID is required");
   if (!canonicalTime(input.now)) throw new TypeError("Eligibility hydration requires a canonical current timestamp");
+  if (!input.freshnessPolicy || typeof input.freshnessPolicy.policyVersion !== "string" ||
+      !input.freshnessPolicy.policyVersion.trim() || input.freshnessPolicy.policyVersion.length > 64) {
+    throw new TypeError("Eligibility freshness policy requires a non-empty version of at most 64 characters");
+  }
+  const freshnessFields = Object.keys(input.freshnessPolicy.maxAgeMsByField ?? {}).sort();
+  const expectedFreshnessFields = [...FIELDS].sort();
+  if (freshnessFields.length !== expectedFreshnessFields.length ||
+      freshnessFields.some((field, index) => field !== expectedFreshnessFields[index])) {
+    throw new TypeError("Eligibility freshness policy must define exactly one maximum age for every field");
+  }
+  for (const field of FIELDS) {
+    const maxAge = input.freshnessPolicy.maxAgeMsByField[field];
+    if (!Number.isFinite(maxAge) || maxAge <= 0) {
+      throw new RangeError(`Eligibility maximum age for ${field} must be a positive finite number`);
+    }
+  }
   if (new Set(input.candidateIds).size !== input.candidateIds.length) throw new TypeError("Candidate IDs must be unique during metadata hydration");
   const factsById = new Map<CanonicalAnimeId, CandidateEligibilityFacts>();
   let metadataRecordCount = 0, missingRecordCount = 0, currentFieldCount = 0;
@@ -170,7 +196,9 @@ export function hydrateCandidateEligibilityMetadata(input: {
         continue;
       }
       validateProvenance(provenance, input.now, record.capturedAt);
-      if (provenance.freshness === "stale") {
+      if (provenance.freshness === "stale" ||
+          Date.parse(input.now) - Date.parse(provenance.retrievedAt) >
+            input.freshnessPolicy.maxAgeMsByField[field]) {
         staleFieldCount++;
         unknownFieldCount++;
         continue;
@@ -194,6 +222,7 @@ export function hydrateCandidateEligibilityMetadata(input: {
       staleFieldCount,
       unknownFieldCount,
       missingProvenanceFieldCount,
+      freshnessPolicyVersion: input.freshnessPolicy.policyVersion,
     },
   };
 }

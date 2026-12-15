@@ -12,6 +12,7 @@ import {
 } from "./recommendation-benchmark-packet.ts";
 import type { RecommendationBenchmarkQuery } from "./recommendation-benchmark-annotations.ts";
 import { createAniListEligibilityMetadata } from "./anilist-eligibility-adapter.ts";
+import type { EligibilityMetadataFreshnessPolicy } from "./eligibility-metadata.ts";
 import type { RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
 import {
   recommendAnime,
@@ -69,6 +70,7 @@ export interface OfflineRecommendationBenchmarkInput {
     readonly scoringPolicy: RecommendationScoringPolicy;
     readonly listPolicy: RecommendationListOptimisationPolicy;
     readonly explanationPolicy: RecommendationExplanationPolicy;
+    readonly eligibilityFreshnessPolicy: EligibilityMetadataFreshnessPolicy;
     readonly userState?: RecommendationEligibilityUserState;
   };
   readonly snapshot: AniListBenchmarkSnapshot;
@@ -309,6 +311,7 @@ export function runOfflineRecommendationBenchmark(
           retrievalPolicy: policy,
           eligibilityMetadataById: eligibilityMetadataById!,
           catalogueSnapshotId: input.snapshot.snapshotId,
+          eligibilityFreshnessPolicy: input.recommendationService.eligibilityFreshnessPolicy,
           userState: input.recommendationService.userState ?? {
             blockedIds: [],
             hiddenIds: [],

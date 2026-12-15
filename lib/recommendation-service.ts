@@ -7,7 +7,10 @@ import {
 } from "./domain/recommendation.ts";
 import type { AggregatedPreferenceProfile } from "./recommendation-preferences.ts";
 import type { LocalAnimeIndex } from "./local-anime-index.ts";
-import type { SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
+import type {
+  EligibilityMetadataFreshnessPolicy,
+  SourceAttributedEligibilityRecord,
+} from "./eligibility-metadata.ts";
 import type { RecommendationEligibilityUserState } from "./recommendation-eligibility.ts";
 import {
   retrieveAndFilterRecommendationCandidates,
@@ -113,6 +116,7 @@ export function recommendAnime(input: {
   readonly retrievalPolicy?: CandidateRetrievalPolicy;
   readonly eligibilityMetadataById: ReadonlyMap<CanonicalAnimeId, SourceAttributedEligibilityRecord>;
   readonly catalogueSnapshotId: string;
+  readonly eligibilityFreshnessPolicy: EligibilityMetadataFreshnessPolicy;
   readonly userState: RecommendationEligibilityUserState;
   readonly itemProfilesById: ReadonlyMap<CanonicalAnimeId, ItemProfile>;
   readonly scoringPolicy: RecommendationScoringPolicy;
@@ -132,6 +136,7 @@ export function recommendAnime(input: {
     retrievalPolicy: input.retrievalPolicy,
     eligibilityMetadataById: input.eligibilityMetadataById,
     catalogueSnapshotId: input.catalogueSnapshotId,
+    freshnessPolicy: input.eligibilityFreshnessPolicy,
     userState: input.userState,
     now: input.now,
   });

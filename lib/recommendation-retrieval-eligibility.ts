@@ -13,7 +13,11 @@ import {
   type RecommendationEligibilityUserState,
 } from "./recommendation-eligibility.ts";
 import type { LocalAnimeIndex } from "./local-anime-index.ts";
-import { hydrateCandidateEligibilityMetadata, type SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
+import {
+  hydrateCandidateEligibilityMetadata,
+  type EligibilityMetadataFreshnessPolicy,
+  type SourceAttributedEligibilityRecord,
+} from "./eligibility-metadata.ts";
 
 export interface CandidateEligibilityDisposition {
   readonly candidate: RetrievedRecommendationCandidate;
@@ -55,6 +59,7 @@ export function retrieveAndFilterRecommendationCandidates(input: {
   readonly retrievalPolicy?: CandidateRetrievalPolicy;
   readonly eligibilityMetadataById: ReadonlyMap<CanonicalAnimeId, SourceAttributedEligibilityRecord>;
   readonly catalogueSnapshotId: string;
+  readonly freshnessPolicy: EligibilityMetadataFreshnessPolicy;
   readonly userState: RecommendationEligibilityUserState;
   readonly now: string;
 }): RecommendationRetrievalEligibilityResult {
@@ -71,6 +76,7 @@ export function retrieveAndFilterRecommendationCandidates(input: {
     candidateIds: retrieval.candidates.map(candidate => candidate.canonicalId),
     recordsById: input.eligibilityMetadataById,
     catalogueSnapshotId: input.catalogueSnapshotId,
+    freshnessPolicy: input.freshnessPolicy,
     now: input.now,
   });
   const eligibility = filterRecommendationCandidates({

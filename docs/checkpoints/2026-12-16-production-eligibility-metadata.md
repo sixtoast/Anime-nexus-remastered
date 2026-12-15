@@ -1,0 +1,96 @@
+# Production eligibility metadata adapter and freshness — 2026-12-16
+
+## Objective
+
+Connect the live AniList catalogue boundary to the existing hard-eligibility pipeline without fabricating language, dub, content-warning or streaming availability facts. Prevent immutable catalogue metadata from being treated as fresh indefinitely.
+
+## Findings from the current implementation
+
+- `recommendation-service.ts` already composes retrieval, eligibility, preference matching, injected scoring, list optimisation and explanations, but it requires callers to provide an eligibility metadata map.
+- `eligibility-metadata.ts` validates source provenance and a caller-provided `freshness` label, but it does not compare `retrievedAt` with request time. A record marked `current` can therefore remain trusted indefinitely.
+- `AnimeDetailRecord` currently provides trustworthy provider fields for format, episode count, episode duration and release year.
+- AniList's current adapter does not provide audio language, English dub status, verified region/provider availability, or a reliable controlled content-warning taxonomy. Those fields must remain `null`/unknown.
+- Existing eligibility evaluation already derives total runtime from episode count × episode duration when both are known, so no duplicate derived fact is required.
+
+## Planned implementation
+
+1. Add a production adapter that maps only supported, non-null AniList fields into `SourceAttributedEligibilityRecord` values tied to a supplied catalogue generation ID.
+2. Validate provider enum/number/date values before mapping; reject malformed non-null values rather than silently coercing them.
+3. Skip adult/unknown-adult records and unresolved identities consistently with the production catalogue snapshot policy.
+4. Preserve exact source fields, source refs, observation and retrieval timestamps.
+5. Add an explicit versioned field-specific maximum-age policy to eligibility hydration. A fact marked current is downgraded to unknown/stale once its retrieval age exceeds the configured maximum.
+6. Thread the policy through retrieval+eligibility and the single recommendation service. No implicit freshness defaults: production callers must choose and version a policy.
+7. Add tests for known-field mapping, unknown-field preservation, adult/unresolved exclusions, malformed provider values, freshness expiry, invalid policy, and end-to-end no-scoring when required facts have expired.
+8. Update architecture/adapter documentation and this checkpoint with exact CI outcomes.
+
+## Safety boundaries
+
+- No UI changes.
+- No DB migration, Neon write, production generation activation or ingestion scheduling.
+- No ranking weights, score calibration or benchmark labels changed.
+- No inference of English dub, language, content warnings or streaming availability from titles, tags, genres or assumptions.
+- Keep all behaviour deterministic and $0.
+
+## Acceptance criteria
+
+- Unknown provider fields remain unknown.
+- Stale eligibility facts cannot pass hard constraints.
+- Current facts require explicit source provenance and a caller-supplied freshness policy.
+- All existing library tests pass; quality workflow has no new backend TypeScript failures beyond the known unrelated UI baseline issue.
+- Branch is merged only after exact-head CI inspection, then reset to `main` and verified 0 ahead / 0 behind.
+
+
+## Implementation completed on the feature branch
+
+- Added `lib/production-eligibility-metadata.ts`: maps only AniList format, episodes, episode duration and release year into source-attributed eligibility records linked to the supplied catalogue generation ID.
+- It derives release year from `seasonYear`, falling back to the year component of `startDate` only when needed. Total runtime remains derived by the existing evaluator from episode count × duration.
+- Adult/unknown-adult and unresolved-identity records are excluded; duplicate provider IDs and canonical identity collisions fail closed.
+- Invalid non-null provider format, episode count, duration, date and timestamp values are rejected.
+- Audio language, dub status, content-warning tags and availability remain null and have no provenance. General AniList themes/genres are not treated as content warnings.
+- Added `EligibilityMetadataFreshnessPolicy`, requiring a versioned positive max age for every eligibility field. Hydration now downgrades old retrieval evidence to stale/unknown using the request timestamp.
+- Threaded the policy through `retrieveAndFilterRecommendationCandidates` and `recommendAnime`; there is no implicit freshness default.
+- Added tests for the provider adapter, unknown-field handling, adult/identity exclusions, malformed values, policy validation, field-specific expiry and no-scoring when hard-constraint evidence expires.
+- Updated `docs/ANIME_CATALOGUE_ADAPTER.md` with the source and freshness contract.
+
+## Validation
+
+Pending CI on the exact feature branch head. Do not merge until the library workflow passes and the quality workflow is inspected for new backend TypeScript errors.
+
+
+## Pull request
+
+- Draft PR #115: https://github.com/sixtoast/Anime-nexus-remustered/pull/115
+- CI is pending on the exact branch head. No merge or production operation has been performed.
+
+
+## First CI feedback and integration fixes
+
+- The first quality run exposed that the offline benchmark runner and impression tests also call the unified recommendation service. Both now supply an explicit versioned freshness policy; the offline benchmark input contract requires it whenever the injected recommendation service is enabled.
+- Corrected two date-validation test expectations to match the adapter's explicit error.
+- The next exact-head run must confirm all affected callers and test suites pass.
+
+
+## Validation result (code head `f365b23cb98e0aa4ac7b336feabf009a43b6cc10`)
+
+- Domain/library tests: **404/404 passed**, 0 failed (run `49659333022`).
+- Quality workflow: artwork analysis and artwork layout selector passed.
+- Type-check failed only on the existing unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing). No new backend TypeScript errors were reported. Application build was skipped because type-check failed (run `49659333163`).
+- The only commit after the tested code head is a documentation-only checkpoint update; no source or test files changed after `f365b23...`.
+- PR #115 remains draft and unmerged pending final exact-head confirmation and review of the integration boundary.
+
+
+## Final provenance hardening
+
+- Added a chronology invariant to generic eligibility hydration: an observed fact cannot post-date the retrieval that recorded it.
+- Added a regression test where both timestamps are otherwise valid and within the snapshot, but observation occurs after retrieval.
+- This is a source change after the earlier 404/404 run; rerun CI on the new head before merge.
+
+- Post-hardening validation is pending on the latest branch head; the previous 404/404 result predates the chronology invariant.
+
+
+## Final post-hardening validation (code head `45e3846831629b993c590959f3373d54625330b2`)
+
+- Domain/library tests: **405/405 passed**, 0 failed (run `49659696204`).
+- Quality workflow: artwork analysis and layout selector passed. Type-check failed only on the existing unrelated UI baseline error at `app/anime/[id]/page.tsx:83` (`ArtworkResolution` narrowing); no new backend TypeScript errors were reported. Build was skipped because type-check failed (run `49659696201`).
+- The only commit after this tested code head is a documentation-only checkpoint note; the implementation and tests are unchanged.
+- PR #115 is ready for review. No production DB migration/write or catalogue activation has occurred.
