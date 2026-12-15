@@ -33,3 +33,10 @@ Create the deterministic, validated production catalogue generation boundary bet
 ## Next
 
 Validate library tests and inspect type-check results. Follow with a persistence repository for immutable generation payloads and an atomic compare-and-swap active-generation pointer, bound to identity revision so a generation cannot silently activate against a changed identity catalogue.
+
+## CI follow-up
+
+- First CI attempt found one failing test fixture: the duplicate-canonical-assignment case reused an identity whose AniList provider identifier belonged to the first record. The production adapter correctly rejected that invalid provider-to-identity pairing before the duplicate canonical guard could run.
+- Corrected the fixture so the second record has its own AniList provider identifier while sharing the first record's canonical ID. This now exercises the intended duplicate canonical assignment rejection.
+- Corrective test commit: `3f43288109e0478fd0a806d2734070692f01b5c2`.
+- Re-running both library and quality workflows; merge remains blocked until the library suite passes and quality logs are checked for unrelated baseline issues.
