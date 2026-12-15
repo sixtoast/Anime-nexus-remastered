@@ -116,10 +116,39 @@ function validateMedia(value: unknown, index: number): asserts value is AniListB
   requireNullableInt(requireField(value, "updatedAt", path), `${path}.updatedAt`, 0);
 }
 
+/** Require an ID-filtered response to contain exactly the requested unique records and no further page. */
+export function assertExactAniListIdSet(
+  media: readonly AniListBenchmarkMedia[],
+  requestedIds: readonly number[],
+  hasNextPage: boolean,
+): void {
+  if (requestedIds.length === 0 || requestedIds.length > 50 ||
+      requestedIds.some(id => !Number.isSafeInteger(id) || id < 1) ||
+      new Set(requestedIds).size !== requestedIds.length) {
+    throw new TypeError("Requested AniList ID set must contain 1 to 50 unique positive safe integers");
+  }
+  if (hasNextPage) throw new Error("AniList returned an unexpected additional page for the required-ID slice");
+  const returnedIds = new Set(media.map(item => item.id));
+  if (returnedIds.size !== media.length) throw new Error("AniList returned duplicate records for the required-ID slice");
+  const requested = new Set(requestedIds);
+  const missingIds = requestedIds.filter(id => !returnedIds.has(id));
+  const unexpectedIds = [...returnedIds].filter(id => !requested.has(id));
+  if (missingIds.length || unexpectedIds.length || media.length !== requestedIds.length) {
+    const details = [
+      missingIds.length ? `missing IDs: ${missingIds.join(", ")}` : "",
+      unexpectedIds.length ? `unexpected IDs: ${unexpectedIds.join(", ")}` : "",
+    ].filter(Boolean).join("; ");
+    throw new Error(`AniList required-ID response did not match the requested set${details ? `: ${details}` : ""}`);
+  }
+}
+
 /** Validate the complete selected GraphQL response shape before treating provider data as typed catalogue records. */
-export function parseAniListPagePayload(value: unknown, requestedPage: number): AniListPagePayload {
+export function parseAniListPagePayload(value: unknown, requestedPage: number, requestedPerPage = 50): AniListPagePayload {
   if (!Number.isSafeInteger(requestedPage) || requestedPage < 1) {
     throw new RangeError("requestedPage must be a positive safe integer");
+  }
+  if (!Number.isSafeInteger(requestedPerPage) || requestedPerPage < 1 || requestedPerPage > 50) {
+    throw new RangeError("requestedPerPage must be an integer from 1 to 50");
   }
   if (!isRecord(value)) throw new TypeError("AniList returned an invalid GraphQL response");
   if (Object.hasOwn(value, "errors")) {
@@ -139,7 +168,14 @@ export function parseAniListPagePayload(value: unknown, requestedPage: number): 
   }
   const media = requireField(page, "media", "data.Page");
   if (!Array.isArray(media)) throw new TypeError("AniList Page response is missing media array");
-  media.forEach(validateMedia);
+  if (media.length > requestedPerPage) throw new TypeError("AniList returned more media records than the requested page size");
+  if (hasNextPage && media.length === 0) throw new TypeError("AniList reported another page without returning any media records");
+  const mediaIds = new Set<number>();
+  media.forEach((record, index) => {
+    validateMedia(record, index);
+    if (mediaIds.has(record.id)) throw new TypeError(`AniList returned duplicate media ID ${record.id} within page ${requestedPage}`);
+    mediaIds.add(record.id);
+  });
   return {
     pageInfo: { currentPage: Number(currentPage), hasNextPage },
     media: media as AniListBenchmarkMedia[],
