@@ -69,48 +69,83 @@ function validTag(value: unknown): boolean {
     nullableNumber(value.rank) && nullableBoolean(value.isGeneralSpoiler) &&
     nullableBoolean(value.isMediaSpoiler) && nullableBoolean(value.isAdult);
 }
+function hasOwn(value: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(value, key);
+}
+function validDate(value: unknown): boolean {
+  return isObject(value) && ["year", "month", "day"].every(key =>
+    hasOwn(value, key) && nullableNumber(value[key]));
+}
+function validTitle(value: unknown): boolean {
+  return isObject(value) && ["userPreferred", "english", "romaji", "native"].every(key =>
+    hasOwn(value, key) && nullableString(value[key]));
+}
+function validRelationTitle(value: unknown): boolean {
+  return isObject(value) && hasOwn(value, "userPreferred") &&
+    nullableString(value.userPreferred);
+}
+function validTag(value: unknown): boolean {
+  return isObject(value) && Number.isSafeInteger(value.id) && Number(value.id) > 0 &&
+    typeof value.name === "string" && hasOwn(value, "category") && nullableString(value.category) &&
+    hasOwn(value, "rank") && nullableNumber(value.rank) &&
+    hasOwn(value, "isGeneralSpoiler") && nullableBoolean(value.isGeneralSpoiler) &&
+    hasOwn(value, "isMediaSpoiler") && nullableBoolean(value.isMediaSpoiler) &&
+    hasOwn(value, "isAdult") && nullableBoolean(value.isAdult);
+}
 function validMedia(value: unknown): value is AniListMedia {
   if (!isObject(value) || !Number.isSafeInteger(value.id) || Number(value.id) <= 0) return false;
-  if (!("idMal" in value) || !nullableNumber(value.idMal) || !validTitle(value.title) ||
+  const required = [
+    "idMal", "title", "description", "format", "status", "season", "seasonYear",
+    "startDate", "endDate", "episodes", "duration", "genres", "tags", "studios",
+    "averageScore", "meanScore", "popularity", "favourites", "isAdult", "coverImage",
+    "trailer", "relations", "recommendations", "siteUrl", "updatedAt",
+  ];
+  if (!required.every(key => hasOwn(value, key))) return false;
+  if (!nullableNumber(value.idMal) || !validTitle(value.title) ||
       !nullableString(value.description) || !nullableString(value.format) ||
       !nullableString(value.status) || !nullableString(value.season) ||
       !nullableNumber(value.seasonYear) || !validDate(value.startDate) ||
       !validDate(value.endDate) || !nullableNumber(value.episodes) ||
-      !nullableNumber(value.duration) || !nullableString(value.siteUrl) ||
-      !nullableNumber(value.updatedAt) || !nullableBoolean(value.isAdult)) return false;
-  if (value.genres !== undefined && value.genres !== null &&
-      (!Array.isArray(value.genres) || !value.genres.every(item => typeof item === "string"))) return false;
-  if (value.tags !== undefined && value.tags !== null &&
-      (!Array.isArray(value.tags) || !value.tags.every(validTag))) return false;
-  if (value.studios !== undefined && value.studios !== null &&
-      (!isObject(value.studios) || (value.studios.nodes !== undefined && value.studios.nodes !== null &&
-        (!Array.isArray(value.studios.nodes) || !value.studios.nodes.every(node =>
-          node === null || (isObject(node) && typeof node.name === "string")))))) return false;
+      !nullableNumber(value.duration) || !nullableBoolean(value.isAdult) ||
+      !nullableString(value.siteUrl) || !nullableNumber(value.updatedAt)) return false;
+  if (value.genres !== null && (!Array.isArray(value.genres) ||
+      !value.genres.every(item => typeof item === "string"))) return false;
+  if (value.tags !== null && (!Array.isArray(value.tags) ||
+      !value.tags.every(validTag))) return false;
+  if (value.studios !== null && (!isObject(value.studios) ||
+      !Array.isArray(value.studios.nodes) || !value.studios.nodes.every(node =>
+        node === null || (isObject(node) && typeof node.name === "string")))) return false;
   for (const key of ["averageScore", "meanScore", "popularity", "favourites"] as const) {
-    if (key in value && !nullableNumber(value[key])) return false;
+    if (!nullableNumber(value[key])) return false;
   }
-  if (value.coverImage !== undefined && value.coverImage !== null &&
-      (!isObject(value.coverImage) || !nullableString(value.coverImage.color))) return false;
-  if (value.trailer !== undefined && value.trailer !== null &&
-      (!isObject(value.trailer) || typeof value.trailer.id !== "string" ||
-        typeof value.trailer.site !== "string" || !nullableString(value.trailer.thumbnail))) return false;
-  if (value.relations !== undefined && value.relations !== null &&
-      (!isObject(value.relations) || (value.relations.edges !== undefined && value.relations.edges !== null &&
-        (!Array.isArray(value.relations.edges) || !value.relations.edges.every(edge =>
-          isObject(edge) && typeof edge.relationType === "string" && "node" in edge &&
-          (edge.node === null || (isObject(edge.node) && Number.isSafeInteger(edge.node.id) &&
-            Number(edge.node.id) > 0 && nullableString(edge.node.format) &&
-            (edge.node.title === null || validTitle(edge.node.title)))))))) return false;
-  if (value.recommendations !== undefined && value.recommendations !== null &&
-      (!isObject(value.recommendations) || (value.recommendations.nodes !== undefined &&
-        value.recommendations.nodes !== null && (!Array.isArray(value.recommendations.nodes) ||
-          !value.recommendations.nodes.every(node => isObject(node) && nullableNumber(node.rating) &&
-            (node.mediaRecommendation === null || (isObject(node.mediaRecommendation) &&
-              Number.isSafeInteger(node.mediaRecommendation.id) && Number(node.mediaRecommendation.id) > 0 &&
-              (node.mediaRecommendation.title === null || validTitle(node.mediaRecommendation.title)))))))) return false;
+  if (value.coverImage !== null && (!isObject(value.coverImage) ||
+      !nullableString(value.coverImage.color))) return false;
+  if (value.trailer !== null && (!isObject(value.trailer) ||
+      typeof value.trailer.id !== "string" || typeof value.trailer.site !== "string" ||
+      !nullableString(value.trailer.thumbnail))) return false;
+  if (value.relations !== null) {
+    if (!isObject(value.relations) || !Array.isArray(value.relations.edges)) return false;
+    for (const edge of value.relations.edges) {
+      if (!isObject(edge) || typeof edge.relationType !== "string" || !("node" in edge)) return false;
+      if (edge.node === null) continue;
+      if (!isObject(edge.node) || !Number.isSafeInteger(edge.node.id) ||
+          Number(edge.node.id) <= 0 || !nullableString(edge.node.format) ||
+          !validRelationTitle(edge.node.title)) return false;
+    }
+  }
+  if (value.recommendations !== null) {
+    if (!isObject(value.recommendations) || !Array.isArray(value.recommendations.nodes)) return false;
+    for (const node of value.recommendations.nodes) {
+      if (!isObject(node) || !nullableNumber(node.rating) || !("mediaRecommendation" in node)) return false;
+      if (node.mediaRecommendation === null) continue;
+      if (!isObject(node.mediaRecommendation) ||
+          !Number.isSafeInteger(node.mediaRecommendation.id) ||
+          Number(node.mediaRecommendation.id) <= 0 ||
+          !validRelationTitle(node.mediaRecommendation.title)) return false;
+    }
+  }
   return true;
 }
-
 function retryDelay(response: Response | null, attempt: number, now: number): number {
   const header = response?.headers.get("retry-after");
   if (header) {
