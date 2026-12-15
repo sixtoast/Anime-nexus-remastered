@@ -27,4 +27,7 @@ The calculation remains O(|left| + |right|) but uses O(1) auxiliary space rather
 
 ## Validation
 
-Pending pull-request CI.
+- PR #98 library test workflow `49607068804`: **310 tests / 41 suites / 0 failures**.
+- PR #98 quality workflow `49607068914`: artwork-layout tests passed; TypeScript check failed on the same pre-existing unrelated UI error `app/anime/[id]/page.tsx:83` (`ArtworkResolution` not narrowed to the approved-artwork shape). The UI file was not changed.
+- Merged squash commit: `6f80712986144884ebe25e4b1082d960e2f79b69`.
+- Branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
