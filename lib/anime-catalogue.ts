@@ -108,7 +108,7 @@ export interface AniListMedia {
   isAdult?: boolean | null;
   coverImage?: { color?: string | null } | null;
   trailer?: { id: string; site: string; thumbnail?: string | null } | null;
-  relations?: { edges?: Array<{ relationType: string; node: { id: number; format?: string | null; title?: { userPreferred?: string | null } | null } | null> | null> } | null;
+  relations?: { edges?: Array<{ relationType: string; node: { id: number; format?: string | null; title?: { userPreferred?: string | null } | null } | null } | null> } | null;
   recommendations?: { nodes?: Array<{ rating?: number | null; mediaRecommendation?: { id: number; title?: { userPreferred?: string | null } | null } | null } | null> } | null;
   siteUrl?: string | null;
   updatedAt?: number | null;
