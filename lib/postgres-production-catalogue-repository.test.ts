@@ -248,7 +248,7 @@ describe("PostgreSQL persistent production catalogue generations", () => {
     const built = snapshot();
     await store.persistGeneration(built);
     const row = pool.client.generations.get(built.generationId)!;
-    const payload = row.payload as Record<string, unknown>;
+    const payload = JSON.parse(JSON.stringify(row.payload)) as Record<string, unknown>;
     const eligibilityMetadata = payload.eligibilityMetadata as Array<Record<string, unknown>>;
     eligibilityMetadata[0] = {
       ...eligibilityMetadata[0],
