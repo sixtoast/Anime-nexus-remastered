@@ -44,3 +44,17 @@ ON CONFLICT (singleton) DO NOTHING;
 -- Deliberately no UPDATE/DELETE API is provided for generation payloads.
 -- Active pointer changes are serialised against identity-revision writes by
 -- locking anime_identity_repository_state before locking this singleton row.
+
+CREATE FUNCTION reject_recommendation_catalogue_generation_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Recommendation catalogue generations are immutable';
+END;
+$$;
+
+CREATE TRIGGER recommendation_catalogue_generations_immutable
+BEFORE UPDATE OR DELETE ON recommendation_catalogue_generations
+FOR EACH ROW
+EXECUTE FUNCTION reject_recommendation_catalogue_generation_mutation();
