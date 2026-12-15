@@ -48,3 +48,19 @@ The first layout borrows principles from the reference audit rather than copying
 - The Pudding: readable information chapters and scanning hierarchy.
 
 No WebGL or model inference is required.
+
+## Bounded production catalogue hydration
+
+The server-side adapter also exposes `getAnimeDetailsBatch(ids)` for controlled production catalogue builds:
+
+- Accepts 1–500 unique positive AniList IDs per invocation.
+- Uses AniList's `Page.media(id_in: ..., type: ANIME)` query in batches of at most 50, avoiding one request per title.
+- Preserves the caller's requested order after validating the provider response.
+- Requires exact ID membership for each batch; missing IDs are returned explicitly and unexpected/duplicate IDs invalidate the entire result.
+- Rejects GraphQL partial-error responses, malformed nested records and unexpected pagination continuation.
+- Preserves nullable tag category/rank/safety flags rather than coercing unknown values to false or zero. Production feature extraction continues to use only tags whose adult/spoiler flags are explicitly false and whose rank is known.
+- Handles transient HTTP 408, 425, 429 and 5xx failures with bounded retries; honours `Retry-After` and `X-RateLimit-Reset` up to a 120-second wait.
+- Sends requests sequentially with a default 2.1-second inter-batch delay. The batch cap bounds one invocation to at most ten provider requests.
+- Returns no partial catalogue on provider failure or an incomplete ID set.
+
+This function is a hydration primitive, not a catalogue discovery policy. It does not search AniList, select IDs, write to Neon, activate a generation, schedule itself or expose an HTTP route. A separately reviewed ingestion runner must supply the exact ID list and pass the complete records to the production catalogue orchestration service.
