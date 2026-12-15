@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AnimeDetailRecord } from "./anime-catalogue.ts";
 import type { AniListProductionCataloguePage } from "./anilist-production-catalogue-source.ts";
+import type { AnimeCatalogueBatchResult } from "./anime-catalogue-batch.ts";
 import {
   collectBoundedProductionCatalogue,
   ProductionCatalogueCollectionError,
