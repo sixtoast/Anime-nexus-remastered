@@ -55,7 +55,7 @@ async function fetchPage(page: number, sort: AniListBenchmarkSort, ids?: readonl
         throw new Error(`AniList request failed with HTTP status ${response.status}${suffix}`);
       }
       const payload: unknown = await response.json();
-      return parseAniListPagePayload(payload, page);
+      return parseAniListPagePayload(payload, page, PER_PAGE);
     } catch (error) {
       lastError = error;
       const retryable = response === null || response.status === 408 || response.status === 425 ||
