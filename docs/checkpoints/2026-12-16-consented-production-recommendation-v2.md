@@ -26,3 +26,13 @@ Add a strict consent-aware request boundary over the validated production catalo
 ## Validation
 
 Pending exact-head CI. Do not merge until the library suite passes and quality logs show no new backend TypeScript errors beyond the known UI baseline.
+
+
+## Exact-head CI validation
+
+- PR #128 exact code/test head: `e0a4618ae4233de445fb1848a33a8af03509a37f`.
+- Domain/library workflow run `49663849678`: **444/444 tests passed**, 0 failed.
+- Quality workflow run `49663849733`: artwork analysis and artwork layout selector passed. Type-check failed only at the known unrelated UI baseline `app/anime/[id]/page.tsx:83` (TS2322, `ArtworkResolution` union not narrowed); no new backend TypeScript errors appeared. Build skipped after the baseline type-check failure.
+- Main remained at `ed4ccaab68f76cecddbb4de2994601d00e51400f`; branch comparison was 5 ahead / 0 behind.
+- Superseded PR #125 was closed without merging; its branch `backend/consented-recommendation-runtime` was reset to main and verified 0 ahead / 0 behind.
+- No UI changes, DB migration/write, catalogue activation, identity mutation or scheduled ingestion occurred.
