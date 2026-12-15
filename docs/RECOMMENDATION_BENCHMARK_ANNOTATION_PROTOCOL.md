@@ -41,6 +41,8 @@ Rate hard-constraint fit separately:
 - `fail`: at least one hard constraint is demonstrably violated;
 - `unknown`: catalogue evidence is insufficient to determine fit.
 
+The blinded reviewer packet includes the AniList release `status` captured in the frozen snapshot. Interpret it relative to the query's `asOfDate`. For `tonight` queries, `NOT_YET_RELEASED` means the title is not available to watch that night and hard-constraint fit must be `fail`. The current `franchise_next` fixtures also ask for the next entry to continue watching, so `NOT_YET_RELEASED` is `fail` there. If status is missing, use `unknown`; do not infer availability from a missing release year. For other tasks, status is contextual evidence and is not automatically a failure unless the query requires current availability.
+
 For candidate recall, a candidate is relevant only when its final score is at least 2 **and** hard-constraint fit is `pass`. Unknown constraint fit is excluded from the positive set and reported separately; it is never silently treated as pass or fail.
 
 Each rating includes one or more reason codes. Optional rationale is concise, evidence-based and spoiler-safe. Use opaque reviewer codes, never real names, account IDs or personal data.

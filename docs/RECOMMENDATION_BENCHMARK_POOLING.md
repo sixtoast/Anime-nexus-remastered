@@ -76,6 +76,6 @@ All candidate and anchor IDs must exist in the referenced snapshot. The example 
 Use `createRecommendationBenchmarkReviewPacketFromRetrieval` to pool the full observed pre-quota candidate IDs from each active retrieval channel. The packet adapter also accepts baseline-popular and editorial-control IDs. It keeps pre/post-quota counts, bounded-scan warnings and global-drop diagnostics in the private sidecar; the reviewer packet remains source-blind. Candidate IDs are still validated against the exact frozen snapshot.
 
 
-Reviewer packets intentionally omit catalogue source URLs as well as popularity fields. A direct link to a catalogue page could expose popularity or ratings and compromise blinding; reviewers receive only non-ranking metadata needed to identify and assess each title.
+Reviewer packets intentionally omit catalogue source URLs as well as popularity fields. A direct link to a catalogue page could expose popularity or ratings and compromise blinding; reviewers receive only non-ranking metadata needed to identify and assess each title. The packet includes the frozen AniList release `status` alongside format, release year, episode count, duration and genres so reviewers can assess as-of availability without opening a ranking-bearing catalogue page.
 
 Query anchors are never candidate-pool entries and are excluded from random controls. Reviewer packets also omit catalogue source URLs because opening a catalogue page could reveal popularity or rating signals. Anchor exclusions remain visible only in the private retrieval audit.

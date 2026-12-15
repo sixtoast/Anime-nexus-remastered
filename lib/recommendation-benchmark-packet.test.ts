@@ -9,7 +9,7 @@ import type { CandidateRetrievalResult } from "./recommendation-retrieval.ts";
 
 function media(id: number): AniListBenchmarkMedia {
   return { id, idMal: null, title: { userPreferred: `Title ${id}`, english: `English ${id}` },
-    format: "TV", status: "FINISHED", season: "SPRING", seasonYear: 2024, startDate: { year: 2024 },
+    format: "TV", status: id === 2 ? "NOT_YET_RELEASED" : "FINISHED", season: "SPRING", seasonYear: 2024, startDate: { year: 2024 },
     episodes: 12, duration: 24, genres: ["Action"], averageScore: 98, popularity: 9999,
     favourites: 500, isAdult: false, tags: [], relations: { edges: [] },
     siteUrl: `https://anilist.co/anime/${id}`, updatedAt: 1 };
@@ -37,6 +37,7 @@ describe("recommendation benchmark reviewer packet", () => {
     assert.equal(result.reviewerPacket.blindReview, true);
     assert.equal(result.reviewerPacket.candidates.length, 5);
     assert.equal(result.reviewerPacket.anchors[0].candidateEntityId, ids[0]);
+    assert.equal(result.reviewerPacket.candidates.find(item => item.candidateEntityId === ids[1])?.status, "NOT_YET_RELEASED");
     const candidate = result.reviewerPacket.candidates[0] as unknown as Record<string, unknown>;
     for (const forbidden of ["score", "popularity", "favourites", "source", "sourceUrl", "provenance", "retrievalOrder", "channel"]) {
       assert.equal(Object.hasOwn(candidate, forbidden), false);
