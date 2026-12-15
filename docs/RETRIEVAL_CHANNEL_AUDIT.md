@@ -78,3 +78,8 @@ The local index maintains reverse relationship adjacency keyed by target canonic
 ## Constant-time index posting diagnostics
 
 The feature posting total is maintained incrementally as unique profile-feature memberships are inserted during index construction. Reading `index.diagnostics.postingCount` therefore does not traverse every feature posting list. This matters because preference retrieval includes the total posting count in its request diagnostics; computing it by reduction on each request would reintroduce a catalogue-wide scan on the retrieval path.
+
+
+## Preference breadth ordering efficiency
+
+Preference candidate breadth metadata (the number of distinct positive preference features matched) is computed once per candidate before sorting. The sort comparator then reads the precomputed count instead of rebuilding a `Set` for both candidates on every comparison. Ordering remains: distinct matched feature count descending, matched channel count descending, then canonical ID ascending.

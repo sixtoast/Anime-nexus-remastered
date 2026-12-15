@@ -223,6 +223,9 @@ describe("provider-neutral local anime index", () => {
     assert.deepEqual(result.hits.map(hit => hit.canonicalId), [ids[1]]);
     assert.equal(result.diagnostics.truncated, true);
     assert.deepEqual(result.hits[0].matchedFeatures, ["humour", "romance"]);
+    const fullOrder = index.searchByPreferenceProfile({ preferences, aggregates, limit: 3 });
+    assert.deepEqual(fullOrder.hits.map(hit => hit.canonicalId), [ids[1], ids[0], ids[2]]);
+    assert.deepEqual(fullOrder.hits.map(hit => hit.matchedFeatureCount), [2, 1, 1]);
     // One visit per matching feature posting: action (1), romance (2), humour (1).
     // The lookup does not scan all catalogue profiles for each channel.
     assert.equal(result.diagnostics.featurePostingVisitCount, 4);
