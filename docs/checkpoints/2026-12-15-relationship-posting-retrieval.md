@@ -30,4 +30,7 @@ Reverse lookup is restricted to incoming edges for the queried anchor IDs. Outgo
 
 ## Validation
 
-Pending pull-request CI.
+- PR #94 library test workflow `49605018468`: **308 tests / 41 suites / 0 failures**.
+- PR #94 quality workflow `49605018398`: artwork-layout tests passed; TypeScript check failed on the same pre-existing unrelated UI error `app/anime/[id]/page.tsx:83` (`ArtworkResolution` union not narrowed to the approved-artwork shape). The UI file was not changed.
+- Merged squash commit: `9edf548c890c424ffb86f50325bd3eca10014c65`.
+- Branch reset to the merge commit and compared with `main`: **0 ahead / 0 behind**.
