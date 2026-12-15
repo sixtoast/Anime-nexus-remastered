@@ -161,16 +161,21 @@ function weightedJaccard(
   left: ReadonlyMap<ItemFeatureKey, IndexedFeature>,
   right: ReadonlyMap<ItemFeatureKey, IndexedFeature>,
 ): number {
-  const keys = new Set([...left.keys(), ...right.keys()]);
   let intersection = 0;
   let union = 0;
-  for (const key of keys) {
-    const a = left.get(key);
+  // Shared and left-only features are handled in one pass over the left map.
+  for (const [key, a] of left) {
     const b = right.get(key);
-    const av = a ? a.value * a.confidence * a.coverage : 0;
+    const av = a.value * a.confidence * a.coverage;
     const bv = b ? b.value * b.confidence * b.coverage : 0;
     intersection += Math.min(av, bv);
     union += Math.max(av, bv);
+  }
+  // Only right-only features remain; avoid allocating a temporary union Set
+  // for every anchor/candidate comparison.
+  for (const [key, b] of right) {
+    if (left.has(key)) continue;
+    union += b.value * b.confidence * b.coverage;
   }
   return union > 0 ? intersection / union : 0;
 }
