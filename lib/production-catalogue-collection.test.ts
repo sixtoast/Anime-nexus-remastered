@@ -6,7 +6,6 @@ import {
   collectBoundedProductionCatalogue,
   ProductionCatalogueCollectionError,
 } from "./production-catalogue-collection.ts";
-import type { AnimeCatalogueBatchResult } from "./anime-catalogue-batch.ts";
 
 const fetchedAt = "2026-12-16T12:00:00.000Z";
 
