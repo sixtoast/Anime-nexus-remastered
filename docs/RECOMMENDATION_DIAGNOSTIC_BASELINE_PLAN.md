@@ -92,6 +92,27 @@ Do not copy any private diagnostic fields into reviewer-pool.json, annotation te
 - Keep the branch short-lived. Merge after the scorer, tests and report schema are reviewed; do not accumulate unrelated changes.
 - If implementation reveals a larger taxonomy migration, split it into a separate, explicitly dependent branch and merge it before integrating the scorer.
 
+## First end-to-end diagnostic findings (2026-12-16)
+
+The first private run used snapshot `anilist-2026-12-16-b41728a33c54054d`, feature map v2 and query `for-you-fantasy-progression`.
+
+- 300 candidates retrieved; 42 `NOT_YET_RELEASED` candidates excluded by the hard gate; 258 eligible candidates scored; 20 list selections returned.
+- Retrieval had 47 duplicate channel contributions. The explicit-feature and lexical channels were source-truncated, so this remains a bounded recall pool rather than exhaustive catalogue coverage.
+- The top ranking over-relied on generic AniList genres: `Fantasy`, `Adventure` and `Comedy` were being used as positive evidence for fantasy setting, adventure structure and humour prominence. A generic `Ensemble Cast` tag was also mapped to party dynamics.
+- A known dark-toned title, Dorohedoro, reached the top 15 while its grimness feature was unknown, even though the snapshot contained `Dystopian`, `Body Horror` and `Gore` tags that were not mapped to the feature.
+- The list optimiser's initial diagnostic policy also selected low-relevance, unrelated items because its relevance floor was zero and its diversity penalty was relatively high. Keep this as a separate list-policy issue; do not mix it into the taxonomy correction.
+
+### Feature-map v3 correction
+
+- Remove generic `Fantasy` and `Adventure` genres as direct evidence for `fantasy-setting` and `adventure-structure`.
+- Keep the generic `Comedy` genre only as broad `humour`; it no longer proves `humour-prominence`.
+- Keep `Ensemble Cast` as `ensemble-focus`, not direct party dynamics.
+- Use semantically direct tags for fantasy setting, journey/quest structure, prominent humour, party dynamics, progression and grimness.
+- Map `Dystopian`, `Body Horror`, `Gore`, cosmic/eco-horror, `Grimdark` and `Dark Fantasy` to grimness evidence so avoid-intent can work when provider metadata supports it.
+- Bump the map version to `anilist-benchmark-feature-map-v3`.
+
+Re-run the benchmark after this change and compare snapshot IDs. If the snapshot ID differs, treat score changes as potentially confounded by catalogue changes rather than claiming a same-snapshot comparison.
+
 ## Current baseline facts
 
 - The 1,073-item reviewer pool is the deduplicated union of pre-quota channel candidates and controls, not a ranking.
