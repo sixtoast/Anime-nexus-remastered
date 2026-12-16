@@ -109,7 +109,7 @@ function input(scores = [0.9, 0.1, 0.5]): Parameters<typeof createFantasyProgres
     relevanceScore,
     preferenceMatch: {} as never,
     rankingEvidence: evidence(ids[index]!, relevanceScore),
-    explanation: { schemaVersion: 1, policyVersion: explanationPolicy.policyVersion, candidateId: ids[index], task: "for-you", generatedAt: now, reasons: [], unknowns: [], caveats: [], diagnostics: { consideredReasonCount: 0, returnedReasonCount: 0, truncatedReasonCount: 0 } },
+    explanation: { schemaVersion: 1, policyVersion: explanationPolicy.policyVersion, candidateId: ids[index]!, task: "for-you", generatedAt: now, reasons: [], unknowns: [], caveats: [], diagnostics: { consideredReasonCount: 0, returnedReasonCount: 0, truncatedReasonCount: 0 } },
   }));
   const service = {
     schemaVersion: 1,
@@ -127,7 +127,7 @@ function input(scores = [0.9, 0.1, 0.5]): Parameters<typeof createFantasyProgres
         schemaVersion: 1,
         candidates: retrieved,
         channelCandidates: [{ channel: "explicit-feature-target", candidateIds: ids, postQuotaCandidateIds: ids, sourceTruncated: false }],
-        diagnostics: { task: "for-you", requestedLimit: 30, maximumCandidates: 300, candidateCount: 4, uniqueCandidateCount: 4, duplicateChannelContributions: 0, globallyTruncated: false, channels: [] },
+        diagnostics: { task: "for-you", requestedLimit: 30, maximumCandidates: 300, candidateCount: 5, uniqueCandidateCount: 5, duplicateChannelContributions: 0, globallyTruncated: false, channels: [] },
       },
       eligibleCandidates: retrieved.slice(0, 3),
       excludedCandidates: [{
@@ -158,7 +158,7 @@ function input(scores = [0.9, 0.1, 0.5]): Parameters<typeof createFantasyProgres
         relevanceScore: scores[1]!,
         similarityToSelected: null,
         diversityPenalty: 0,
-        selectionScore: scores[1],
+        selectionScore: scores[1]!,
         franchiseKey: null,
       }],
       diagnostics: { inputCandidateCount: 3, uniqueCandidateCount: 3, duplicateCandidateCount: 0, belowMinimumRelevanceCount: 0, franchiseCapRejectedCount: 0, unselectedCandidateCount: 2 },
