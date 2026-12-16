@@ -23,7 +23,7 @@ Turn the experimental fantasy-progression scorer into a reproducible private dia
 
 - Raw relevance top 30 and bottom 30, with score breakdowns and evidence references.
 - Full raw relevance score ordering for reproducibility.
-- Explicit feature/group fit, confidence, coverage and unknown evidence.
+- Explicit feature/group fit, raw observed candidate value, confidence, coverage, taxonomy version and unknown evidence.
 - Hard eligibility outcomes: eligible, excluded and needs-evidence, including reason codes.
 - Release-status counts and the released-only gate configuration.
 - Candidate-level retrieval channel contributions, channel diagnostics and private pool provenance.
