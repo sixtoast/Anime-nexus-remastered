@@ -84,6 +84,11 @@ async function main():Promise<void> {
     if (!diagnosticQuery?.recommendationService) {
       throw new TypeError("Fantasy progression diagnostic scoring did not produce a ranked service result");
     }
+    const standardQuery=result.queries.find(query=>query.queryId==="for-you-fantasy-progression");
+    if (!standardQuery ||
+        JSON.stringify(standardQuery.retrieval.candidates)!==JSON.stringify(diagnosticQuery.retrieval.candidates)) {
+      throw new TypeError("Diagnostic retrieval differs from the blinded benchmark retrieval");
+    }
     diagnosticReport=createFantasyProgressionDiagnosticReport({
       benchmarkId:input.benchmarkId,
       createdAt:input.createdAt,
