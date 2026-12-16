@@ -10,7 +10,11 @@ export interface CandidateAvailabilityEvidence {
   readonly verifiedAt: string;
   readonly expiresAt: string;
 }
+export type CandidateReleaseStatus = "FINISHED" | "RELEASING" | "NOT_YET_RELEASED" | "CANCELLED" | "HIATUS";
+
 export interface CandidateEligibilityFacts {
+  /** AniList release lifecycle; optional for older metadata records, null when unknown. */
+  readonly releaseStatus?: CandidateReleaseStatus | null;
   readonly format: AnimeFormat | null;
   readonly episodes: number | null;
   readonly episodeDurationMinutes: number | null;
@@ -41,7 +45,7 @@ export type EligibilityReasonCode =
   | "explicitly-blocked" | "hidden" | "already-seen" | "already-in-progress" | "temporarily-deferred"
   | "format-mismatch" | "episode-limit-exceeded" | "runtime-limit-exceeded" | "release-year-outside-range"
   | "language-mismatch" | "dub-required-but-unavailable" | "excluded-content-tag" | "availability-not-verified"
-  | "availability-unavailable" | "format-unknown" | "episode-count-unknown" | "runtime-unknown" | "release-year-unknown" | "audio-language-unknown" | "dub-status-unknown" | "content-tags-unknown";
+  | "availability-unavailable" | "release-status-unreleased" | "release-status-cancelled" | "release-status-unknown" | "format-unknown" | "episode-count-unknown" | "runtime-unknown" | "release-year-unknown" | "audio-language-unknown" | "dub-status-unknown" | "content-tags-unknown";
 export interface CandidateEligibilityDecision {
   readonly canonicalId: CanonicalAnimeId;
   readonly outcome: "eligible" | "excluded" | "needs-evidence";
@@ -55,7 +59,7 @@ export interface RecommendationEligibilityResult {
 }
 const UNKNOWN_EVIDENCE_REASONS = new Set<EligibilityReasonCode>([
   "format-unknown", "episode-count-unknown", "runtime-unknown", "release-year-unknown",
-  "audio-language-unknown", "dub-status-unknown", "content-tags-unknown", "availability-not-verified",
+  "audio-language-unknown", "dub-status-unknown", "content-tags-unknown", "availability-not-verified", "release-status-unknown",
 ]);
 const normalise = (value: string) => value.trim().toLocaleLowerCase("en");
 const validTime = (value: string) => Number.isFinite(Date.parse(value));
@@ -64,6 +68,7 @@ function addUnknown(reasons: EligibilityReasonCode[], reason: EligibilityReasonC
 }
 function validateConstraints(constraints: RecommendationHardConstraints | undefined): void {
   if (!constraints) return;
+  if (constraints.releasedOnly !== undefined && typeof constraints.releasedOnly !== "boolean") throw new TypeError("releasedOnly must be a boolean");
   if (constraints.formats && (!constraints.formats.length || new Set(constraints.formats).size !== constraints.formats.length)) throw new TypeError("Format constraints must be non-empty and unique");
   if (constraints.maxEpisodes !== undefined && (!Number.isInteger(constraints.maxEpisodes) || constraints.maxEpisodes < 1)) throw new RangeError("maxEpisodes must be a positive integer");
   if (constraints.maxRuntimeMinutes !== undefined && (!Number.isFinite(constraints.maxRuntimeMinutes) || constraints.maxRuntimeMinutes <= 0)) throw new RangeError("maxRuntimeMinutes must be positive");
@@ -108,6 +113,25 @@ function evaluateHardConstraints(
 ): EligibilityReasonCode[] {
   if (!constraints) return [];
   const reasons: EligibilityReasonCode[] = [];
+  if (constraints.releasedOnly === true) {
+    switch (facts.releaseStatus) {
+      case "FINISHED":
+      case "RELEASING":
+      case "HIATUS":
+        break;
+      case "NOT_YET_RELEASED":
+        reasons.push("release-status-unreleased");
+        break;
+      case "CANCELLED":
+        reasons.push("release-status-cancelled");
+        break;
+      case null:
+      case undefined:
+      default:
+        addUnknown(reasons, "release-status-unknown");
+        break;
+    }
+  }
   if (constraints.formats) {
     if (facts.format === null) addUnknown(reasons, "format-unknown");
     else if (!constraints.formats.includes(facts.format)) reasons.push("format-mismatch");
