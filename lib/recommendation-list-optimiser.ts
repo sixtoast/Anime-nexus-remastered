@@ -248,13 +248,20 @@ export function optimiseRecommendationList(input: {
         diversityPenalty,
         selectionScore: candidate.relevanceScore - diversityPenalty,
       };
-    }).sort((left, right) =>
+    });
+
+    // Missing comparison evidence is not evidence of diversity. Defer candidates
+    // that cannot be compared with any selected item while comparable candidates
+    // remain; once that pool is exhausted, fill by relevance as normal.
+    const comparable = scored.filter(item => item.similarityToSelected !== null);
+    const selectionPool = comparable.length > 0 ? comparable : scored;
+    const ordered = selectionPool.sort((left, right) =>
       right.selectionScore - left.selectionScore ||
       right.candidate.relevanceScore - left.candidate.relevanceScore ||
       left.candidate.item.canonicalId.localeCompare(right.candidate.item.canonicalId),
     );
 
-    const chosen = scored[0];
+    const chosen = ordered[0];
     if (!chosen) break;
     const id = chosen.candidate.item.canonicalId;
     const franchiseKey = franchiseKeys.get(id) ?? null;
