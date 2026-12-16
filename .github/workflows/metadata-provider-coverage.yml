@@ -1,0 +1,77 @@
+name: Metadata provider coverage benchmark
+
+on:
+  push:
+    paths:
+      - '.github/workflows/metadata-provider-coverage.yml'
+      - 'scripts/benchmark-metadata-provider-coverage.ts'
+      - 'scripts/export-anilist-benchmark-snapshot.ts'
+      - 'lib/anilist-benchmark-snapshot.ts'
+      - 'package.json'
+  workflow_dispatch:
+    inputs:
+      sample_size:
+        description: "Deterministic sample size (10–500; 100 is the default pilot)"
+        required: true
+        default: "100"
+        type: string
+      pages_per_slice:
+        description: "AniList catalogue depth per slice (1–20)"
+        required: true
+        default: "10"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metadata-provider-coverage
+  cancel-in-progress: false
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate inputs
+        env:
+          SAMPLE_SIZE: ${{ inputs.sample_size || '100' }}
+          PAGES_PER_SLICE: ${{ inputs.pages_per_slice || '10' }}
+        run: |
+          if ! [[ "$SAMPLE_SIZE" =~ ^([1-9][0-9]{0,2}|500)$ ]] || [ "$SAMPLE_SIZE" -lt 10 ] || [ "$SAMPLE_SIZE" -gt 500 ]; then
+            echo "::error::sample_size must be an integer from 10 to 500"
+            exit 1
+          fi
+          if ! [[ "$PAGES_PER_SLICE" =~ ^([1-9]|1[0-9]|20)$ ]]; then
+            echo "::error::pages_per_slice must be an integer from 1 to 20"
+            exit 1
+          fi
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Export frozen AniList catalogue
+        env:
+          PAGES_PER_SLICE: ${{ inputs.pages_per_slice || '10' }}
+        run: |
+          npm run benchmark:catalogue:anilist -- --pages-per-slice="$PAGES_PER_SLICE" --include-ids=171018,20464,108465,21202,21355,108632,119661
+      - name: Compare metadata providers
+        env:
+          SAMPLE_SIZE: ${{ inputs.sample_size || '100' }}
+          SNAPSHOT: ${{ github.workspace }}/data/benchmarks/catalogue-snapshots
+        run: |
+          SNAPSHOT_FILE="$(find "$SNAPSHOT" -maxdepth 1 -name 'anilist-*.json' -print -quit)"
+          if [ -z "$SNAPSHOT_FILE" ]; then echo "::error::No frozen AniList snapshot found"; exit 1; fi
+          npm run benchmark:metadata:providers -- --snapshot="$SNAPSHOT_FILE" --sample-size="$SAMPLE_SIZE"
+      - name: Upload private coverage report
+        if: always() && hashFiles('data/benchmarks/metadata-provider-results/metadata-provider-coverage-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: anime-nexus-metadata-provider-coverage-${{ github.run_id }}
+          path: data/benchmarks/metadata-provider-results/metadata-provider-coverage-report.json
+          if-no-files-found: error
+          retention-days: 7

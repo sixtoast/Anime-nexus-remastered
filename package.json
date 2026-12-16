@@ -18,7 +18,8 @@
     "benchmark:ranking:evaluate": "node --experimental-strip-types scripts/evaluate-recommendation-ranking.ts",
     "benchmark:outcomes:evaluate": "node --experimental-strip-types scripts/evaluate-recommendation-outcomes.ts",
     "identity:audit:dry-run": "node --experimental-strip-types scripts/audit-anime-identity-snapshot.ts",
-    "identity:audit:reconcile": "node --experimental-strip-types scripts/reconcile-anime-identity-audit.ts"
+    "identity:audit:reconcile": "node --experimental-strip-types scripts/reconcile-anime-identity-audit.ts",
+    "benchmark:metadata:providers": "node --experimental-strip-types scripts/benchmark-metadata-provider-coverage.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

@@ -1,0 +1,213 @@
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+
+type SnapshotItem = {
+  malId: number | null;
+  titles: { preferred: string | null; english: string | null; romaji: string | null };
+  description: string | null;
+  format: string | null;
+  popularity: number | null;
+  tags: readonly ({ name: string; rank: number | null; isAdult: boolean | null; isGeneralSpoiler: boolean | null; isMediaSpoiler: boolean | null } | null)[] | null;
+};
+type Snapshot = { snapshotId: string; capturedAt: string; items: readonly SnapshotItem[] };
+type Json = Record<string, any>;
+
+const FEATURES = {
+  "fantasy-setting": ["fantasy", "high fantasy", "dark fantasy", "isekai", "magic", "mythology"],
+  "adventure-structure": ["quest", "journey", "exploration", "travel", "dungeon", "expedition"],
+  "skill-progression": ["training", "cultivation", "leveling", "level up", "martial arts", "progression fantasy"],
+  "character-growth": ["coming of age", "character development", "character growth", "personal growth", "self discovery", "redemption"],
+  "party-dynamics": ["adventuring party", "teamwork", "group dynamics", "party dynamics"],
+  "humour-prominence": ["parody", "slapstick", "gag humor", "gag comedy", "surreal comedy", "satire", "comedic antics"],
+  "grimness-indicators": ["gore", "body horror", "dark fantasy", "dystopian", "tragedy", "war", "psychological horror", "death game", "survival"],
+} as const;
+
+const sleep = (ms: number) => new Promise<void>(resolvePromise => setTimeout(resolvePromise, ms));
+const normalise = (value: string) => value.toLocaleLowerCase("en").normalize("NFKD").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+async function getJson(url: string, provider: string, headers: Record<string, string>, maxAttempts = 4): Promise<Json> {
+  let lastError = "unknown error";
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+      if (response.status === 404) return { __notFound: true };
+      if (response.status === 429 || response.status >= 500) {
+        const retryAfter = Number(response.headers.get("retry-after"));
+        await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1_000, 60_000) : (attempt + 1) * 5_000);
+        lastError = `${provider} HTTP ${response.status}`;
+        continue;
+      }
+      if (!response.ok) throw new Error(`${provider} HTTP ${response.status}`);
+      return await response.json() as Json;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      if (attempt < maxAttempts - 1) await sleep((attempt + 1) * 2_000);
+    }
+  }
+  throw new Error(lastError);
+}
+
+function selectSample(items: readonly SnapshotItem[], sampleSize: number): SnapshotItem[] {
+  const eligible = items.filter(item => Number.isSafeInteger(item.malId) && (item.malId ?? 0) > 0);
+  // Deterministic systematic sample across AniList popularity order, not just the head of the catalogue.
+  const ordered = [...eligible].sort((a, b) => (b.popularity ?? -1) - (a.popularity ?? -1) ||
+    (a.malId ?? 0) - (b.malId ?? 0));
+  if (sampleSize >= ordered.length) return ordered;
+  const selected: SnapshotItem[] = [];
+  const used = new Set<number>();
+  for (let i = 0; i < sampleSize; i += 1) {
+    const index = Math.min(ordered.length - 1, Math.floor((i + 0.5) * ordered.length / sampleSize));
+    const item = ordered[index];
+    if (item && item.malId !== null && !used.has(item.malId)) {
+      selected.push(item);
+      used.add(item.malId);
+    }
+  }
+  return selected;
+}
+
+function featureSignals(labels: readonly string[]): string[] {
+  const normalised = labels.map(normalise).filter(Boolean);
+  return Object.entries(FEATURES).filter(([, terms]) =>
+    normalised.some(label => terms.some(term => label === normalise(term) || label.includes(normalise(term))))
+  ).map(([feature]) => feature);
+}
+function labelsOf(values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+  return values.flatMap(value => value && typeof value.name === "string" ? [value.name] :
+    value && typeof value.title === "string" ? [value.title] : []);
+}
+function synopsisPresent(value: unknown): boolean {
+  return typeof value === "string" && value.replace(/<[^>]*>/g, " ").trim().length > 0;
+}
+function emptyStats() {
+  return { attempted: 0, matched: 0, notFound: 0, errors: 0, synopsisPresent: 0, backgroundPresent: 0, genreOrThemePresent: 0,
+    featureCandidateCounts: Object.fromEntries(Object.keys(FEATURES).map(key => [key, 0])) as Record<string, number> };
+}
+function addSignals(stats: ReturnType<typeof emptyStats>, labels: string[]) {
+  for (const feature of featureSignals(labels)) stats.featureCandidateCounts[feature] += 1;
+}
+
+async function run(): Promise<void> {
+  const argv = process.argv.slice(2);
+  const snapshotArg = argv.find(value => value.startsWith("--snapshot="))?.slice("--snapshot=".length);
+  const sampleArg = Number(argv.find(value => value.startsWith("--sample-size="))?.split("=")[1] ?? 100);
+  const outputArg = argv.find(value => value.startsWith("--output="))?.slice("--output=".length);
+  if (!snapshotArg) throw new Error("--snapshot=<frozen AniList snapshot path> is required");
+  if (!Number.isInteger(sampleArg) || sampleArg < 10 || sampleArg > 500) throw new RangeError("--sample-size must be an integer from 10 to 500");
+  const snapshotPath = resolve(process.cwd(), snapshotArg);
+  const snapshot = JSON.parse(await readFile(snapshotPath, "utf8")) as Snapshot;
+  if (!Array.isArray(snapshot.items) || !snapshot.snapshotId) throw new TypeError("Invalid AniList benchmark snapshot");
+  const sample = selectSample(snapshot.items, sampleArg);
+  if (sample.length < 10) throw new Error("Fewer than 10 sampled titles have MAL IDs; provider comparison is not meaningful");
+
+  const baseline = emptyStats();
+  const jikan = emptyStats();
+  const kitsu = emptyStats();
+  const records: Json[] = [];
+  for (const item of sample) {
+    const malId = item.malId as number;
+    const anilistLabels = (item.tags ?? []).filter(tag => tag && tag.isAdult === false && tag.isGeneralSpoiler === false && tag.isMediaSpoiler === false)
+      .map(tag => tag!.name);
+    baseline.attempted += 1;
+    if (synopsisPresent(item.description)) baseline.synopsisPresent += 1;
+    if (anilistLabels.length) baseline.genreOrThemePresent += 1;
+    addSignals(baseline, anilistLabels);
+
+    const row: Json = { malId, title: item.titles.preferred ?? item.titles.english ?? item.titles.romaji ?? `MAL ${malId}`,
+      anilist: { synopsis: synopsisPresent(item.description), safeTagCount: anilistLabels.length, featureSignals: featureSignals(anilistLabels) } };
+
+    await sleep(1_100); // Jikan documents 60 requests/minute and 3 requests/second.
+    try {
+      jikan.attempted += 1;
+      const payload = await getJson(`https://api.jikan.moe/v4/anime/${malId}/full`, "Jikan", { accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0" });
+      if (payload.__notFound || !payload.data) {
+        jikan.notFound += 1; row.jikan = { matched: false };
+      } else {
+        const data = payload.data as Json;
+        const genres = labelsOf(data.genres);
+        const themes = labelsOf(data.themes);
+        const demographics = labelsOf(data.demographics);
+        const labels = [...genres, ...themes, ...demographics];
+        jikan.matched += 1;
+        if (synopsisPresent(data.synopsis)) jikan.synopsisPresent += 1;
+        if (synopsisPresent(data.background)) jikan.backgroundPresent += 1;
+        if (labels.length) jikan.genreOrThemePresent += 1;
+        addSignals(jikan, [...themes, ...demographics]);
+        row.jikan = { matched: true, synopsis: synopsisPresent(data.synopsis), background: synopsisPresent(data.background),
+          genres, themes, demographics, featureSignals: featureSignals([...themes, ...demographics]) };
+      }
+    } catch (error) {
+      jikan.errors += 1; row.jikan = { matched: false, error: error instanceof Error ? error.message : String(error) };
+    }
+
+    await sleep(1_050); // Kitsu publishes no numeric limit; keep the crosswalk at one request/second.
+    try {
+      kitsu.attempted += 1;
+      const params = new URLSearchParams();
+      params.set("filter[externalSite]", "myanimelist/anime");
+      params.set("filter[externalId]", String(malId));
+      params.set("include", "item.categories");
+      const payload = await getJson(`https://kitsu.io/api/edge/mappings?${params.toString()}`, "Kitsu", {
+        accept: "application/vnd.api+json", "content-type": "application/vnd.api+json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
+      });
+      const mapping = Array.isArray(payload.data) ? payload.data[0] : undefined;
+      const itemId = mapping?.relationships?.item?.data?.id;
+      const anime = Array.isArray(payload.included) ? payload.included.find((entry: Json) => entry.type === "anime" && entry.id === itemId) : undefined;
+      if (payload.__notFound || !anime) {
+        kitsu.notFound += 1; row.kitsu = { matched: false };
+      } else {
+        const attributes = anime.attributes ?? {};
+        const categoryIds = new Set((anime.relationships?.categories?.data ?? []).map((entry: Json) => entry.id));
+        const categories = (payload.included ?? []).filter((entry: Json) => entry.type === "categories" && categoryIds.has(entry.id))
+          .map((entry: Json) => entry.attributes?.title ?? entry.attributes?.slug).filter((value: unknown): value is string => typeof value === "string");
+        const labels = categories;
+        kitsu.matched += 1;
+        if (synopsisPresent(attributes.synopsis) || synopsisPresent(attributes.description)) kitsu.synopsisPresent += 1;
+        if (labels.length) kitsu.genreOrThemePresent += 1;
+        addSignals(kitsu, labels);
+        row.kitsu = { matched: true, synopsis: synopsisPresent(attributes.synopsis) || synopsisPresent(attributes.description),
+          categoryCount: categories.length, categories, subtype: attributes.subtype ?? null, status: attributes.status ?? null };
+        row.kitsu.featureSignals = featureSignals(labels);
+      }
+    } catch (error) {
+      kitsu.errors += 1; row.kitsu = { matched: false, error: error instanceof Error ? error.message : String(error) };
+    }
+    records.push(row);
+    process.stdout.write(`Compared ${records.length}/${sample.length} (MAL ${malId})\n`);
+  }
+
+  const rate = (value: number, denominator: number) => denominator ? Number((value / denominator).toFixed(4)) : 0;
+  const summarise = (stats: ReturnType<typeof emptyStats>) => ({
+    ...stats,
+    matchRate: rate(stats.matched, stats.attempted),
+    synopsisRateOfMatched: rate(stats.synopsisPresent, stats.matched),
+    backgroundRateOfMatched: rate(stats.backgroundPresent, stats.matched),
+    structuredLabelRateOfMatched: rate(stats.genreOrThemePresent, stats.matched),
+    featureRatesOfMatched: Object.fromEntries(Object.entries(stats.featureCandidateCounts).map(([key, value]) => [key, rate(value, stats.matched)])),
+  });
+  const report = {
+    schemaVersion: 1,
+    reportType: "anime-metadata-provider-coverage-benchmark",
+    createdAt: new Date().toISOString(),
+    snapshot: { id: snapshot.snapshotId, capturedAt: snapshot.capturedAt, catalogueCount: snapshot.items.length },
+    sample: { requested: sampleArg, matchedToMAL: sample.length, selection: "deterministic systematic sample across AniList popularity order", malIdCoverageOfCatalogue: rate(snapshot.items.filter(item => Number.isSafeInteger(item.malId) && (item.malId ?? 0) > 0).length, snapshot.items.length) },
+    providers: {
+      anilist: { role: "baseline", stats: summarise(baseline) },
+      jikan: { role: "MAL-derived unofficial read API", documentation: "https://jikan.moe/", stats: summarise(jikan) },
+      kitsu: { role: "independent catalogue and cross-source mapping", documentation: "https://hummingbird-me.github.io/api-docs/", stats: summarise(kitsu) },
+    },
+    methodology: {
+      features: Object.keys(FEATURES),
+      note: "Feature signals are exact/substring matches against provider taxonomy labels, not validated semantic judgements. Counts indicate metadata availability only, not recommendation truth.",
+      privacy: "Synopsis and background text are inspected in memory but never written to this report. Only presence flags, taxonomy labels, counts and match status are retained.",
+      caveats: ["Jikan is unofficial and scrapes public MyAnimeList data.", "Kitsu coverage is conditional on its MAL crosswalk.", "AniDB is not included in this first automated run because its public API has stricter client/rate-limit requirements; it remains a separate specialist candidate.", "This is a pilot sample, not a full-catalogue coverage claim."]
+    },
+    records,
+  };
+  const outputPath = resolve(process.cwd(), outputArg ?? "data/benchmarks/metadata-provider-results/metadata-provider-coverage-report.json");
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
+  process.stdout.write(`\nMetadata coverage report: ${outputPath}\nSample: ${sample.length}\nJikan matches: ${jikan.matched}/${jikan.attempted}; Kitsu matches: ${kitsu.matched}/${kitsu.attempted}\n`);
+}
+run().catch(error => { process.stderr.write(`Metadata coverage benchmark failed: ${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 1; });
