@@ -83,6 +83,7 @@ export function buildRecommendationRankingEvidence(input: {
         direction: target.direction,
         importance: target.importance,
         fit: null,
+        candidateValue: null,
         candidateConfidence: null,
         candidateCoverage: 0,
         disagreement: null,
