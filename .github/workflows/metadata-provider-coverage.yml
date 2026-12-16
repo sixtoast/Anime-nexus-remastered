@@ -1,6 +1,13 @@
 name: Metadata provider coverage benchmark
 
 on:
+  push:
+    paths:
+      - '.github/workflows/metadata-provider-coverage.yml'
+      - 'scripts/benchmark-metadata-provider-coverage.ts'
+      - 'scripts/export-anilist-benchmark-snapshot.ts'
+      - 'lib/anilist-benchmark-snapshot.ts'
+      - 'package.json'
   workflow_dispatch:
     inputs:
       sample_size:
