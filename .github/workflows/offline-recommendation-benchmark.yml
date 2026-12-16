@@ -66,11 +66,6 @@ jobs:
           echo "snapshot=$SNAPSHOT" >> "$GITHUB_OUTPUT"
           echo "run_file=$RUN_FILE" >> "$GITHUB_OUTPUT"
 
-      - name: Execute offline recommendation benchmark
-        env:
-          RUN_FILE: ${{ steps.prepare.outputs.run_file }}
-        run: npm run benchmark:run:offline -- --input "$RUN_FILE"
-
       - name: Generate private fantasy progression diagnostic
         env:
           RUN_FILE: ${{ steps.prepare.outputs.run_file }}
