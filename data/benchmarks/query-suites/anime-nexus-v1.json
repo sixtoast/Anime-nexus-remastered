@@ -60,7 +60,15 @@
         "limit": 20,
         "requestId": "for-you-fantasy-progression",
         "hardConstraints": {
-          "releasedOnly": true
+          "releasedOnly": true,
+          "formats": [
+            "TV",
+            "TV_SHORT",
+            "MOVIE",
+            "SPECIAL",
+            "OVA",
+            "ONA"
+          ]
         }
       },
       "lexicalTerms": [

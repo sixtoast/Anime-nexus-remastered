@@ -121,7 +121,7 @@ describe("recommendation list optimiser", () => {
     assert.equal(result.selected[1]?.franchiseKey, null);
   });
 
-  it("does not grant a diversity bonus to candidates with missing feature evidence", () => {
+  it("defers candidates with insufficient comparison evidence instead of treating them as diverse", () => {
     const anchor = profile(id("anchor"), { romance: 0.9 });
     const unknown = profile(id("unknown"), {});
     const contrasting = profile(id("contrast"), { romance: 0.1 });
@@ -134,10 +134,11 @@ describe("recommendation list optimiser", () => {
       policy: policy({ maxItems: 2 }),
     });
 
-    assert.equal(result.selected[1]?.candidateId, unknown.canonicalId);
-    assert.equal(result.selected[1]?.similarityToSelected, null);
-    assert.equal(result.selected[1]?.diversityPenalty, 0);
-    assert.equal(result.selected[1]?.selectionScore, 0.8);
+    assert.equal(result.selected[1]?.candidateId, contrasting.canonicalId);
+    assert.ok(Math.abs((result.selected[1]?.similarityToSelected ?? 0) - 0.2) < 1e-12);
+    assert.ok((result.selected[1]?.diversityPenalty ?? 0) > 0);
+    assert.ok(Math.abs((result.selected[1]?.selectionScore ?? 0) - 0.6) < 1e-12);
+    assert.equal(result.selected.some(item => item.candidateId === unknown.canonicalId), false);
   });
 
   it("deduplicates canonical IDs deterministically and applies the relevance floor", () => {

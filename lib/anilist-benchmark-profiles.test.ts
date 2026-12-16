@@ -116,6 +116,24 @@ describe("AniList benchmark profile builder",()=>{
     assert.equal(profile.features.some(item=>item.feature==="party-dynamics"),false);
   });
 
+  it("maps explicit grimness and low-grimness tags as directionally distinct evidence",()=>{
+    const tags = [
+      {id:40,name:"Gore",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:41,name:"Tragedy",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:42,name:"Iyashikei",category:"Theme",rank:85,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:43,name:"Wholesome",category:"Theme",rank:75,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:44,name:"War",category:"Theme",rank:70,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+    ];
+    const [profile]=buildAniListBenchmarkItemProfiles(snapshot([media(7,{genres:[],tags})]));
+    const grimness = profile.features.filter(item=>item.feature==="grimness-prominence");
+    assert.equal(grimness.length,5);
+    assert.ok(grimness.some(item=>item.sourceRef.includes(":40:") && item.value.kind==="scaled" && item.value.value===0.9));
+    assert.ok(grimness.some(item=>item.sourceRef.includes(":41:") && item.value.kind==="scaled" && item.value.value===0.8));
+    assert.ok(grimness.some(item=>item.sourceRef.includes(":42:") && item.value.kind==="scaled" && item.value.value===0));
+    assert.ok(grimness.some(item=>item.sourceRef.includes(":43:") && item.value.kind==="scaled" && item.value.value===0));
+    assert.ok(grimness.some(item=>item.sourceRef.includes(":44:") && item.value.kind==="scaled" && item.value.value===0.7));
+  });
+
   it("excludes tags when safety flags or relevance rank are unknown",()=>{
     const unknownSafetyTags = [
       {id:19,name:"Found Family",category:"Theme",rank:95,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:null},
