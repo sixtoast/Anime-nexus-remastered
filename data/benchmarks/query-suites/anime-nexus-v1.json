@@ -21,29 +21,39 @@
         "task": "for_you",
         "featureTargets": [
           {
-            "feature": "world-building",
+            "feature": "fantasy-setting",
             "direction": "prefer",
             "importance": "strong"
           },
           {
-            "feature": "character-focus",
+            "feature": "adventure-structure",
             "direction": "prefer",
             "importance": "strong"
           },
           {
-            "feature": "wonder",
+            "feature": "character-growth",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "skill-progression",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "party-dynamics",
+            "direction": "prefer",
+            "importance": "strong"
+          },
+          {
+            "feature": "humour-prominence",
             "direction": "prefer",
             "importance": "normal"
           },
           {
-            "feature": "humour",
-            "direction": "prefer",
-            "importance": "normal"
-          },
-          {
-            "feature": "ensemble-focus",
-            "direction": "prefer",
-            "importance": "normal"
+            "feature": "grimness-prominence",
+            "direction": "avoid",
+            "importance": "strong"
           }
         ],
         "novelty": "balanced",
