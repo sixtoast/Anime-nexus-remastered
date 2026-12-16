@@ -13,6 +13,10 @@ export const ITEM_FEATURES = {
     "stakes",
     "episodic-structure",
     "serialised-structure",
+    "fantasy-setting",
+    "adventure-structure",
+    "character-growth",
+    "skill-progression",
   ],
   emotional: [
     "humour",
@@ -23,6 +27,8 @@ export const ITEM_FEATURES = {
     "wonder",
     "romance",
     "darkness",
+    "humour-prominence",
+    "grimness-prominence",
   ],
   experience: [
     "action-intensity",
@@ -38,6 +44,7 @@ export const ITEM_FEATURES = {
     "rivalry",
     "found-family",
     "relationship-progression",
+    "party-dynamics",
   ],
   production: [
     "visual-style",

@@ -25,29 +25,50 @@ interface FeatureMapping {
 
 const GENRE_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
   action: [{ feature: "action-intensity", dimension: "experience", confidence: 0.62, coverage: 0.35 }],
-  comedy: [{ feature: "humour", dimension: "emotional", confidence: 0.62, coverage: 0.35 }],
+  comedy: [
+    { feature: "humour", dimension: "emotional", confidence: 0.62, coverage: 0.35 },
+    { feature: "humour-prominence", dimension: "emotional", confidence: 0.58, coverage: 0.30 },
+  ],
   romance: [{ feature: "romance", dimension: "emotional", confidence: 0.62, coverage: 0.35 }],
   mystery: [{ feature: "mystery-density", dimension: "narrative", confidence: 0.62, coverage: 0.35 }],
-  fantasy: [{ feature: "world-building", dimension: "narrative", confidence: 0.60, coverage: 0.35 }],
+  fantasy: [{ feature: "fantasy-setting", dimension: "narrative", confidence: 0.64, coverage: 0.40 }],
   "sci fi": [{ feature: "world-building", dimension: "narrative", confidence: 0.60, coverage: 0.35 }],
   horror: [{ feature: "darkness", dimension: "emotional", confidence: 0.60, coverage: 0.35 }],
   thriller: [{ feature: "tension", dimension: "emotional", confidence: 0.60, coverage: 0.35 }],
-  adventure: [{ feature: "wonder", dimension: "emotional", confidence: 0.58, coverage: 0.35 }],
+  adventure: [{ feature: "adventure-structure", dimension: "narrative", confidence: 0.62, coverage: 0.38 }],
   "slice of life": [{ feature: "warmth", dimension: "emotional", confidence: 0.58, coverage: 0.35 }],
 };
 
 const TAG_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
   "found family": [{ feature: "found-family", dimension: "relationship", confidence: 0.72, coverage: 0.42 }],
-  "ensemble cast": [{ feature: "ensemble-focus", dimension: "relationship", confidence: 0.70, coverage: 0.42 }],
+  "ensemble cast": [
+    { feature: "ensemble-focus", dimension: "relationship", confidence: 0.70, coverage: 0.42 },
+    { feature: "party-dynamics", dimension: "relationship", confidence: 0.54, coverage: 0.30 },
+  ],
   rivalry: [{ feature: "rivalry", dimension: "relationship", confidence: 0.68, coverage: 0.40 }],
-  "coming of age": [{ feature: "character-focus", dimension: "narrative", confidence: 0.68, coverage: 0.42 }],
+  "coming of age": [
+    { feature: "character-focus", dimension: "narrative", confidence: 0.68, coverage: 0.42 },
+    { feature: "character-growth", dimension: "narrative", confidence: 0.66, coverage: 0.40 },
+  ],
   "character study": [{ feature: "character-focus", dimension: "narrative", confidence: 0.72, coverage: 0.42 }],
+  "character development": [{ feature: "character-growth", dimension: "narrative", confidence: 0.70, coverage: 0.42 }],
+  training: [{ feature: "skill-progression", dimension: "narrative", confidence: 0.62, coverage: 0.36 }],
+  leveling: [{ feature: "skill-progression", dimension: "narrative", confidence: 0.66, coverage: 0.38 }],
+  "adventuring party": [{ feature: "party-dynamics", dimension: "relationship", confidence: 0.72, coverage: 0.44 }],
+  grimdark: [{ feature: "grimness-prominence", dimension: "emotional", confidence: 0.74, coverage: 0.44 }],
+  "dark fantasy": [{ feature: "grimness-prominence", dimension: "emotional", confidence: 0.60, coverage: 0.32 }],
   psychological: [{ feature: "cognitive-load", dimension: "experience", confidence: 0.66, coverage: 0.40 }],
   survival: [{ feature: "stakes", dimension: "narrative", confidence: 0.68, coverage: 0.40 }],
   political: [{ feature: "political-complexity", dimension: "narrative", confidence: 0.68, coverage: 0.40 }],
   worldbuilding: [{ feature: "world-building", dimension: "narrative", confidence: 0.68, coverage: 0.40 }],
-  "gag humor": [{ feature: "humour", dimension: "emotional", confidence: 0.68, coverage: 0.40 }],
-  parody: [{ feature: "humour", dimension: "emotional", confidence: 0.66, coverage: 0.40 }],
+  "gag humor": [
+    { feature: "humour", dimension: "emotional", confidence: 0.68, coverage: 0.40 },
+    { feature: "humour-prominence", dimension: "emotional", confidence: 0.64, coverage: 0.36 },
+  ],
+  parody: [
+    { feature: "humour", dimension: "emotional", confidence: 0.66, coverage: 0.40 },
+    { feature: "humour-prominence", dimension: "emotional", confidence: 0.60, coverage: 0.36 },
+  ],
   "slow life": [{
     feature: "pacing", dimension: "experience",
     value: { kind: "scaled", value: 0.25, scale: "0-1" },
@@ -75,7 +96,7 @@ const RELATIONSHIP_TYPES: Readonly<Record<string, AnimeRelationshipType>> = {
   SPIN_OFF: "spin-off",
 };
 
-const FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v1";
+const FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v2";
 
 function normaliseLabel(value: string): string {
   return value.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/[\s_-]+/g, " ");

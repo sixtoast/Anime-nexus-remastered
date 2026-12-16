@@ -10,7 +10,7 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
     id, idMal:null,
     title:{userPreferred:`Title ${id}`,english:`Title ${id}`,romaji:`Title ${id}`,native:null},
     format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},
-    episodes:12,duration:24,genres:["Action","Sci-Fi"],
+    episodes:12,duration:24,genres:["Action","Sci-Fi","Fantasy","Adventure","Comedy"],
     averageScore:80,popularity:1000,favourites:50,isAdult:false,
     tags:[
       {id:10,name:"Found Family",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
@@ -22,6 +22,10 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
       {id:16,name:"Tragedy",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:17,name:"Iyashikei",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:18,name:"Rehabilitation",category:"Theme",rank:75,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:23,name:"Character Development",category:"Theme",rank:85,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:24,name:"Training",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:25,name:"Adventuring Party",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:26,name:"Grimdark",category:"Theme",rank:65,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
     ],
     relations:{edges:[{relationType:"SEQUEL",node:{id:3}}]},
     siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1,
@@ -53,10 +57,18 @@ describe("AniList benchmark profile builder",()=>{
     assert.equal(lowRankRivalry.value.kind,"scaled");
     if (lowRankRivalry.value.kind === "scaled") assert.equal(lowRankRivalry.value.value,0.17);
     assert.ok(first.features.some(item=>item.feature==="character-focus"));
+    assert.ok(first.features.some(item=>item.feature==="character-growth"));
     assert.ok(first.features.some(item=>item.feature==="world-building"));
+    assert.ok(first.features.some(item=>item.feature==="fantasy-setting"));
+    assert.ok(first.features.some(item=>item.feature==="adventure-structure"));
+    assert.ok(first.features.some(item=>item.feature==="humour-prominence"));
+    assert.ok(first.features.some(item=>item.feature==="party-dynamics"));
+    assert.ok(first.features.some(item=>item.feature==="skill-progression"));
+    assert.ok(first.features.some(item=>item.feature==="grimness-prominence"));
     assert.ok(first.features.some(item=>item.feature==="melancholy"));
     assert.ok(first.features.some(item=>item.feature==="warmth"));
     assert.ok(first.features.some(item=>item.feature==="hope"));
+
     assert.ok(first.features.some(item=>item.feature==="pacing" && item.value.kind==="scaled" && Math.abs(item.value.value-0.44)<1e-9));
     assert.equal(first.features.some(item=>item.sourceRef.includes(":12:") || item.sourceRef.includes(":13:")),false);
     assert.equal(first.facts.some(item=>item.field==="popularity" || item.field==="averageScore"),false);
