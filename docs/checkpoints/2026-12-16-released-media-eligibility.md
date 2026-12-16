@@ -28,6 +28,8 @@ The AniList benchmark snapshot already captured `Media.status`, but both benchma
 - `CANCELLED` is excluded by this policy; this is an explicit product eligibility choice, not a claim that status proves streaming availability.
 - Production streaming availability remains a separate fact and is not proven by release status.
 
-## Validation status
+## Validation
 
-Pending GitHub Actions for PR #140. Do not merge until both quality and library/domain tests pass.
+- PR #140 passed Domain and library tests: 464 tests, 0 failures.
+- PR #140 passed Quality checks, including application type-check and production build.
+- PR #140 was squash-merged into `main` as `5236374490d6acabeb4d66f91b66bed017d38ae8`.
