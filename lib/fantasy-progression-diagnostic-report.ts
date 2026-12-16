@@ -1,4 +1,5 @@
 import type { AniListBenchmarkSnapshot } from "./anilist-benchmark-snapshot.ts";
+import { ANILIST_BENCHMARK_FEATURE_MAP_VERSION } from "./anilist-benchmark-profiles.ts";
 import type { RecommendationBenchmarkPrivateSidecar } from "./recommendation-benchmark-packet.ts";
 import type { EligibilityMetadataFreshnessPolicy } from "./eligibility-metadata.ts";
 import type { RecommendationExplanationPolicy } from "./recommendation-explanation.ts";
