@@ -176,11 +176,11 @@ async function run(): Promise<void> {
         const payload = await getJson(`https://kitsu.io/api/edge/mappings?${params.toString()}`, "Kitsu", {
           accept: "application/vnd.api+json", "content-type": "application/vnd.api+json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
         });
-        kitsuConsecutiveErrors = 0;
         const mapping = Array.isArray(payload.data) ? payload.data[0] : undefined;
         const itemData = mapping?.relationships?.item?.data;
         const itemId = itemData?.id;
         if (payload.__notFound || !itemId || itemData?.type !== "anime") {
+          kitsuConsecutiveErrors = 0;
           kitsu.notFound += 1; row.kitsu = { matched: false };
         } else {
           await sleep(250);
@@ -189,6 +189,7 @@ async function run(): Promise<void> {
           });
           const anime = animePayload.data;
           if (!anime) throw new Error("Kitsu mapping resolved but anime detail was missing");
+          kitsuConsecutiveErrors = 0;
           const attributes = anime.attributes ?? {};
           const categoryIds = new Set((anime.relationships?.categories?.data ?? []).map((entry: Json) => entry.id));
           const categories = (animePayload.included ?? []).filter((entry: Json) => entry.type === "categories" && categoryIds.has(entry.id))
