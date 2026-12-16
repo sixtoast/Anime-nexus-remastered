@@ -4,7 +4,7 @@ Status: engineering plan; no production ranking policy is introduced by this doc
 
 ## Why this exists
 
-The offline reviewer pool is a recall-oriented union of retrieval channels, not a ranked recommendation list. The current offline CLI intentionally executes retrieval only. The unified recommendation service can rank candidates only when a caller injects scoring, list-optimisation and explanation policies. There is no default calibrated scorer.
+The offline reviewer pool is a recall-oriented union of retrieval channels, not a ranked recommendation list. The offline CLI remains retrieval-only by default; its opt-in diagnostic mode runs only the fantasy-progression query with explicitly injected experimental policies. The unified recommendation service still has no default calibrated scorer.
 
 This plan creates a reproducible, explicitly experimental ranking path so the team can inspect what a deterministic baseline would rank highly and poorly. It must never be described as the existing production recommender's output.
 
@@ -65,7 +65,7 @@ For the target query, invoke the offline CLI with `--diagnostic fantasy-progress
 - benchmark ID, snapshot ID, query ID/as-of date, scorer version and taxonomy version;
 - candidate ID/title and release status;
 - raw relevance rank and score;
-- structured per-feature contribution, observed value, confidence, coverage, evidence source and source references;
+- structured per-feature contribution, raw observed value, direction-adjusted fit, confidence, coverage and source references;
 - missing/unknown feature list;
 - retrieval channel attribution and retrieval admission order;
 - eligibility pass/fail/unknown and exclusion reason;
@@ -96,6 +96,6 @@ Do not copy any private diagnostic fields into reviewer-pool.json, annotation te
 
 - The 1,073-item reviewer pool is the deduplicated union of pre-quota channel candidates and controls, not a ranking.
 - The retrieval run retains 300 candidates after quotas.
-- The offline CLI currently invokes retrieval only.
+- The offline CLI remains retrieval-only by default; `--diagnostic fantasy-progression` opts into the private experimental ranking report.
 - The service supports injected scorer/list/explanation policies; no default calibrated scorer exists.
 - The ranking-evidence builder deliberately does not score or rank.
