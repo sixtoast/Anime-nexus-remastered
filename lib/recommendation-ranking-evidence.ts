@@ -96,6 +96,7 @@ export function buildRecommendationRankingEvidence(input: {
       direction: target.direction,
       importance: target.importance,
       fit: 1 - Math.abs(observation.value - desiredValue),
+      candidateValue: observation.value,
       candidateConfidence: observation.confidence,
       candidateCoverage: observation.coverage,
       disagreement: observation.disagreement,
