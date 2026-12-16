@@ -156,10 +156,7 @@ The evaluator reports engagement and explicit feedback separately, with task/eng
 
 The full AniList catalogue export is an explicit, manual benchmark operation. The GitHub Actions workflow uses `workflow_dispatch`; it does not run a catalogue export automatically on code pushes. Trigger it only when a benchmark run is genuinely needed, and retain the existing request pacing and retry handling.
 
-The workflow runner uses a frozen snapshot during that one benchmark execution. The shareable reviewer artifact contains only the aggregate run manifest, blinded reviewer pools and empty annotation templates. It deliberately excludes:
-- the full frozen catalogue snapshot;
-- raw AniList `description` fields;
-- the prepared run file that points to the private working snapshot.
+The workflow runner uses a frozen snapshot during that one benchmark execution. The shareable artifact contains one focused, blinded diagnostic reviewer pack of 60 candidates for `for-you-fantasy-progression`, with a deterministic shuffled order and a separate diagnostic-only rating template. It deliberately excludes the full 1,021-candidate reviewer pool, full frozen catalogue snapshot, raw AniList `description` fields, prepared run file, private ranking, scores, retrieval provenance and synopsis evidence spans. The 60-candidate pack is a qualitative diagnostic sample, not a representative pool; do not use it to calculate candidate recall or publish benchmark metrics.
 
 The private diagnostic artifact remains separate and contains the query-specific scores, provenance and synopsis evidence spans. It does not contain the full raw synopsis text. Do not copy private diagnostics into blinded reviewer packets.
 
