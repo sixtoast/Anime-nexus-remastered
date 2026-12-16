@@ -310,6 +310,7 @@ export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnaps
     ids.add(id);
     if (item.benchmarkEntityId !== createBenchmarkEntityId(Number(id))) throw new TypeError("Benchmark entity ID does not match the provider-only benchmark identity");
     if (item.capturedAt !== snapshot.capturedAt) throw new TypeError("Item capture time must match the frozen snapshot capture time");
+    if (item.description !== null && typeof item.description !== "string") throw new TypeError("Snapshot item description must be a string or null");
   }
   const expectedId = `anilist-${snapshot.asOfDate}-${snapshotFingerprint({
     capturedAt: snapshot.capturedAt,
