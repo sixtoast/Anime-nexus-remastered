@@ -150,3 +150,17 @@ npm run benchmark:outcomes:evaluate -- --input data/recommendation-outcomes/<exp
 ```
 
 The evaluator reports engagement and explicit feedback separately, with task/engine/position/retrieval-source slices. Its default minimum is 20 exposures per group before rates and reason breakdowns are shown. This threshold is a reporting floor, not statistical power. The report is local-only and observational; it cannot establish population-level effects or causal ranking lift because the current ledger has no cross-user cohort identity. Retrieval-source slices overlap when multiple channels contributed to an impression and must not be summed. Completion is not treated as satisfaction, and no-interaction exposures remain unlabelled.
+
+
+## API data handling and reviewer artefacts
+
+The full AniList catalogue export is an explicit, manual benchmark operation. The GitHub Actions workflow uses `workflow_dispatch`; it does not run a catalogue export automatically on code pushes. Trigger it only when a benchmark run is genuinely needed, and retain the existing request pacing and retry handling.
+
+The workflow runner uses a frozen snapshot during that one benchmark execution. The shareable reviewer artifact contains only the aggregate run manifest, blinded reviewer pools and empty annotation templates. It deliberately excludes:
+- the full frozen catalogue snapshot;
+- raw AniList `description` fields;
+- the prepared run file that points to the private working snapshot.
+
+The private diagnostic artifact remains separate and contains the query-specific scores, provenance and synopsis evidence spans. It does not contain the full raw synopsis text. Do not copy private diagnostics into blinded reviewer packets.
+
+AniList's current API terms prohibit hoarding or mass collection and using the API as a backup or data-storage service. This benchmark workflow is for bounded internal evaluation, not permission to replicate AniList's catalogue. Do not commit or persist raw catalogue snapshots as a long-term data source. Before using AniList as a continuing production data provider, review the current terms and confirm that the intended recommendation service is permitted; if that cannot be established, use a data provider with an explicit licence that permits the intended storage and recommendation use.
