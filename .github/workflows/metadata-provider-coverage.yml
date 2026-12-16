@@ -2,6 +2,7 @@ name: Metadata provider coverage benchmark
 
 on:
   push:
+    branches: [main]
     paths:
       - '.github/workflows/metadata-provider-coverage.yml'
       - 'scripts/benchmark-metadata-provider-coverage.ts'
@@ -26,7 +27,7 @@ permissions:
 
 concurrency:
   group: metadata-provider-coverage-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   coverage:
