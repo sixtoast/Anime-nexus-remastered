@@ -104,11 +104,17 @@ async function run(): Promise<void> {
   const baseline = emptyStats();
   const tenrai = emptyStats();
   const kitsu = emptyStats();
+  const aniMap = Object.assign(emptyStats(), {
+    anidbAttempted: 0, anidbMatched: 0, anidbSynopsisPresent: 0, anidbTagPresent: 0, anidbTagObservationCount: 0,
+    annAttempted: 0, annMatched: 0, annSynopsisPresent: 0, annGenreThemePresent: 0,
+  });
   const records: Json[] = [];
   let tenraiConsecutiveErrors = 0;
   let kitsuConsecutiveErrors = 0;
   let tenraiCircuitOpen = false;
   let kitsuCircuitOpen = false;
+  let aniMapConsecutiveErrors = 0;
+  let aniMapCircuitOpen = false;
   for (const item of sample) {
     const malId = item.malId as number;
     const anilistLabels = (item.tags ?? []).filter(tag => tag && tag.isAdult === false && tag.isGeneralSpoiler === false && tag.isMediaSpoiler === false)
@@ -197,6 +203,97 @@ async function run(): Promise<void> {
           circuitOpened: kitsuCircuitOpen };
       }
     }
+    if (aniMapCircuitOpen) {
+      aniMap.skippedAfterCircuitOpen += 1;
+      row.animap = { matched: false, skipped: true, reason: "provider-circuit-open" };
+    } else {
+      try {
+        await sleep(250);
+        aniMap.attempted += 1;
+        const mapPayload = await getJson(`https://animap.id/api/v1/map/mal/${malId}`, "AniMap", {
+          accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
+        });
+        const mapping = Array.isArray(mapPayload) ? mapPayload[0] : mapPayload;
+        if (mapPayload.__notFound || !mapping || !Array.isArray(mapping.sources)) {
+          aniMap.notFound += 1;
+          row.animap = { matched: false };
+          aniMapConsecutiveErrors = 0;
+        } else {
+          aniMap.matched += 1;
+          aniMapConsecutiveErrors = 0;
+          const sources = mapping.sources as string[];
+          const idFrom = (pattern: RegExp) => {
+            for (const source of sources) {
+              const match = source.match(pattern);
+              if (match?.[1]) return Number(match[1]);
+            }
+            return null;
+          };
+          const anidbId = idFrom(/anidb\.net\/anime\/(\d+)/i);
+          const annId = idFrom(/animenewsnetwork\.com\/encyclopedia\/anime\.php\?id=(\d+)/i);
+          const sourceIds = { anidbId, annId };
+          let anidb: Json | null = null;
+          let ann: Json | null = null;
+          if (anidbId) {
+            await sleep(250);
+            aniMap.anidbAttempted += 1;
+            try {
+              const result = await getJson(`https://animap.id/api/anidb/${anidbId}`, "AniMap/AniDB", {
+                accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
+              });
+              if (!result.__notFound) { anidb = result; aniMap.anidbMatched += 1; }
+            } catch (error) {
+              row.animapAnidbError = error instanceof Error ? error.message : String(error);
+            }
+          }
+          if (annId) {
+            await sleep(250);
+            aniMap.annAttempted += 1;
+            try {
+              const result = await getJson(`https://animap.id/api/ann/${annId}`, "AniMap/ANN", {
+                accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
+              });
+              if (!result.__notFound) { ann = result; aniMap.annMatched += 1; }
+            } catch (error) {
+              row.animapAnnError = error instanceof Error ? error.message : String(error);
+            }
+          }
+          const anidbTags = Array.isArray(anidb?.tags) ? anidb.tags
+            .filter((tag: Json) => typeof tag?.name === "string")
+            .map((tag: Json) => ({ name: tag.name, weight: Number.isFinite(tag.weight) ? tag.weight : null })) : [];
+          const annGenres = Array.isArray(ann?.genres) ? ann.genres.filter((label: unknown) => typeof label === "string") : [];
+          const annThemes = Array.isArray(ann?.themes) ? ann.themes.filter((label: unknown) => typeof label === "string") : [];
+          const anidbLabels = anidbTags.map((tag: Json) => tag.name as string);
+          const annLabels = [...annGenres, ...annThemes] as string[];
+          const allLabels = [...anidbLabels, ...annLabels];
+          const anidbHasSynopsis = synopsisPresent(anidb?.description);
+          const annHasSynopsis = synopsisPresent(ann?.plot_summary);
+          if (anidbHasSynopsis || annHasSynopsis) aniMap.synopsisPresent += 1;
+          if (anidbHasSynopsis) aniMap.anidbSynopsisPresent += 1;
+          if (annHasSynopsis) aniMap.annSynopsisPresent += 1;
+          if (anidbTags.length) aniMap.anidbTagPresent += 1;
+          aniMap.anidbTagObservationCount += anidbTags.length;
+          if (annLabels.length) aniMap.annGenreThemePresent += 1;
+          if (allLabels.length) aniMap.genreOrThemePresent += 1;
+          addSignals(aniMap, allLabels);
+          row.animap = {
+            matched: true,
+            sourceIds,
+            anidb: anidb ? { synopsis: anidbHasSynopsis, restricted: anidb.restricted === true, tags: anidbTags,
+              featureSignals: featureSignals(anidbLabels) } : null,
+            ann: ann ? { synopsis: annHasSynopsis, genres: annGenres, themes: annThemes,
+              featureSignals: featureSignals(annLabels) } : null,
+            combinedFeatureSignals: featureSignals(allLabels),
+          };
+        }
+      } catch (error) {
+        aniMap.errors += 1;
+        aniMapConsecutiveErrors += 1;
+        if (aniMapConsecutiveErrors >= 3) aniMapCircuitOpen = true;
+        row.animap = { matched: false, error: error instanceof Error ? error.message : String(error),
+          circuitOpened: aniMapCircuitOpen };
+      }
+    }
     records.push(row);
     process.stdout.write(`Compared ${records.length}/${sample.length} (MAL ${malId})\n`);
   }
@@ -220,19 +317,21 @@ async function run(): Promise<void> {
       anilist: { role: "baseline", stats: summarise(baseline) },
       tenrai: { role: "MAL-derived unofficial read API", documentation: "https://api.tenrai.org/documentation", stats: summarise(tenrai) },
       kitsu: { role: "independent catalogue and cross-source mapping", documentation: "https://hummingbird-me.github.io/api-docs/", stats: summarise(kitsu) },
+      animap: { role: "cross-catalogue mapping with AniDB weighted tags and ANN themes/plot summaries",
+        documentation: "https://animap.id/", stats: summarise(aniMap) },
     },
     methodology: {
       features: Object.keys(FEATURES),
       note: "Feature signals are exact/substring matches against provider taxonomy labels, not validated semantic judgements. Counts indicate metadata availability only, not recommendation truth.",
       privacy: "Synopsis and background text are inspected in memory but never written to this report. Only presence flags, taxonomy labels, counts and match status are retained.",
-      caveats: ["Tenrai is an unofficial MAL-compatible API; its data remains owned by the respective data owners.", "Kitsu coverage is conditional on its MAL crosswalk.", "AniDB is not included in this first automated run because its public API has stricter client/rate-limit requirements; it remains a separate specialist candidate.", "This is a pilot sample, not a full-catalogue coverage claim."]
+      caveats: ["Tenrai is an unofficial MAL-compatible API; its data remains owned by the respective data owners.", "Kitsu coverage is conditional on its MAL crosswalk.", "AniDB data is surfaced through AniMap's cached read API; AniDB's CC BY-NC-SA 4.0 licence requires a separate production licensing review.", "AniMap is actively developed and serves stored snapshots; endpoint availability and freshness must be monitored.", "This is a pilot sample, not a full-catalogue coverage claim."]
     },
-    providerAvailability: { tenraiCircuitOpen, kitsuCircuitOpen, circuitBreakerThreshold: 3, requestTimeoutMs: 10_000, maxAttemptsPerRequest: 2 },
+    providerAvailability: { tenraiCircuitOpen, kitsuCircuitOpen, aniMapCircuitOpen, circuitBreakerThreshold: 3, requestTimeoutMs: 10_000, maxAttemptsPerRequest: 2 },
     records,
   };
   const outputPath = resolve(process.cwd(), outputArg ?? "data/benchmarks/metadata-provider-results/metadata-provider-coverage-report.json");
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
-  process.stdout.write(`\nMetadata coverage report: ${outputPath}\nSample: ${sample.length}\nTenrai matches: ${tenrai.matched}/${tenrai.attempted}; Kitsu matches: ${kitsu.matched}/${kitsu.attempted}\n`);
+  process.stdout.write(`\nMetadata coverage report: ${outputPath}\nSample: ${sample.length}\nTenrai matches: ${tenrai.matched}/${tenrai.attempted}; Kitsu matches: ${kitsu.matched}/${kitsu.attempted}; AniMap matches: ${aniMap.matched}/${aniMap.attempted} (AniDB ${aniMap.anidbMatched}/${aniMap.anidbAttempted}, ANN ${aniMap.annMatched}/${aniMap.annAttempted})\n`);
 }
 run().catch(error => { process.stderr.write(`Metadata coverage benchmark failed: ${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 1; });
