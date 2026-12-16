@@ -70,6 +70,10 @@ describe("AniList benchmark profile builder",()=>{
     assert.ok(first.features.some(item=>item.feature==="adventure-structure"));
     assert.ok(first.features.some(item=>item.feature==="humour-prominence"));
     assert.ok(first.features.some(item=>item.feature==="grimness-prominence"));
+    assert.ok(first.features.some(item=>item.feature==="fantasy-setting" && item.sourceRef.includes(":27:")));
+    assert.ok(first.features.some(item=>item.feature==="adventure-structure" && item.sourceRef.includes(":28:")));
+    assert.ok(first.features.some(item=>item.feature==="humour-prominence" && item.sourceRef.includes(":29:")));
+    assert.ok(first.features.some(item=>item.feature==="grimness-prominence" && item.sourceRef.includes(":30:")));
     assert.ok(first.features.some(item=>item.feature==="adventure-structure"));
     assert.ok(first.features.some(item=>item.feature==="humour-prominence"));
     assert.ok(first.features.some(item=>item.feature==="party-dynamics"));
