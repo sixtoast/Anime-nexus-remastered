@@ -12,7 +12,7 @@ import {
   type AniListBenchmarkMedia,
 } from "./anilist-benchmark-snapshot.ts";
 function media(overrides: Partial<AniListBenchmarkMedia> = {}): AniListBenchmarkMedia {
-  return { id:1,idMal:2,title:{userPreferred:"Example",english:"Example",romaji:"Example",native:null},
+  return { id:1,idMal:2,title:{userPreferred:"Example",english:"Example",romaji:"Example",native:null},description:"Example synopsis",
     format:"TV",status:"FINISHED",season:"SPRING",seasonYear:2024,startDate:{year:2024},episodes:12,duration:24,genres:["Action"],
     averageScore:80,popularity:1000,favourites:50,isAdult:false,
     tags:[{id:10,name:"Coming of Age",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false}],
@@ -28,7 +28,7 @@ describe("AniList benchmark catalogue snapshots", () => {
   });
   it("records provider provenance, selection policy and source facts", () => {
     const value=snapshot(); assert.equal(value.source.provider,"anilist"); assert.equal(value.selection.adultPolicy,"exclude-true-and-unknown");
-    assert.equal(value.items[0].providerIdentifier.id,"1"); assert.equal(value.items[0].malId,2); assert.equal(value.items[0].tags?.[0]?.rank,80);
+    assert.equal(value.schemaVersion,2); assert.equal(value.items[0].description,"Example synopsis"); assert.equal(value.items[0].providerIdentifier.id,"1"); assert.equal(value.items[0].malId,2); assert.equal(value.items[0].tags?.[0]?.rank,80);
     assert.equal(value.items[0].relations?.[0].relatedProviderIdentifier.id,"3"); assert.equal(value.items[0].titles.preferred,"Example"); validateAniListBenchmarkSnapshot(value);
   });
   it("fingerprints capture time and the configured page budget even for empty snapshots", () => {
