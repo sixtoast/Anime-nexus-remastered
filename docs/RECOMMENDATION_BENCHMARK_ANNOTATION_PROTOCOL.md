@@ -25,6 +25,10 @@ Pool the union of candidates from every active retrieval channel. Also include a
 
 Keep the pooling-source map separately. Reviewers must not see retrieval channel, rank, popularity, score or which system proposed an item. A pooled benchmark measures recall against its judged pool, not every possible relevant title; random/editorial controls reduce but do not eliminate pooling bias.
 
+### Focused diagnostic review packs
+
+A focused diagnostic pack may contain a blinded, shuffled sample drawn from the raw top and bottom 30 of one experimental ranking. It exists to inspect ranking extremes without asking reviewers to label the full broad pool. It is not a representative candidate pool, does not satisfy the full-pool compilation gate and must not be used to calculate candidate recall, precision, NDCG or other benchmark metrics. Its template is deliberately separate from the official annotation compiler format. Keep the private mapping from candidate IDs to raw rank in the restricted diagnostic report only.
+
 ## Human rating rubric
 
 Each candidate receives two independent ratings before it enters a completed benchmark.
