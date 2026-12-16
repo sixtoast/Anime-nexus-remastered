@@ -58,3 +58,38 @@ A provider should only be integrated if it:
 - AniMap AniDB fields and tag weights: https://animap.id/docs/anidb
 - AniMap ANN fields and attribution: https://animap.id/docs/ann
 - Anime News Network Encyclopedia API terms: https://my.worldacg.com/encyclopedia/api.php
+
+
+## First live pilot results
+
+Workflow: `49837027857` (completed successfully on 2026-12-16).
+Private artifact: `17019017820`.
+Snapshot: `anilist-2026-12-16-a390cf7c18075ceb` (1,301 catalogue records).
+Sample: 100 titles selected systematically across AniList popularity order; 91.85% of snapshot records had a MAL ID.
+
+| Source | Match rate | Synopsis | Background | Structured labels |
+|---|---:|---:|---:|---:|
+| AniList baseline | 100% (snapshot-native) | 96% | Not captured | 86% |
+| Tenrai | 100% | 97% | 38% | 100% |
+| Kitsu | Not measurable | Not measurable | Not measurable | Not measurable |
+
+Tenrai feature-label candidates (counts out of 100; labels were read from themes/demographics, not broad genres):
+- Fantasy setting: 15
+- Adventure structure: 8
+- Skill progression: 4
+- Character growth: 0
+- Party dynamics: 0
+- Humour prominence: 4
+- Grimness indicators: 6
+
+Interpretation: Tenrai is a strong MAL crosswalk/detail fallback and has high synopsis availability, but its structured taxonomy does not materially solve coverage for the nuanced features this recommender needs. The 100% label-presence figure is not the same as 100% useful semantic evidence. Kitsu returned HTTP 400 on the first three calls and its circuit breaker skipped the remaining 97; this is an integration failure, not a coverage result.
+
+The initial report incorrectly showed AniList baseline matchRate as 0 because the frozen snapshot baseline did not increment its matched counter. PR #161 corrects the denominator to treat snapshot-native records as matched. The corrected report must be used for comparisons.
+
+## Current follow-up
+
+PR #161: https://github.com/sixtoast/Anime-nexus-remustered/pull/161
+Branch: `feat/benchmark-animap-anidb-ann-coverage`
+Adds AniMap MAL-ID crosswalk coverage, then cached AniDB weighted tags and ANN genres/themes/plot-summary presence. It also corrects Kitsu's mapping flow to `include=item` followed by `/anime/{id}?include=categories`.
+
+Validation is currently blocked by GitHub Actions runner allocation, not a reported test assertion: failed jobs show `runner_id: 0`, no runner name, no steps and no downloadable logs. The repository is private. Do not infer the precise cause without the run annotation; check account Actions minutes/spending limit, payment status and Actions policy before spending or upgrading anything. Do not merge PR #161 until CI is genuinely validated or an explicitly approved alternative is agreed.
