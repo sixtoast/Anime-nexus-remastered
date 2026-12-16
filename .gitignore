@@ -20,6 +20,9 @@ data/benchmarks/annotations/**/*.json
 # Private offline retrieval outputs (scores, channel diagnostics and provenance)
 data/benchmarks/retrieval-results/**/*.json
 
+# Private experimental ranking and diagnostic reports
+data/benchmarks/diagnostic-results/**/*.json
+
 # Generated, snapshot-specific offline benchmark run files
 data/benchmarks/queries/prepared/**/*.json
 
