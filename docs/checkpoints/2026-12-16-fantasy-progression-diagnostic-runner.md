@@ -1,0 +1,44 @@
+# Fantasy progression diagnostic runner checkpoint
+
+Date: 2026-12-16
+Branch: `feat/fantasy-progression-diagnostic-runner`
+
+## Objective
+
+Turn the experimental fantasy-progression scorer into a reproducible private diagnostic report using the frozen AniList benchmark snapshot. Keep ranking evidence and scores out of blinded reviewer packets and public manifests.
+
+## Design
+
+- Preserve the default offline benchmark CLI behaviour.
+- Add an explicit opt-in CLI flag:
+  `npm run benchmark:run:offline -- --input <run-file.json> --diagnostic fantasy-progression`
+- Run the ordinary retrieval-only benchmark unchanged.
+- Run the experimental scorer separately for only `for-you-fantasy-progression`; reject the run unless its `releasedOnly` hard constraint is active.
+- Compare the second run's retrieved candidate records with the ordinary benchmark retrieval and abort if they differ.
+- Use explicit, versioned, diagnostic-only scoring, list optimisation, explanation and freshness policies.
+- Generate a private JSON report under the retrieval run's `private/` directory with mode 0600.
+- Do not add scores, ranks, candidate explanations or private provenance to reviewer packets or the public retrieval manifest.
+
+## Report contents
+
+- Raw relevance top 30 and bottom 30, with score breakdowns and evidence references.
+- Full raw relevance score ordering for reproducibility.
+- Explicit feature/group fit, confidence, coverage and unknown evidence.
+- Hard eligibility outcomes: eligible, excluded and needs-evidence, including reason codes.
+- Release-status counts and the released-only gate configuration.
+- Candidate-level retrieval channel contributions, channel diagnostics and private pool provenance.
+- Structured explanations.
+- List-optimised selection shown separately from raw relevance rank.
+- Clear experimental/not-calibrated warnings.
+
+## Policy boundaries
+
+- The scorer is query-specific and experimental, not a production-calibrated model.
+- The list optimiser's values are also diagnostic-only; do not promote them to production defaults.
+- Unknown feature evidence is not converted into positive or negative fit.
+- Release status does not prove regional streaming availability.
+- The report remains private; reviewers continue receiving the existing blind packet only.
+
+## Validation status
+
+Pending CI and review. Do not merge until domain/library tests, quality checks, type-check and production build pass.
