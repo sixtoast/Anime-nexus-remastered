@@ -120,6 +120,7 @@ async function run(): Promise<void> {
     const anilistLabels = (item.tags ?? []).filter(tag => tag && tag.isAdult === false && tag.isGeneralSpoiler === false && tag.isMediaSpoiler === false)
       .map(tag => tag!.name);
     baseline.attempted += 1;
+    baseline.matched += 1;
     if (synopsisPresent(item.description)) baseline.synopsisPresent += 1;
     if (anilistLabels.length) baseline.genreOrThemePresent += 1;
     addSignals(baseline, anilistLabels);
@@ -171,20 +172,26 @@ async function run(): Promise<void> {
         const params = new URLSearchParams();
         params.set("filter[externalSite]", "myanimelist/anime");
         params.set("filter[externalId]", String(malId));
-        params.set("include", "item.categories");
+        params.set("include", "item");
         const payload = await getJson(`https://kitsu.io/api/edge/mappings?${params.toString()}`, "Kitsu", {
           accept: "application/vnd.api+json", "content-type": "application/vnd.api+json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
         });
         kitsuConsecutiveErrors = 0;
         const mapping = Array.isArray(payload.data) ? payload.data[0] : undefined;
-        const itemId = mapping?.relationships?.item?.data?.id;
-        const anime = Array.isArray(payload.included) ? payload.included.find((entry: Json) => entry.type === "anime" && entry.id === itemId) : undefined;
-        if (payload.__notFound || !anime) {
+        const itemData = mapping?.relationships?.item?.data;
+        const itemId = itemData?.id;
+        if (payload.__notFound || !itemId || itemData?.type !== "anime") {
           kitsu.notFound += 1; row.kitsu = { matched: false };
         } else {
+          await sleep(250);
+          const animePayload = await getJson(`https://kitsu.io/api/edge/anime/${encodeURIComponent(String(itemId))}?include=categories`, "Kitsu anime", {
+            accept: "application/vnd.api+json", "content-type": "application/vnd.api+json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
+          });
+          const anime = animePayload.data;
+          if (!anime) throw new Error("Kitsu mapping resolved but anime detail was missing");
           const attributes = anime.attributes ?? {};
           const categoryIds = new Set((anime.relationships?.categories?.data ?? []).map((entry: Json) => entry.id));
-          const categories = (payload.included ?? []).filter((entry: Json) => entry.type === "categories" && categoryIds.has(entry.id))
+          const categories = (animePayload.included ?? []).filter((entry: Json) => entry.type === "categories" && categoryIds.has(entry.id))
             .map((entry: Json) => entry.attributes?.title ?? entry.attributes?.slug).filter((value: unknown): value is string => typeof value === "string");
           const labels = categories;
           kitsu.matched += 1;
