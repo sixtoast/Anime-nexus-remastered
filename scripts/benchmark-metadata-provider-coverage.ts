@@ -25,15 +25,15 @@ const FEATURES = {
 const sleep = (ms: number) => new Promise<void>(resolvePromise => setTimeout(resolvePromise, ms));
 const normalise = (value: string) => value.toLocaleLowerCase("en").normalize("NFKD").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
-async function getJson(url: string, provider: string, headers: Record<string, string>, maxAttempts = 4): Promise<Json> {
+async function getJson(url: string, provider: string, headers: Record<string, string>, maxAttempts = 2): Promise<Json> {
   let lastError = "unknown error";
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     try {
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
       if (response.status === 404) return { __notFound: true };
       if (response.status === 429 || response.status >= 500) {
         const retryAfter = Number(response.headers.get("retry-after"));
-        await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1_000, 60_000) : (attempt + 1) * 5_000);
+        await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1_000, 60_000) : (attempt + 1) * 3_000);
         lastError = `${provider} HTTP ${response.status}`;
         continue;
       }
@@ -41,7 +41,7 @@ async function getJson(url: string, provider: string, headers: Record<string, st
       return await response.json() as Json;
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
-      if (attempt < maxAttempts - 1) await sleep((attempt + 1) * 2_000);
+      if (attempt < maxAttempts - 1) await sleep((attempt + 1) * 1_500);
     }
   }
   throw new Error(lastError);
@@ -81,7 +81,7 @@ function synopsisPresent(value: unknown): boolean {
   return typeof value === "string" && value.replace(/<[^>]*>/g, " ").trim().length > 0;
 }
 function emptyStats() {
-  return { attempted: 0, matched: 0, notFound: 0, errors: 0, synopsisPresent: 0, backgroundPresent: 0, genreOrThemePresent: 0,
+  return { attempted: 0, matched: 0, notFound: 0, errors: 0, skippedAfterCircuitOpen: 0, synopsisPresent: 0, backgroundPresent: 0, genreOrThemePresent: 0,
     featureCandidateCounts: Object.fromEntries(Object.keys(FEATURES).map(key => [key, 0])) as Record<string, number> };
 }
 function addSignals(stats: ReturnType<typeof emptyStats>, labels: string[]) {
@@ -117,61 +117,81 @@ async function run(): Promise<void> {
     const row: Json = { malId, title: item.titles.preferred ?? item.titles.english ?? item.titles.romaji ?? `MAL ${malId}`,
       anilist: { synopsis: synopsisPresent(item.description), safeTagCount: anilistLabels.length, featureSignals: featureSignals(anilistLabels) } };
 
-    await sleep(1_100); // Tenrai public limit: 120 requests/minute and 4 requests/second.
-    try {
-      tenrai.attempted += 1;
-      const payload = await getJson(`https://api.tenrai.org/v1/anime/${malId}/full`, "Tenrai", { accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0" });
-      if (payload.__notFound || !payload.data) {
-        tenrai.notFound += 1; row.tenrai = { matched: false };
-      } else {
-        const data = payload.data as Json;
-        const genres = labelsOf(data.genres);
-        const themes = labelsOf(data.themes);
-        const demographics = labelsOf(data.demographics);
-        const labels = [...genres, ...themes, ...demographics];
-        tenrai.matched += 1;
-        if (synopsisPresent(data.synopsis)) tenrai.synopsisPresent += 1;
-        if (synopsisPresent(data.background)) tenrai.backgroundPresent += 1;
-        if (labels.length) tenrai.genreOrThemePresent += 1;
-        addSignals(tenrai, [...themes, ...demographics]);
-        row.tenrai = { matched: true, synopsis: synopsisPresent(data.synopsis), background: synopsisPresent(data.background),
-          genres, themes, demographics, featureSignals: featureSignals([...themes, ...demographics]) };
+    if (tenraiCircuitOpen) {
+      tenrai.skippedAfterCircuitOpen += 1;
+      row.tenrai = { matched: false, skipped: true, reason: "provider-circuit-open" };
+    } else {
+      await sleep(1_100); // Tenrai public limit: 120 requests/minute and 4 requests/second.
+      try {
+        tenrai.attempted += 1;
+        const payload = await getJson(`https://api.tenrai.org/v1/anime/${malId}/full`, "Tenrai", { accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0" });
+        tenraiConsecutiveErrors = 0;
+        if (payload.__notFound || !payload.data) {
+          tenrai.notFound += 1; row.tenrai = { matched: false };
+        } else {
+          const data = payload.data as Json;
+          const genres = labelsOf(data.genres);
+          const themes = labelsOf(data.themes);
+          const demographics = labelsOf(data.demographics);
+          const labels = [...genres, ...themes, ...demographics];
+          tenrai.matched += 1;
+          if (synopsisPresent(data.synopsis)) tenrai.synopsisPresent += 1;
+          if (synopsisPresent(data.background)) tenrai.backgroundPresent += 1;
+          if (labels.length) tenrai.genreOrThemePresent += 1;
+          addSignals(tenrai, [...themes, ...demographics]);
+          row.tenrai = { matched: true, synopsis: synopsisPresent(data.synopsis), background: synopsisPresent(data.background),
+            genres, themes, demographics, featureSignals: featureSignals([...themes, ...demographics]) };
+        }
+      } catch (error) {
+        tenrai.errors += 1;
+        tenraiConsecutiveErrors += 1;
+        if (tenraiConsecutiveErrors >= 3) tenraiCircuitOpen = true;
+        row.tenrai = { matched: false, error: error instanceof Error ? error.message : String(error),
+          circuitOpened: tenraiCircuitOpen };
       }
-    } catch (error) {
-      tenrai.errors += 1; row.tenrai = { matched: false, error: error instanceof Error ? error.message : String(error) };
     }
 
-    await sleep(1_050); // Kitsu publishes no numeric limit; keep the crosswalk at one request/second.
-    try {
-      kitsu.attempted += 1;
-      const params = new URLSearchParams();
-      params.set("filter[externalSite]", "myanimelist/anime");
-      params.set("filter[externalId]", String(malId));
-      params.set("include", "item.categories");
-      const payload = await getJson(`https://kitsu.io/api/edge/mappings?${params.toString()}`, "Kitsu", {
-        accept: "application/vnd.api+json", "content-type": "application/vnd.api+json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
-      });
-      const mapping = Array.isArray(payload.data) ? payload.data[0] : undefined;
-      const itemId = mapping?.relationships?.item?.data?.id;
-      const anime = Array.isArray(payload.included) ? payload.included.find((entry: Json) => entry.type === "anime" && entry.id === itemId) : undefined;
-      if (payload.__notFound || !anime) {
-        kitsu.notFound += 1; row.kitsu = { matched: false };
-      } else {
-        const attributes = anime.attributes ?? {};
-        const categoryIds = new Set((anime.relationships?.categories?.data ?? []).map((entry: Json) => entry.id));
-        const categories = (payload.included ?? []).filter((entry: Json) => entry.type === "categories" && categoryIds.has(entry.id))
-          .map((entry: Json) => entry.attributes?.title ?? entry.attributes?.slug).filter((value: unknown): value is string => typeof value === "string");
-        const labels = categories;
-        kitsu.matched += 1;
-        if (synopsisPresent(attributes.synopsis) || synopsisPresent(attributes.description)) kitsu.synopsisPresent += 1;
-        if (labels.length) kitsu.genreOrThemePresent += 1;
-        addSignals(kitsu, labels);
-        row.kitsu = { matched: true, synopsis: synopsisPresent(attributes.synopsis) || synopsisPresent(attributes.description),
-          categoryCount: categories.length, categories, subtype: attributes.subtype ?? null, status: attributes.status ?? null };
-        row.kitsu.featureSignals = featureSignals(labels);
+    if (kitsuCircuitOpen) {
+      kitsu.skippedAfterCircuitOpen += 1;
+      row.kitsu = { matched: false, skipped: true, reason: "provider-circuit-open" };
+    } else {
+      await sleep(1_050); // Kitsu publishes no numeric limit; keep the crosswalk at one request/second.
+      try {
+        kitsu.attempted += 1;
+        const params = new URLSearchParams();
+        params.set("filter[externalSite]", "myanimelist/anime");
+        params.set("filter[externalId]", String(malId));
+        params.set("include", "item.categories");
+        const payload = await getJson(`https://kitsu.io/api/edge/mappings?${params.toString()}`, "Kitsu", {
+          accept: "application/vnd.api+json", "content-type": "application/vnd.api+json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
+        });
+        kitsuConsecutiveErrors = 0;
+        const mapping = Array.isArray(payload.data) ? payload.data[0] : undefined;
+        const itemId = mapping?.relationships?.item?.data?.id;
+        const anime = Array.isArray(payload.included) ? payload.included.find((entry: Json) => entry.type === "anime" && entry.id === itemId) : undefined;
+        if (payload.__notFound || !anime) {
+          kitsu.notFound += 1; row.kitsu = { matched: false };
+        } else {
+          const attributes = anime.attributes ?? {};
+          const categoryIds = new Set((anime.relationships?.categories?.data ?? []).map((entry: Json) => entry.id));
+          const categories = (payload.included ?? []).filter((entry: Json) => entry.type === "categories" && categoryIds.has(entry.id))
+            .map((entry: Json) => entry.attributes?.title ?? entry.attributes?.slug).filter((value: unknown): value is string => typeof value === "string");
+          const labels = categories;
+          kitsu.matched += 1;
+          if (synopsisPresent(attributes.synopsis) || synopsisPresent(attributes.description)) kitsu.synopsisPresent += 1;
+          if (labels.length) kitsu.genreOrThemePresent += 1;
+          addSignals(kitsu, labels);
+          row.kitsu = { matched: true, synopsis: synopsisPresent(attributes.synopsis) || synopsisPresent(attributes.description),
+            categoryCount: categories.length, categories, subtype: attributes.subtype ?? null, status: attributes.status ?? null };
+          row.kitsu.featureSignals = featureSignals(labels);
+        }
+      } catch (error) {
+        kitsu.errors += 1;
+        kitsuConsecutiveErrors += 1;
+        if (kitsuConsecutiveErrors >= 3) kitsuCircuitOpen = true;
+        row.kitsu = { matched: false, error: error instanceof Error ? error.message : String(error),
+          circuitOpened: kitsuCircuitOpen };
       }
-    } catch (error) {
-      kitsu.errors += 1; row.kitsu = { matched: false, error: error instanceof Error ? error.message : String(error) };
     }
     records.push(row);
     process.stdout.write(`Compared ${records.length}/${sample.length} (MAL ${malId})\n`);
