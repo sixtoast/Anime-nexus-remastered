@@ -151,6 +151,7 @@ export function createFantasyProgressionDiagnosticReport(
     experimental: true as const,
     calibrationStatus: "not-calibrated" as const,
     scoringPolicyVersion: service.scoringPolicyVersion,
+    featureMapVersion: ANILIST_BENCHMARK_FEATURE_MAP_VERSION,
     policies: {
       listOptimisation: input.listPolicy,
       explanation: input.explanationPolicy,
