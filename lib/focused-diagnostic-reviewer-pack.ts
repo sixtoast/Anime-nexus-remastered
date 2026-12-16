@@ -137,7 +137,7 @@ export function createFocusedDiagnosticReviewerPack(input: {
     throw new TypeError("Focused diagnostic reviewer pack must contain 60 unique candidates");
   }
 
-  const candidatesById = new Map(source.candidates.map(candidate => [candidate.candidateEntityId, candidate]));
+  const candidatesById = new Map(source.candidates.map(candidate => [candidate.candidateEntityId, candidate] as const));
   const missingIds = selectedIds.filter(candidateId => !candidatesById.has(candidateId));
   if (missingIds.length > 0) {
     throw new TypeError(`Focused reviewer candidates are missing from the blinded pool: ${missingIds.slice(0, 3).join(", ")}`);
