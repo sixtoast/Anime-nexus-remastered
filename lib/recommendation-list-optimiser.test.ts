@@ -135,9 +135,9 @@ describe("recommendation list optimiser", () => {
     });
 
     assert.equal(result.selected[1]?.candidateId, contrasting.canonicalId);
-    assert.equal(result.selected[1]?.similarityToSelected, 0.2);
+    assert.ok(Math.abs((result.selected[1]?.similarityToSelected ?? 0) - 0.2) < 1e-12);
     assert.ok((result.selected[1]?.diversityPenalty ?? 0) > 0);
-    assert.equal(result.selected[1]?.selectionScore, 0.6);
+    assert.ok(Math.abs((result.selected[1]?.selectionScore ?? 0) - 0.6) < 1e-12);
     assert.equal(result.selected.some(item => item.candidateId === unknown.canonicalId), false);
   });
 
