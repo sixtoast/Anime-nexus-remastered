@@ -27,7 +27,7 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
       {id:25,name:"Adventuring Party",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:26,name:"Grimdark",category:"Theme",rank:65,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:27,name:"Urban Fantasy",category:"Setting",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
-      {id:28,name:"Travel",category:"Theme",rank:88,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:28,name:"Quest",category:"Theme",rank:88,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:29,name:"Slapstick",category:"Theme",rank:86,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:30,name:"Body Horror",category:"Theme",rank:45,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:31,name:"Teamwork",category:"Theme",rank:76,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
@@ -114,6 +114,21 @@ describe("AniList benchmark profile builder",()=>{
     const [profile]=buildAniListBenchmarkItemProfiles(snapshot([ensemble]));
     assert.ok(profile.features.some(item=>item.feature==="ensemble-focus"));
     assert.equal(profile.features.some(item=>item.feature==="party-dynamics"),false);
+  });
+
+  it("does not confuse found family or travel with adventuring-party or quest structure",()=>{
+    const tags = [
+      {id:1277,name:"Found Family",category:"Theme",rank:99,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:1310,name:"Travel",category:"Theme",rank:100,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:1500,name:"Adventuring Party",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:1501,name:"Quest",category:"Theme",rank:85,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+    ];
+    const [profile]=buildAniListBenchmarkItemProfiles(snapshot([media(8,{genres:[],tags})]));
+    assert.ok(profile.features.some(item=>item.feature==="found-family" && item.sourceRef.includes(":1277:")));
+    assert.equal(profile.features.some(item=>item.feature==="party-dynamics" && item.sourceRef.includes(":1277:")),false);
+    assert.equal(profile.features.some(item=>item.feature==="adventure-structure" && item.sourceRef.includes(":1310:")),false);
+    assert.ok(profile.features.some(item=>item.feature==="party-dynamics" && item.sourceRef.includes(":1500:")));
+    assert.ok(profile.features.some(item=>item.feature==="adventure-structure" && item.sourceRef.includes(":1501:")));
   });
 
   it("maps explicit grimness and low-grimness tags as directionally distinct evidence",()=>{

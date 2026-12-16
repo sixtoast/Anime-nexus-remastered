@@ -37,7 +37,6 @@ const GENRE_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
 const TAG_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
   "found family": [
     { feature: "found-family", dimension: "relationship", confidence: 0.72, coverage: 0.42 },
-    { feature: "party-dynamics", dimension: "relationship", confidence: 0.48, coverage: 0.24 },
   ],
   "ensemble cast": [{ feature: "ensemble-focus", dimension: "relationship", confidence: 0.70, coverage: 0.42 }],
   rivalry: [{ feature: "rivalry", dimension: "relationship", confidence: 0.68, coverage: 0.40 }],
@@ -80,7 +79,6 @@ const TAG_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
     { feature: "fantasy-setting", dimension: "narrative", confidence: 0.68, coverage: 0.38 },
     { feature: "adventure-structure", dimension: "narrative", confidence: 0.74, coverage: 0.45 },
   ],
-  travel: [{ feature: "adventure-structure", dimension: "narrative", confidence: 0.72, coverage: 0.42 }],
   quest: [{ feature: "adventure-structure", dimension: "narrative", confidence: 0.78, coverage: 0.48 }],
   journey: [{ feature: "adventure-structure", dimension: "narrative", confidence: 0.72, coverage: 0.42 }],
   exploration: [{ feature: "adventure-structure", dimension: "narrative", confidence: 0.72, coverage: 0.42 }],
@@ -148,7 +146,7 @@ const RELATIONSHIP_TYPES: Readonly<Record<string, AnimeRelationshipType>> = {
   SPIN_OFF: "spin-off",
 };
 
-export const ANILIST_BENCHMARK_FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v4";
+export const ANILIST_BENCHMARK_FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v5";
 const FEATURE_MAP_VERSION = ANILIST_BENCHMARK_FEATURE_MAP_VERSION;
 
 function normaliseLabel(value: string): string {
