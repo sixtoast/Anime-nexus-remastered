@@ -1,7 +1,7 @@
 # Metadata provider coverage benchmark
 
 Date: 2026-12-16
-Branch: `feat/metadata-provider-coverage-benchmark`
+Branch: `feat/benchmark-animap-anidb-ann-coverage`
 
 ## Purpose
 
@@ -129,3 +129,34 @@ Both jobs returned no steps, and the job-log download returned 404 (no log blob)
 Static review found that AniDB and ANN detail endpoint failures were retained on individual benchmark rows but were not included in aggregate provider statistics. The benchmark now increments dedicated `anidbErrors` and `annErrors` counters when those detail requests fail. This separates failed detail retrieval from a missing AniDB/ANN crosswalk and makes the endpoint-level match/error rates auditable. This remains benchmark-only; no recommendation or production data path changes.
 
 Latest branch comparison before this correction: 11 commits ahead of `main`, 0 behind. The previous checkpoint's 10-commit statement was stale. GitHub Actions remains blocked before runner allocation by the user's confirmed account billing/spending enforcement; Vercel's separate build-rate-limit failure is not a code-test result. Do not enable paid usage or increase spending limits without explicit approval. Keep PR #161 unmerged until no-cost local validation or a permitted successful CI run is completed.
+
+
+## Frozen-snapshot comparison and ANN upstream-presence accounting (2026-12-16)
+
+The 100-title PR-branch benchmark completed against the same frozen snapshot used for the main baseline:
+- Snapshot: `anilist-2026-12-16-8cb60263b4`; catalogue MAL-ID coverage 91.85%.
+- AniList baseline: 100/100 matched, 96% synopsis, 86% structured labels. This corrects the earlier main report's erroneous 0/100 matched counter.
+- Tenrai: 100/100 matched, 97% synopsis, 38% background, 100% structured labels.
+- Kitsu: 79/100 matched (21 not found, zero request errors), 77/79 synopsis (97.47%), 79/79 structured labels.
+- AniMap crosswalk: 100/100 matched; 73% combined synopsis availability and 81% combined structured-label availability.
+- AniDB detail: 76/76 retrieved; synopsis 68/76 (89.47%); tags present 76/76; 3,490 tag observations.
+- ANN detail: 75/75 retrieved; synopsis 56/75 (74.67%); genres/themes 66/75 (88%).
+
+Feature-label candidates are taxonomy substring/exact matches, not validated semantic judgements. AniMap counts: fantasy 41, adventure 16, skill progression 12, character growth 14, party dynamics 10, humour 18, grimness 42. Do not treat these counts as recommendation truth.
+
+### ANN archived-record distinction
+
+The current AniMap ANN documentation defines `absent` as a boolean: `true` means the upstream ANN record is missing while an archived record remains available; `false` means present upstream. See https://animap.id/docs/ann.
+
+The benchmark previously treated every successfully retrieved cached ANN detail response as an ANN match. The script now preserves `annMatched` as the count of retrievable cached detail records, and separately records:
+- `annAbsent`: retrieved records marked absent upstream.
+- `annPresentUpstream`: retrieved records explicitly marked present upstream.
+- `annUpstreamStatusUnknown`: records whose `absent` field is not boolean.
+- `annSynopsisPresentUpstream` and `annGenreThemePresentUpstream`: evidence counts restricted to explicitly present upstream records.
+- `annPresentUpstreamRateOfRetrieved`, `annSynopsisRateOfPresentUpstream`, and `annGenreThemeRateOfPresentUpstream`: corresponding rates with explicit denominators.
+
+Per-record ANN output now records upstream status and `absent_at`. Existing all-retrieved ANN synopsis and genre/theme rates remain available but must be interpreted as cached-record coverage, not upstream-current coverage.
+
+Implementation commit: `386e83ee16cf8a929fe2c464391bfd517aae4906`.
+
+This accounting change has been committed to the PR branch through GitHub. It has **not yet been executed or typechecked locally**, and GitHub Actions remains blocked by the confirmed account billing enforcement. The user must run the local typecheck, test suite and build in Codespaces before merge. Do not merge until that validation and review are complete.
