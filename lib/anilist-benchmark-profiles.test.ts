@@ -54,6 +54,7 @@ describe("AniList benchmark profile builder",()=>{
     const first=profiles[0];
     const second=profiles[1];
     assert.equal(first.canonicalId,frozen.items[0].benchmarkEntityId);
+    assert.equal(first.ruleVersion,"anilist-benchmark-feature-map-v3");
     assert.ok(first.features.some(item=>item.feature==="action-intensity" && item.source==="structured-metadata"));
     const foundFamily = first.features.find(item=>item.feature==="found-family")!;
     assert.equal(foundFamily.source,"provider-tag");
