@@ -27,7 +27,7 @@ const RULES: readonly SynopsisRule[] = [
     patterns: [
       /\badventuring party\b/gi,
       /\bparty of (?:adventurers|heroes|companions)\b/gi,
-      /\b(?:guild|band|group) of (?:adventurers|heroes|companions)\b/gi,
+      /\b(?:guild|band|group|team) of (?:adventurers|heroes|companions)\b/gi,
       /\bjoin(?:s|ed)? (?:an? )?adventuring party\b/gi,
       /\bform(?:s|ed)? (?:an? )?adventuring party\b/gi,
     ],
@@ -93,7 +93,7 @@ const RULES: readonly SynopsisRule[] = [
 
 function removeSpoilerMarkup(value: string): string {
   return value
-    .replace(/~![\s\S]*?!~/g, " ")
+    .replace(/~![\s\S]*?(?:!~|$)/g, " ")
     .replace(/<span\b[^>]*class=["'][^"']*markdown_spoiler[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, " ");
 }
 
