@@ -121,7 +121,7 @@ export function scoreFantasyProgressionDiagnostic(
   };
 }
 
-/** Adapter accepted by the shared recommendation service; intentionally test-only. */
+/** Adapter accepted by the shared recommendation service; intentionally offline-diagnostic-only. */
 export const fantasyProgressionDiagnosticScoringPolicy: RecommendationScoringPolicy = {
   policyVersion: "fantasy-progression-diagnostic-v1",
   score: ({ evidence }) => scoreFantasyProgressionDiagnostic(evidence).score,
