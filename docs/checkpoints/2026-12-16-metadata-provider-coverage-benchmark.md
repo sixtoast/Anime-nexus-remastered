@@ -108,3 +108,10 @@ A review of the benchmark implementation found that the Kitsu consecutive-error 
 The AniMap summary now reports AniDB and ANN field rates against their own matched-detail denominators, in addition to the crosswalk-level rates. This avoids presenting synopsis/tag/theme coverage as though every MAL crosswalk had successfully resolved a corresponding AniDB or ANN detail record. Specifically: `anidbSynopsisRateOfMatched`, `anidbTagRateOfMatched`, `annSynopsisRateOfMatched`, and `annGenreThemeRateOfMatched`.
 
 These are benchmark-accounting corrections only. They do not alter recommendation retrieval, evidence extraction, scoring, ranking or production persistence. Full project validation remains outstanding because GitHub Actions runner allocation is blocked by the confirmed account billing enforcement; do not merge until validation is completed through a no-cost route or the billing issue is resolved without unapproved spend.
+
+## Latest branch verification
+
+- Latest checkpoint commit: `e8fcf632615c59a41894af91376f9b894d9fd2d2`.
+- Branch comparison against `main` at `3d8fe2e5fb5b91610ec61794c7ff8cc480512b06`: 9 commits ahead, 0 behind.
+- Latest combined commit status reports a Vercel failure linking to the account's build-rate-limit page. No pull-request workflow runs were returned for this latest commit. This is a separate external build-limit status, not evidence that TypeScript or tests failed.
+- The repository declares Node 22, `npm run typecheck` (`tsc --noEmit`), `npm run test:visual` (Node test runner with type stripping), and `npm run build`. These have not been executed in this environment. Full validation remains pending.
