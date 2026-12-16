@@ -6,6 +6,13 @@ on:
     paths:
       - ".github/workflows/offline-recommendation-benchmark.yml"
       - "lib/fantasy-progression-diagnostic-*.ts"
+      - "lib/anilist-benchmark-profiles.ts"
+      - "lib/recommendation-ranking-evidence.ts"
+      - "lib/domain/recommendation.ts"
+      - "lib/recommendation-eligibility.ts"
+      - "lib/anilist-eligibility-adapter.ts"
+      - "lib/anilist-benchmark-snapshot.ts"
+      - "lib/recommendation-retrieval.ts"
       - "lib/offline-recommendation-benchmark.ts"
       - "scripts/run-offline-recommendation-benchmark.ts"
       - "data/benchmarks/query-suites/anime-nexus-v1.json"

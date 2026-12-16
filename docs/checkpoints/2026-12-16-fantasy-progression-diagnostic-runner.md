@@ -39,6 +39,15 @@ Turn the experimental fantasy-progression scorer into a reproducible private dia
 - Release status does not prove regional streaming availability.
 - The report remains private; reviewers continue receiving the existing blind packet only.
 
+## Baseline run
+
+- Workflow run: `49812655399`
+- Private diagnostic artifact: `17005944271`
+- Snapshot: `anilist-2026-12-16-b41728a33c54054d`
+- Feature map: `anilist-benchmark-feature-map-v2`
+- Retrieved 300; excluded 42 not-yet-released; scored 258; list selected 20.
+- The report exposed generic genre evidence and missing grimness-tag mappings. The follow-up v3 feature-map correction is tracked in PR #144.
+
 ## Validation
 
 - PR #141 passed Domain and library tests.
