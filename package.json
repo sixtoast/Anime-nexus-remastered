@@ -23,6 +23,8 @@
     "benchmark:metadata:providers": "node --experimental-strip-types scripts/benchmark-metadata-provider-coverage.ts"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "gsap": "^3.15.1",
     "lucide-react": "^0.468.0",
     "next": "16.5.1",
     "react": "19.2.4",
