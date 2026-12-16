@@ -123,3 +123,9 @@ After the static-review commits, the latest branch head triggered workflow runs:
 - Domain and library tests: run `49846924601`, job `153595348206`, conclusion `failure`.
 
 Both jobs returned no steps, and the job-log download returned 404 (no log blob). This is consistent with the previously confirmed runner-startup billing enforcement, not evidence of a failing test assertion. The latest combined commit status also reports Vercel failure at the account build-rate-limit page. Branch comparison now reports 10 commits ahead of `main`, 0 behind. Keep PR #161 unmerged; the branch is not ready for merge until checks run successfully through an approved no-cost validation path.
+
+## Detail-endpoint error accounting correction (2026-12-16)
+
+Static review found that AniDB and ANN detail endpoint failures were retained on individual benchmark rows but were not included in aggregate provider statistics. The benchmark now increments dedicated `anidbErrors` and `annErrors` counters when those detail requests fail. This separates failed detail retrieval from a missing AniDB/ANN crosswalk and makes the endpoint-level match/error rates auditable. This remains benchmark-only; no recommendation or production data path changes.
+
+Latest branch comparison before this correction: 11 commits ahead of `main`, 0 behind. The previous checkpoint's 10-commit statement was stale. GitHub Actions remains blocked before runner allocation by the user's confirmed account billing/spending enforcement; Vercel's separate build-rate-limit failure is not a code-test result. Do not enable paid usage or increase spending limits without explicit approval. Keep PR #161 unmerged until no-cost local validation or a permitted successful CI run is completed.
