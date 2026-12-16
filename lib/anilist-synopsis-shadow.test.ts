@@ -36,6 +36,10 @@ describe("AniList synopsis shadow evidence", () => {
     assert.ok(evidence.every(entry => entry.confidence < 0.75 && entry.coverage <= 0.22));
   });
 
+  it("recognises a team explicitly formed from adventurers or heroes", () => {
+    assert.ok(features("A team of heroes sets out to protect their kingdom.").includes("party-dynamics"));
+  });
+
   it("does not treat broad travel, friendship or ensemble wording as target evidence", () => {
     assert.deepEqual(features(
       "A group of friends travels to a new country, where they meet a large ensemble of colourful characters.",
