@@ -43,7 +43,7 @@ Taxonomy changes must be additive and versioned. Do not silently change the mean
 
 ## Baseline scorer contract
 
-Create a test-only policy module with an immutable identifier such as fantasy-progression-diagnostic-v1.
+Create an offline-diagnostic-only policy module with an immutable identifier such as fantasy-progression-diagnostic-v1.
 
 The scorer must:
 1. Consume existing RecommendationRankingEvidence plus candidate ItemProfile.
@@ -61,7 +61,7 @@ Weights are provisional engineering hypotheses, not calibrated truth. They must 
 
 Add an offline diagnostic entry point that reuses the frozen snapshot and existing benchmark query preparation. It must not make network requests.
 
-For the target query, persist a separate private output under the git-ignored benchmark diagnostic-results directory with restrictive directory/file permissions and exclusive creation. Include:
+For the target query, invoke the offline CLI with `--diagnostic fantasy-progression`. The CLI runs the ordinary retrieval-only benchmark unchanged, then repeats only the target query with the experimental policies and verifies both retrieval candidate records are identical. Persist a separate private output under the git-ignored `data/benchmarks/diagnostic-results/<benchmark>/<query>/private/` directory with restrictive directory/file permissions and exclusive creation. Include:
 - benchmark ID, snapshot ID, query ID/as-of date, scorer version and taxonomy version;
 - candidate ID/title and release status;
 - raw relevance rank and score;
