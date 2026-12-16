@@ -208,6 +208,6 @@ async function run(): Promise<void> {
   const outputPath = resolve(process.cwd(), outputArg ?? "data/benchmarks/metadata-provider-results/metadata-provider-coverage-report.json");
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
-  process.stdout.write(`\nMetadata coverage report: ${outputPath}\nSample: ${sample.length}\nJikan matches: ${jikan.matched}/${jikan.attempted}; Kitsu matches: ${kitsu.matched}/${kitsu.attempted}\n`);
+  process.stdout.write(`\nMetadata coverage report: ${outputPath}\nSample: ${sample.length}\nTenrai matches: ${tenrai.matched}/${tenrai.attempted}; Kitsu matches: ${kitsu.matched}/${kitsu.attempted}\n`);
 }
 run().catch(error => { process.stderr.write(`Metadata coverage benchmark failed: ${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 1; });
