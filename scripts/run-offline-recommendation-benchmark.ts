@@ -104,16 +104,21 @@ async function main():Promise<void> {
 
   const retrievalBase=resolve(cwd,"data/benchmarks/retrieval-results");
   const annotationsBase=resolve(cwd,"data/benchmarks/annotations");
+  const diagnosticBase=resolve(cwd,"data/benchmarks/diagnostic-results");
+  const diagnosticRunDir=diagnosticReport ? resolve(diagnosticBase,input.benchmarkId) : undefined;
   await mkdir(retrievalBase,{recursive:true,mode:0o700});
   await mkdir(annotationsBase,{recursive:true,mode:0o700});
+  if (diagnosticReport) await mkdir(diagnosticBase,{recursive:true,mode:0o700});
   const retrievalRunDir=resolve(retrievalBase,input.benchmarkId);
   const annotationsRunDir=resolve(annotationsBase,input.benchmarkId);
   assertWithin(retrievalBase,retrievalRunDir,"retrieval output");
   assertWithin(annotationsBase,annotationsRunDir,"annotation output");
-  if (await pathExists(retrievalRunDir) || await pathExists(annotationsRunDir)) {
+  if (await pathExists(retrievalRunDir) || await pathExists(annotationsRunDir) ||
+      (diagnosticRunDir && await pathExists(diagnosticRunDir))) {
     throw new Error("Benchmark output already exists; refusing to overwrite an earlier run");
   }
   await mkdir(retrievalRunDir,{mode:0o700});
+  if (diagnosticRunDir) await mkdir(diagnosticRunDir,{mode:0o700});
   await mkdir(annotationsRunDir,{mode:0o700});
 
   const summaries=[];
@@ -130,8 +135,11 @@ async function main():Promise<void> {
     await mkdir(privateDir,{mode:0o700});
 
     await writeJson(resolve(retrievalDir,"retrieval-result.json"),queryResult.retrieval);
-    if (diagnosticReport && queryId==="for-you-fantasy-progression") {
-      const diagnosticPrivateDir=resolve(retrievalDir,"private");
+    if (diagnosticReport && diagnosticRunDir && queryId==="for-you-fantasy-progression") {
+      const diagnosticQueryDir=resolve(diagnosticRunDir,queryId);
+      assertWithin(diagnosticRunDir,diagnosticQueryDir,"diagnostic query output");
+      await mkdir(diagnosticQueryDir,{mode:0o700});
+      const diagnosticPrivateDir=resolve(diagnosticQueryDir,"private");
       await mkdir(diagnosticPrivateDir,{mode:0o700});
       const diagnosticPath=resolve(diagnosticPrivateDir,"fantasy-progression-diagnostic-report.json");
       await writeJson(diagnosticPath,diagnosticReport);
