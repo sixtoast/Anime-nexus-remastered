@@ -75,6 +75,7 @@ export function scoreFantasyProgressionDiagnostic(
       return {
         feature,
         fit: item.fit,
+        candidateValue: item.candidateValue ?? null,
         confidence: item.candidateConfidence,
         coverage: item.candidateCoverage,
         sourceRefs: item.sourceRefs,
