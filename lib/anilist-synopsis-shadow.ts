@@ -94,7 +94,7 @@ const RULES: readonly SynopsisRule[] = [
 function removeSpoilerMarkup(value: string): string {
   return value
     .replace(/~![\s\S]*?(?:!~|$)/g, " ")
-    .replace(/<span\b[^>]*class=["'][^"']*markdown_spoiler[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, " ");
+    .replace(/<span\b[^>]*class=["'][^"']*markdown_spoiler[^"']*["'][^>]*>[\s\S]*?(?:<\/span>|$)/gi, " ");
 }
 
 function plainSynopsis(description: string): string {
