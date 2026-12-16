@@ -27,7 +27,7 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
       {id:25,name:"Adventuring Party",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:26,name:"Grimdark",category:"Theme",rank:65,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:27,name:"Urban Fantasy",category:"Setting",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
-      {id:28,name:"Travel",category:"Theme",rank:88,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:28,name:"Quest",category:"Theme",rank:88,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:29,name:"Slapstick",category:"Theme",rank:86,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:30,name:"Body Horror",category:"Theme",rank:45,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:31,name:"Teamwork",category:"Theme",rank:76,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
