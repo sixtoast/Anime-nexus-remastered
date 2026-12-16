@@ -102,7 +102,7 @@ async function run(): Promise<void> {
   if (sample.length < 10) throw new Error("Fewer than 10 sampled titles have MAL IDs; provider comparison is not meaningful");
 
   const baseline = emptyStats();
-  const jikan = emptyStats();
+  const tenrai = emptyStats();
   const kitsu = emptyStats();
   const records: Json[] = [];
   for (const item of sample) {
@@ -117,28 +117,28 @@ async function run(): Promise<void> {
     const row: Json = { malId, title: item.titles.preferred ?? item.titles.english ?? item.titles.romaji ?? `MAL ${malId}`,
       anilist: { synopsis: synopsisPresent(item.description), safeTagCount: anilistLabels.length, featureSignals: featureSignals(anilistLabels) } };
 
-    await sleep(1_100); // Jikan documents 60 requests/minute and 3 requests/second.
+    await sleep(1_100); // Tenrai public limit: 120 requests/minute and 4 requests/second.
     try {
-      jikan.attempted += 1;
-      const payload = await getJson(`https://api.jikan.moe/v4/anime/${malId}/full`, "Jikan", { accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0" });
+      tenrai.attempted += 1;
+      const payload = await getJson(`https://api.tenrai.org/v1/anime/${malId}/full`, "Tenrai", { accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0" });
       if (payload.__notFound || !payload.data) {
-        jikan.notFound += 1; row.jikan = { matched: false };
+        tenrai.notFound += 1; row.tenrai = { matched: false };
       } else {
         const data = payload.data as Json;
         const genres = labelsOf(data.genres);
         const themes = labelsOf(data.themes);
         const demographics = labelsOf(data.demographics);
         const labels = [...genres, ...themes, ...demographics];
-        jikan.matched += 1;
-        if (synopsisPresent(data.synopsis)) jikan.synopsisPresent += 1;
-        if (synopsisPresent(data.background)) jikan.backgroundPresent += 1;
-        if (labels.length) jikan.genreOrThemePresent += 1;
-        addSignals(jikan, [...themes, ...demographics]);
-        row.jikan = { matched: true, synopsis: synopsisPresent(data.synopsis), background: synopsisPresent(data.background),
+        tenrai.matched += 1;
+        if (synopsisPresent(data.synopsis)) tenrai.synopsisPresent += 1;
+        if (synopsisPresent(data.background)) tenrai.backgroundPresent += 1;
+        if (labels.length) tenrai.genreOrThemePresent += 1;
+        addSignals(tenrai, [...themes, ...demographics]);
+        row.tenrai = { matched: true, synopsis: synopsisPresent(data.synopsis), background: synopsisPresent(data.background),
           genres, themes, demographics, featureSignals: featureSignals([...themes, ...demographics]) };
       }
     } catch (error) {
-      jikan.errors += 1; row.jikan = { matched: false, error: error instanceof Error ? error.message : String(error) };
+      tenrai.errors += 1; row.tenrai = { matched: false, error: error instanceof Error ? error.message : String(error) };
     }
 
     await sleep(1_050); // Kitsu publishes no numeric limit; keep the crosswalk at one request/second.
@@ -194,20 +194,20 @@ async function run(): Promise<void> {
     sample: { requested: sampleArg, matchedToMAL: sample.length, selection: "deterministic systematic sample across AniList popularity order", malIdCoverageOfCatalogue: rate(snapshot.items.filter(item => Number.isSafeInteger(item.malId) && (item.malId ?? 0) > 0).length, snapshot.items.length) },
     providers: {
       anilist: { role: "baseline", stats: summarise(baseline) },
-      jikan: { role: "MAL-derived unofficial read API", documentation: "https://jikan.moe/", stats: summarise(jikan) },
+      tenrai: { role: "MAL-derived unofficial read API", documentation: "https://api.tenrai.org/documentation", stats: summarise(tenrai) },
       kitsu: { role: "independent catalogue and cross-source mapping", documentation: "https://hummingbird-me.github.io/api-docs/", stats: summarise(kitsu) },
     },
     methodology: {
       features: Object.keys(FEATURES),
       note: "Feature signals are exact/substring matches against provider taxonomy labels, not validated semantic judgements. Counts indicate metadata availability only, not recommendation truth.",
       privacy: "Synopsis and background text are inspected in memory but never written to this report. Only presence flags, taxonomy labels, counts and match status are retained.",
-      caveats: ["Jikan is unofficial and scrapes public MyAnimeList data.", "Kitsu coverage is conditional on its MAL crosswalk.", "AniDB is not included in this first automated run because its public API has stricter client/rate-limit requirements; it remains a separate specialist candidate.", "This is a pilot sample, not a full-catalogue coverage claim."]
+      caveats: ["Tenrai is an unofficial MAL-compatible API; its data remains owned by the respective data owners.", "Kitsu coverage is conditional on its MAL crosswalk.", "AniDB is not included in this first automated run because its public API has stricter client/rate-limit requirements; it remains a separate specialist candidate.", "This is a pilot sample, not a full-catalogue coverage claim."]
     },
     records,
   };
   const outputPath = resolve(process.cwd(), outputArg ?? "data/benchmarks/metadata-provider-results/metadata-provider-coverage-report.json");
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
-  process.stdout.write(`\nMetadata coverage report: ${outputPath}\nSample: ${sample.length}\nJikan matches: ${jikan.matched}/${jikan.attempted}; Kitsu matches: ${kitsu.matched}/${kitsu.attempted}\n`);
+  process.stdout.write(`\nMetadata coverage report: ${outputPath}\nSample: ${sample.length}\nTenrai matches: ${tenrai.matched}/${tenrai.attempted}; Kitsu matches: ${kitsu.matched}/${kitsu.attempted}\n`);
 }
 run().catch(error => { process.stderr.write(`Metadata coverage benchmark failed: ${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 1; });
