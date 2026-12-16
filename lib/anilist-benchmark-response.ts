@@ -95,6 +95,7 @@ function validateMedia(value: unknown, index: number): asserts value is AniListB
   requireInt(requireField(value, "id", path), `${path}.id`, 1);
   requireNullableInt(requireField(value, "idMal", path), `${path}.idMal`, 1);
   validateTitle(requireField(value, "title", path), `${path}.title`);
+  requireNullableString(requireField(value, "description", path), `${path}.description`);
   for (const key of ["format", "status", "season"]) {
     requireNullableString(requireField(value, key, path), `${path}.${key}`);
   }
