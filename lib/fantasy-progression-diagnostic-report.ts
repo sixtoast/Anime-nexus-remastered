@@ -40,6 +40,12 @@ export function createFantasyProgressionDiagnosticReport(
   if (service.scoringPolicyVersion !== "fantasy-progression-diagnostic-v1") {
     throw new TypeError("Unexpected scoring policy for fantasy progression diagnostics");
   }
+  if (service.list.policyVersion !== input.listPolicy.policyVersion) {
+    throw new TypeError("List optimisation policy does not match the diagnostic report policy");
+  }
+  if (service.assessments.some(assessment => assessment.explanation.policyVersion !== input.explanationPolicy.policyVersion)) {
+    throw new TypeError("Explanation policy does not match the diagnostic report policy");
+  }
   if (input.privateSidecar.catalogueSnapshotId !== snapshot.snapshotId) {
     throw new TypeError("Private provenance sidecar does not match the diagnostic snapshot");
   }
