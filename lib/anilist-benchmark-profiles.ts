@@ -96,7 +96,8 @@ const RELATIONSHIP_TYPES: Readonly<Record<string, AnimeRelationshipType>> = {
   SPIN_OFF: "spin-off",
 };
 
-const FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v2";
+export const ANILIST_BENCHMARK_FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v2";
+const FEATURE_MAP_VERSION = ANILIST_BENCHMARK_FEATURE_MAP_VERSION;
 
 function normaliseLabel(value: string): string {
   return value.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/[\s_-]+/g, " ");
