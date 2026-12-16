@@ -31,6 +31,9 @@ export function createFantasyProgressionDiagnosticReport(
   input: FantasyProgressionDiagnosticReportInput,
 ) {
   const { service, snapshot } = input;
+  if (input.queryId !== "for-you-fantasy-progression") {
+    throw new TypeError("Fantasy progression diagnostics require the for-you-fantasy-progression query");
+  }
   if (service.request.hardConstraints?.releasedOnly !== true) {
     throw new TypeError("Fantasy progression diagnostics require the released-only hard constraint");
   }
@@ -52,6 +55,7 @@ export function createFantasyProgressionDiagnosticReport(
     right.relevanceScore - left.relevanceScore ||
     left.candidateId.localeCompare(right.candidateId),
   );
+  const rankById = new Map(ranked.map((assessment, index) => [assessment.candidateId, index + 1] as const));
 
   const candidateDetail = (assessment: typeof ranked[number]) => {
     const item = itemById.get(assessment.candidateId);
@@ -71,7 +75,7 @@ export function createFantasyProgressionDiagnosticReport(
       format: item.format,
       releaseYear: item.releaseYear,
       relevanceScore: assessment.relevanceScore,
-      relevanceRank: ranked.findIndex(value => value.candidateId === assessment.candidateId) + 1,
+      relevanceRank: rankById.get(assessment.candidateId)!,
       retrievalOrder: retrieved.retrievalOrder,
       channelCount: retrieved.channelCount,
       retrievalContributions: retrieved.contributions,
