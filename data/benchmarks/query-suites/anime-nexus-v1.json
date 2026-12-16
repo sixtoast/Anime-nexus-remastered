@@ -58,7 +58,10 @@
         ],
         "novelty": "balanced",
         "limit": 20,
-        "requestId": "for-you-fantasy-progression"
+        "requestId": "for-you-fantasy-progression",
+        "hardConstraints": {
+          "releasedOnly": true
+        }
       },
       "lexicalTerms": [
         "fantasy",

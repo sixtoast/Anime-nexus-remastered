@@ -252,6 +252,8 @@ export interface RecommendationHardConstraints {
   readonly releaseYearTo?: number;
   readonly languages?: readonly string[];
   readonly dubRequired?: boolean;
+  /** Require a title whose release has actually begun. Unknown status fails closed. */
+  readonly releasedOnly?: boolean;
   readonly excludedContentTags?: readonly string[];
   readonly availability?: {
     readonly region: string;

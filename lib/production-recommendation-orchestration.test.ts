@@ -93,6 +93,7 @@ const freshnessPolicy: EligibilityMetadataFreshnessPolicy = {
     episodeDurationMinutes: 30 * 86_400_000,
     totalRuntimeMinutes: 30 * 86_400_000,
     releaseYear: 365 * 86_400_000,
+    releaseStatus: 30 * 86_400_000,
     audioLanguages: 7 * 86_400_000,
     hasDub: 7 * 86_400_000,
     contentTags: 30 * 86_400_000,

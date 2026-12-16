@@ -49,6 +49,15 @@ const all=[...partial,{...partial[0],providerId:"stream-b"}];
 const unavailable=filterRecommendationCandidates({request:request({availability:constraint}),candidates:[candidate(1,{availability:all})],userState:emptyState,now});
 assert.ok(unavailable.excluded[0].reasons.includes("availability-unavailable"));
 });
+it("enforces released-only as a hard gate and fails closed on unknown status",()=>{
+const statuses=["FINISHED","RELEASING","HIATUS","NOT_YET_RELEASED","CANCELLED",null] as const;
+const candidates=statuses.map((status,index)=>candidate(index,{releaseStatus:status}));
+const result=filterRecommendationCandidates({request:request({releasedOnly:true}),candidates,userState:emptyState,now});
+assert.deepEqual(result.eligible.map(item=>item.facts.releaseStatus),["FINISHED","RELEASING","HIATUS"]);
+assert.ok(result.excluded.some(item=>item.reasons.includes("release-status-unreleased")));
+assert.ok(result.excluded.some(item=>item.reasons.includes("release-status-cancelled")));
+assert.ok(result.needsEvidence.some(item=>item.reasons.includes("release-status-unknown")));
+});
 it("rejects duplicate candidates and invalid hard-constraint ranges",()=>{
 assert.throws(()=>filterRecommendationCandidates({request:request(undefined),candidates:[candidate(0),candidate(0)],userState:emptyState,now}),/unique/);
 assert.throws(()=>filterRecommendationCandidates({request:request({releaseYearFrom:2030,releaseYearTo:2020}),candidates:[],userState:emptyState,now}),/inverted/);

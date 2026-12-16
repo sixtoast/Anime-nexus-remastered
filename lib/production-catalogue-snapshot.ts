@@ -384,6 +384,7 @@ export function validateProductionCatalogueSnapshot(
         episodeDurationMinutes: Number.MAX_SAFE_INTEGER,
         totalRuntimeMinutes: Number.MAX_SAFE_INTEGER,
         releaseYear: Number.MAX_SAFE_INTEGER,
+        releaseStatus: Number.MAX_SAFE_INTEGER,
         audioLanguages: Number.MAX_SAFE_INTEGER,
         hasDub: Number.MAX_SAFE_INTEGER,
         contentTags: Number.MAX_SAFE_INTEGER,

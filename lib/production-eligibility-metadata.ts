@@ -1,10 +1,14 @@
 import type { CanonicalAnimeId } from "./domain/anime-identity.ts";
 import type { AnimeFormat } from "./domain/recommendation.ts";
+import type { CandidateReleaseStatus } from "./recommendation-eligibility.ts";
 import type { AnimeDetailRecord } from "./anime-catalogue.ts";
 import type { SourceAttributedEligibilityRecord, EligibilityFactField } from "./eligibility-metadata.ts";
 
 const ANIME_FORMATS = new Set<AnimeFormat>([
   "TV", "TV_SHORT", "MOVIE", "SPECIAL", "OVA", "ONA", "MUSIC",
+]);
+const RELEASE_STATUSES = new Set<CandidateReleaseStatus>([
+  "FINISHED", "RELEASING", "NOT_YET_RELEASED", "CANCELLED", "HIATUS",
 ]);
 
 function canonicalTime(value: string, label: string): void {
@@ -27,7 +31,7 @@ function assertPositiveNumber(value: number, label: string): void {
 
 function sourceProvenance(
   record: AnimeDetailRecord,
-  field: "format" | "episodes" | "episodeDurationMinutes" | "seasonYear" | "startDate",
+  field: "status" | "format" | "episodes" | "episodeDurationMinutes" | "seasonYear" | "startDate",
   sourceFieldOverride?: string,
 ) {
   const fact = record[field];
@@ -91,6 +95,7 @@ export interface ProductionEligibilityMetadataDiagnostics {
     readonly knownEpisodeCount: number;
     readonly knownEpisodeDurationCount: number;
     readonly knownReleaseYearCount: number;
+    readonly knownReleaseStatusCount: number;
     readonly intentionallyUnknownFieldCount: number;
 }
 
@@ -124,6 +129,7 @@ export function buildProductionEligibilityMetadataContent(input: {
   let knownEpisodeCount = 0;
   let knownEpisodeDurationCount = 0;
   let knownReleaseYearCount = 0;
+  let knownReleaseStatusCount = 0;
 
   for (const record of input.records) {
     const providerId = record.identity.anilistId;
@@ -150,8 +156,14 @@ export function buildProductionEligibilityMetadataContent(input: {
     }
     seenCanonicalIds.add(canonicalId);
 
+    let releaseStatus: CandidateReleaseStatus | null = null;
+    if (record.status.value !== null && RELEASE_STATUSES.has(record.status.value as CandidateReleaseStatus)) {
+      releaseStatus = record.status.value as CandidateReleaseStatus;
+      knownReleaseStatusCount++;
+    }
     let format: AnimeFormat | null = null;
     const provenance: Partial<Record<EligibilityFactField, ReturnType<typeof sourceProvenance>>> = {};
+    if (releaseStatus !== null) provenance.releaseStatus = sourceProvenance(record, "status", "Media.status");
     if (record.format.value !== null) {
       if (!ANIME_FORMATS.has(record.format.value as AnimeFormat)) {
         throw new TypeError(`Unsupported AniList anime format: ${record.format.value}`);
@@ -188,6 +200,7 @@ export function buildProductionEligibilityMetadataContent(input: {
       canonicalId,
       capturedAt: record.fetchedAt,
       facts: {
+        releaseStatus,
         format,
         episodes,
         episodeDurationMinutes,
@@ -215,6 +228,7 @@ export function buildProductionEligibilityMetadataContent(input: {
       knownEpisodeCount,
       knownEpisodeDurationCount,
       knownReleaseYearCount,
+      knownReleaseStatusCount,
       // Four unsupported fields are intentionally unknown per retained record.
       intentionallyUnknownFieldCount: records.length * 4,
     },

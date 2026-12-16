@@ -80,7 +80,7 @@ Do not copy any private diagnostic fields into reviewer-pool.json, annotation te
 
 1. Inspect top 30 and bottom 30 for semantic failures, metadata failures and score pathologies.
 2. Inspect a small stratified sample from the middle and unknown-evidence candidates to detect blind spots.
-3. Confirm hard constraints are applied before scoring; unreleased titles are not recommended when the request requires currently watchable content.
+3. Confirm hard constraints are applied before scoring. When `releasedOnly` is true, allow `FINISHED`, `RELEASING` and `HIATUS`; exclude `NOT_YET_RELEASED` and `CANCELLED`; treat missing or unsupported status as unresolved and fail closed. The AniList status must survive eligibility metadata mapping and freshness validation.
 4. Compare raw relevance ordering with list-optimised ordering; diversity must not conceal weak relevance.
 5. After the feature map and scorer are stable, collect independent human ratings on a focused sample. Assistant-generated judgements are not independent human labels.
 6. Evaluate on held-out titles/queries before considering production use.
