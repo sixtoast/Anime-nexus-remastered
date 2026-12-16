@@ -43,7 +43,7 @@ Taxonomy changes must be additive and versioned. Do not silently change the mean
 
 ## Baseline scorer contract
 
-Create a test-only policy module with an immutable identifier such as fantasy-progression-diagnostic-v1.
+Create an offline-diagnostic-only policy module with an immutable identifier such as fantasy-progression-diagnostic-v1.
 
 The scorer must:
 1. Consume existing RecommendationRankingEvidence plus candidate ItemProfile.
