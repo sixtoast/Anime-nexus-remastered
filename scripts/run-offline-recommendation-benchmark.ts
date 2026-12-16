@@ -1,4 +1,4 @@
-import { access, readFile, mkdir, writeFile, realpath } from "node:fs/promises";
+import { access, readFile, mkdir, writeFile, realpath, chmod } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { AniListBenchmarkSnapshot } from "../lib/anilist-benchmark-snapshot.ts";
 import {
@@ -108,7 +108,10 @@ async function main():Promise<void> {
   const diagnosticRunDir=diagnosticReport ? resolve(diagnosticBase,input.benchmarkId) : undefined;
   await mkdir(retrievalBase,{recursive:true,mode:0o700});
   await mkdir(annotationsBase,{recursive:true,mode:0o700});
-  if (diagnosticReport) await mkdir(diagnosticBase,{recursive:true,mode:0o700});
+  if (diagnosticReport) {
+    await mkdir(diagnosticBase,{recursive:true,mode:0o700});
+    await chmod(diagnosticBase,0o700);
+  }
   const retrievalRunDir=resolve(retrievalBase,input.benchmarkId);
   const annotationsRunDir=resolve(annotationsBase,input.benchmarkId);
   assertWithin(retrievalBase,retrievalRunDir,"retrieval output");
