@@ -46,7 +46,7 @@ Taxonomy changes must be additive and versioned. Do not silently change the mean
 Create an offline-diagnostic-only policy module with an immutable identifier such as fantasy-progression-diagnostic-v1.
 
 The scorer must:
-1. Consume existing RecommendationRankingEvidence plus candidate ItemProfile.
+1. Consume RecommendationRankingEvidence, which preserves direction-adjusted fit, raw observed candidate feature value, confidence, coverage and source references from the ItemProfile.
 2. Return a bounded 0..1 score and a structured contribution breakdown from the same calculation.
 3. Score only candidates that passed the existing eligibility gate. Eligibility remains a hard filter, never a soft ranking penalty.
 4. Preserve unknown values. Missing evidence contributes neither a positive nor a negative value; report coverage separately so sparse profiles cannot appear confidently excellent.
