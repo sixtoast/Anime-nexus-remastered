@@ -6,6 +6,8 @@ import {
   type PreparedOfflineBenchmarkRunFile,
 } from "../lib/offline-benchmark-query-suite.ts";
 import { runOfflineRecommendationBenchmark } from "../lib/offline-recommendation-benchmark.ts";
+import { FANTASY_PROGRESSION_DIAGNOSTIC_SERVICE_CONFIGURATION as fantasyDiagnosticPolicies } from "../lib/fantasy-progression-diagnostic-policy.ts";
+import { createFantasyProgressionDiagnosticReport } from "../lib/fantasy-progression-diagnostic-report.ts";
 
 type OfflineBenchmarkRunFile = PreparedOfflineBenchmarkRunFile;
 
@@ -37,8 +39,13 @@ async function writeJson(path:string,value:unknown):Promise<void> {
 
 async function main():Promise<void> {
   const args=process.argv.slice(2);
-  if (args.length!==2 || args[0]!=="--input") {
-    throw new TypeError("Usage: npm run benchmark:run:offline -- --input <run-file.json>");
+  if ((args.length!==2 && args.length!==4) || args[0]!=="--input" ||
+      (args.length===4 && args[2]!=="--diagnostic")) {
+    throw new TypeError("Usage: npm run benchmark:run:offline -- --input <run-file.json> [--diagnostic fantasy-progression]");
+  }
+  const diagnosticProfile=args.length===4 ? args[3] : undefined;
+  if (diagnosticProfile!==undefined && diagnosticProfile!=="fantasy-progression") {
+    throw new TypeError("Unsupported diagnostic profile; supported profile: fantasy-progression");
   }
   const cwd=process.cwd();
   const inputPath=resolve(cwd,args[1]);
@@ -58,6 +65,38 @@ async function main():Promise<void> {
   const {schemaVersion:_schemaVersion,snapshotPath:_snapshotPath,catalogueSnapshotId:_catalogueSnapshotId,...runInput}=input;
   const result=runOfflineRecommendationBenchmark({...runInput,snapshot});
 
+  // Run the query-specific experimental scorer separately so it cannot affect
+  // other benchmark queries or the blinded reviewer packet.
+  let diagnosticReport:ReturnType<typeof createFantasyProgressionDiagnosticReport>|undefined;
+  if (diagnosticProfile==="fantasy-progression") {
+    const fixture=runInput.queries.find(query=>query.query.queryId==="for-you-fantasy-progression");
+    if (!fixture) throw new TypeError("The run file does not contain for-you-fantasy-progression");
+    if (fixture.request.hardConstraints?.releasedOnly!==true) {
+      throw new TypeError("Fantasy progression diagnostics require releasedOnly=true in the prepared query");
+    }
+    const diagnosticRun=runOfflineRecommendationBenchmark({
+      ...runInput,
+      queries:[fixture],
+      snapshot,
+      recommendationService:fantasyDiagnosticPolicies,
+    });
+    const diagnosticQuery=diagnosticRun.queries[0];
+    if (!diagnosticQuery?.recommendationService) {
+      throw new TypeError("Fantasy progression diagnostic scoring did not produce a ranked service result");
+    }
+    diagnosticReport=createFantasyProgressionDiagnosticReport({
+      benchmarkId:input.benchmarkId,
+      createdAt:input.createdAt,
+      queryId:diagnosticQuery.queryId,
+      snapshot,
+      service:diagnosticQuery.recommendationService,
+      privateSidecar:diagnosticQuery.privateSidecar,
+      listPolicy:fantasyDiagnosticPolicies.listPolicy,
+      explanationPolicy:fantasyDiagnosticPolicies.explanationPolicy,
+      eligibilityFreshnessPolicy:fantasyDiagnosticPolicies.eligibilityFreshnessPolicy,
+    });
+  }
+
   const retrievalBase=resolve(cwd,"data/benchmarks/retrieval-results");
   const annotationsBase=resolve(cwd,"data/benchmarks/annotations");
   await mkdir(retrievalBase,{recursive:true,mode:0o700});
@@ -73,6 +112,7 @@ async function main():Promise<void> {
   await mkdir(annotationsRunDir,{mode:0o700});
 
   const summaries=[];
+  let diagnosticReportPath:string|undefined;
   for (const queryResult of result.queries) {
     const queryId=safeSegment(queryResult.queryId,"queryId");
     const retrievalDir=resolve(retrievalRunDir,queryId);
@@ -85,6 +125,13 @@ async function main():Promise<void> {
     await mkdir(privateDir,{mode:0o700});
 
     await writeJson(resolve(retrievalDir,"retrieval-result.json"),queryResult.retrieval);
+    if (diagnosticReport && queryId==="for-you-fantasy-progression") {
+      const diagnosticPrivateDir=resolve(retrievalDir,"private");
+      await mkdir(diagnosticPrivateDir,{mode:0o700});
+      const diagnosticPath=resolve(diagnosticPrivateDir,"fantasy-progression-diagnostic-report.json");
+      await writeJson(diagnosticPath,diagnosticReport);
+      diagnosticReportPath=relative(cwd,diagnosticPath);
+    }
     await writeJson(resolve(annotationDir,"reviewer-pool.json"),queryResult.reviewerPacket);
     await writeJson(resolve(annotationDir,"annotation-template.json"),queryResult.annotationTemplate);
     await writeJson(resolve(privateDir,"provenance-sidecar.json"),queryResult.privateSidecar);
@@ -116,6 +163,7 @@ async function main():Promise<void> {
   console.log(`Offline benchmark ${result.benchmarkId} prepared for ${result.queries.length} queries.`);
   console.log(`Private retrieval results: ${relative(cwd,retrievalRunDir)}`);
   console.log(`Reviewer packets: ${relative(cwd,annotationsRunDir)}`);
+  if (diagnosticReportPath) console.log(`Private diagnostic report: ${diagnosticReportPath}`);
 }
 
 main().catch(error=>{
