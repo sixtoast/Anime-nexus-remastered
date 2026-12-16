@@ -1,0 +1,101 @@
+# Recommendation diagnostic baseline — implementation plan
+
+Status: engineering plan; no production ranking policy is introduced by this document.
+
+## Why this exists
+
+The offline reviewer pool is a recall-oriented union of retrieval channels, not a ranked recommendation list. The current offline CLI intentionally executes retrieval only. The unified recommendation service can rank candidates only when a caller injects scoring, list-optimisation and explanation policies. There is no default calibrated scorer.
+
+This plan creates a reproducible, explicitly experimental ranking path so the team can inspect what a deterministic baseline would rank highly and poorly. It must never be described as the existing production recommender's output.
+
+## Scope and non-goals
+
+In scope:
+- A private offline diagnostic report for the frozen fantasy-progression query.
+- A versioned experimental scoring adapter with deterministic behaviour.
+- Separate raw relevance ranking and post-list-optimisation output.
+- Per-candidate score contributions, evidence provenance, unknown-feature counts, eligibility outcomes and retrieval-channel provenance.
+- A compact inspection set: top 30 and bottom 30 of eligible scored candidates, plus diagnostics for excluded and unresolved candidates.
+- Tests proving deterministic ordering, hard-constraint isolation, missing-evidence handling, and privacy boundaries.
+
+Out of scope:
+- Production ranking changes or automatic weight tuning.
+- Treating AniList genre labels as proof of narrative structure or character progression.
+- Treating missing metadata as a negative match or a neutral match.
+- Changing the blinded reviewer pool or adding private scores/provenance to reviewer packets.
+- Paid model inference or external AI ranking.
+
+## Semantic model gap
+
+The current feature vocabulary does not independently represent several parts of the query. Existing fantasy-to-world-building and adventure-to-wonder mappings conflate different concepts.
+
+Before scoring, add new, separately versioned feature keys for:
+- fantasy setting;
+- adventure/quest journey structure;
+- character growth (with distinct growth modes where evidence permits: capability/power, skill/tactical, emotional);
+- party/adventuring-group dynamics;
+- humour prominence;
+- grimness prominence.
+
+Do not infer these from generic fantasy, adventure, comedy, or ensemble-cast labels alone. Provider tags can be weak signals only when semantically direct; synopsis rules must retain matched spans and rule versions. Structured metadata and human annotation are stronger sources when directly applicable. If evidence is absent, the feature remains unknown.
+
+Taxonomy changes must be additive and versioned. Do not silently change the meaning of existing keys.
+
+## Baseline scorer contract
+
+Create a test-only policy module with an immutable identifier such as fantasy-progression-diagnostic-v1.
+
+The scorer must:
+1. Consume existing RecommendationRankingEvidence plus candidate ItemProfile.
+2. Return a bounded 0..1 score and a structured contribution breakdown from the same calculation.
+3. Score only candidates that passed the existing eligibility gate. Eligibility remains a hard filter, never a soft ranking penalty.
+4. Preserve unknown values. Missing evidence contributes neither a positive nor a negative value; report coverage separately so sparse profiles cannot appear confidently excellent.
+5. Apply explicit query intent separately from durable preference matching. For this query, explicit intent takes priority over generic taste similarity.
+6. Avoid double-counting correlated features and duplicate evidence sources.
+7. Use stable tie-breaking by canonical candidate ID.
+8. Be labelled experimental in code, reports and documentation. No production import or default wiring.
+
+Weights are provisional engineering hypotheses, not calibrated truth. They must be recorded in the policy file, justified against the query, and challenged by the top/bottom audit. Do not optimise weights against the same small reviewed sample and then report that sample as independent validation.
+
+## Diagnostic runner/report
+
+Add an offline diagnostic entry point that reuses the frozen snapshot and existing benchmark query preparation. It must not make network requests.
+
+For the target query, persist a separate private output under the git-ignored benchmark diagnostic-results directory with restrictive directory/file permissions and exclusive creation. Include:
+- benchmark ID, snapshot ID, query ID/as-of date, scorer version and taxonomy version;
+- candidate ID/title and release status;
+- raw relevance rank and score;
+- structured per-feature contribution, observed value, confidence, coverage, evidence source and source references;
+- missing/unknown feature list;
+- retrieval channel attribution and retrieval admission order;
+- eligibility pass/fail/unknown and exclusion reason;
+- explanation generated from the same evidence;
+- top 30 and bottom 30 raw-relevance candidates;
+- post-optimisation list as a separate section, never conflated with raw rank;
+- aggregate coverage and eligibility counts.
+
+Do not copy any private diagnostic fields into reviewer-pool.json, annotation templates, or the public run manifest.
+
+## Review and validation
+
+1. Inspect top 30 and bottom 30 for semantic failures, metadata failures and score pathologies.
+2. Inspect a small stratified sample from the middle and unknown-evidence candidates to detect blind spots.
+3. Confirm hard constraints are applied before scoring; unreleased titles are not recommended when the request requires currently watchable content.
+4. Compare raw relevance ordering with list-optimised ordering; diversity must not conceal weak relevance.
+5. After the feature map and scorer are stable, collect independent human ratings on a focused sample. Assistant-generated judgements are not independent human labels.
+6. Evaluate on held-out titles/queries before considering production use.
+
+## Checkpoints and merge policy
+
+- This plan is the first checkpoint on feat/recommendation-diagnostic-baseline.
+- Each implementation stage gets a focused commit and tests.
+- Keep the branch short-lived. Merge after the scorer, tests and report schema are reviewed; do not accumulate unrelated changes.
+- If implementation reveals a larger taxonomy migration, split it into a separate, explicitly dependent branch and merge it before integrating the scorer.
+
+## Current baseline facts
+
+- The 1,073-item reviewer pool is the deduplicated union of pre-quota channel candidates and controls, not a ranking.
+- The retrieval run retains 300 candidates after quotas.
+- The offline CLI currently invokes retrieval only.
+- The service supports injected scorer/list/explanation policies; no default calibrated scorer exists.
+- The ranking-evidence builder deliberately does not score or rank.
