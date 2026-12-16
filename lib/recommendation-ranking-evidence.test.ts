@@ -75,7 +75,7 @@ testCase("keeps explicit intent separate from stable, recent and session taste",
     generatedAt,
   });
   assert.ok(Math.abs((result.explicitIntent[0]?.fit ?? 0) - 0.9) < 1e-12);
-  assert.equal(result.explicitIntent[0]?.candidateValue, 0.9);
+  assert.ok(Math.abs((result.explicitIntent[0]?.candidateValue ?? 0) - 0.9) < 1e-12);
   assert.equal(result.explicitIntent[0]?.candidateCoverage, 0.75);
   assert.equal(result.preference.stable.fit, null);
   assert.equal(result.preference.abstained, true);
@@ -113,7 +113,7 @@ testCase("avoided features match low candidate intensity, not high intensity", (
     generatedAt,
   });
   assert.equal(result.explicitIntent[0]?.fit, 0.9);
-  assert.equal(result.explicitIntent[0]?.candidateValue, 0.1);
+  assert.ok(Math.abs((result.explicitIntent[0]?.candidateValue ?? 0) - 0.1) < 1e-12);
 });
 
 testCase("rejects a preference match for a different canonical candidate", () => {
