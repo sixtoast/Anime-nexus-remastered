@@ -95,6 +95,7 @@ export interface ProductionEligibilityMetadataDiagnostics {
     readonly knownEpisodeCount: number;
     readonly knownEpisodeDurationCount: number;
     readonly knownReleaseYearCount: number;
+    readonly knownReleaseStatusCount: number;
     readonly intentionallyUnknownFieldCount: number;
 }
 
@@ -128,6 +129,7 @@ export function buildProductionEligibilityMetadataContent(input: {
   let knownEpisodeCount = 0;
   let knownEpisodeDurationCount = 0;
   let knownReleaseYearCount = 0;
+  let knownReleaseStatusCount = 0;
 
   for (const record of input.records) {
     const providerId = record.identity.anilistId;
@@ -157,6 +159,7 @@ export function buildProductionEligibilityMetadataContent(input: {
     let releaseStatus: CandidateReleaseStatus | null = null;
     if (record.status.value !== null && RELEASE_STATUSES.has(record.status.value as CandidateReleaseStatus)) {
       releaseStatus = record.status.value as CandidateReleaseStatus;
+      knownReleaseStatusCount++;
     }
     let format: AnimeFormat | null = null;
     const provenance: Partial<Record<EligibilityFactField, ReturnType<typeof sourceProvenance>>> = {};
@@ -225,6 +228,7 @@ export function buildProductionEligibilityMetadataContent(input: {
       knownEpisodeCount,
       knownEpisodeDurationCount,
       knownReleaseYearCount,
+      knownReleaseStatusCount,
       // Four unsupported fields are intentionally unknown per retained record.
       intentionallyUnknownFieldCount: records.length * 4,
     },
