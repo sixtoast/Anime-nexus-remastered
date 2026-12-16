@@ -14,10 +14,10 @@ type Json = Record<string, any>;
 
 const FEATURES = {
   "fantasy-setting": ["fantasy", "high fantasy", "dark fantasy", "isekai", "magic", "mythology"],
-  "adventure-structure": ["quest", "journey", "exploration", "adventure", "travel", "dungeon", "expedition"],
+  "adventure-structure": ["quest", "journey", "exploration", "travel", "dungeon", "expedition"],
   "skill-progression": ["training", "cultivation", "leveling", "level up", "martial arts", "progression fantasy"],
   "character-growth": ["coming of age", "character development", "character growth", "personal growth", "self discovery", "redemption"],
-  "party-dynamics": ["adventuring party", "teamwork", "group dynamics", "party dynamics", "team"],
+  "party-dynamics": ["adventuring party", "teamwork", "group dynamics", "party dynamics"],
   "humour-prominence": ["parody", "slapstick", "gag humor", "gag comedy", "surreal comedy", "satire", "comedic antics"],
   "grimness-indicators": ["gore", "body horror", "dark fantasy", "dystopian", "tragedy", "war", "psychological horror", "death game", "survival"],
 } as const;
@@ -133,9 +133,9 @@ async function run(): Promise<void> {
         if (synopsisPresent(data.synopsis)) jikan.synopsisPresent += 1;
         if (synopsisPresent(data.background)) jikan.backgroundPresent += 1;
         if (labels.length) jikan.genreOrThemePresent += 1;
-        addSignals(jikan, labels);
+        addSignals(jikan, [...themes, ...demographics]);
         row.jikan = { matched: true, synopsis: synopsisPresent(data.synopsis), background: synopsisPresent(data.background),
-          genres, themes, demographics, featureSignals: featureSignals(labels) };
+          genres, themes, demographics, featureSignals: featureSignals([...themes, ...demographics]) };
       }
     } catch (error) {
       jikan.errors += 1; row.jikan = { matched: false, error: error instanceof Error ? error.message : String(error) };
