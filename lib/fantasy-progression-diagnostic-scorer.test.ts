@@ -33,14 +33,13 @@ function evidence(overrides: Partial<RecommendationRankingEvidence["explicitInte
 }): RecommendationRankingEvidence["explicitIntent"][number] {
   return {
     feature: overrides.feature,
-    direction: "prefer",
-    importance: "strong",
+    direction: overrides.direction ?? "prefer",
+    importance: overrides.importance ?? "strong",
     fit: overrides.fit,
-    candidateConfidence: overrides.fit === null ? null : 0.8,
-    candidateCoverage: overrides.fit === null ? 0 : 0.75,
-    disagreement: null,
-    sourceRefs: overrides.fit === null ? [] : [`anilist:test:${overrides.feature}`],
-    ...overrides,
+    candidateConfidence: overrides.candidateConfidence ?? (overrides.fit === null ? null : 0.8),
+    candidateCoverage: overrides.candidateCoverage ?? (overrides.fit === null ? 0 : 0.75),
+    disagreement: overrides.disagreement ?? null,
+    sourceRefs: overrides.sourceRefs ?? (overrides.fit === null ? [] : [`anilist:test:${overrides.feature}`]),
   };
 }
 
