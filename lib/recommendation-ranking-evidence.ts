@@ -14,6 +14,8 @@ export interface ExplicitIntentFeatureEvidence {
   readonly importance: RecommendationFeatureTarget["importance"];
   /** Null means candidate evidence is absent; it is never converted to a neutral fit. */
   readonly fit: number | null;
+  /** Raw observed feature intensity before direction-adjusted fit; null when unknown. */
+  readonly candidateValue?: number | null;
   readonly candidateConfidence: number | null;
   readonly candidateCoverage: number;
   readonly disagreement: number | null;
