@@ -160,3 +160,24 @@ Per-record ANN output now records upstream status and `absent_at`. Existing all-
 Implementation commit: `386e83ee16cf8a929fe2c464391bfd517aae4906`.
 
 This accounting change has been committed to the PR branch through GitHub. It has **not yet been executed or typechecked locally**, and GitHub Actions remains blocked by the confirmed account billing enforcement. The user must run the local typecheck, test suite and build in Codespaces before merge. Do not merge until that validation and review are complete.
+
+
+## Final local validation on the current PR head (2026-12-16)
+
+The user pulled the latest PR branch head `ea9334aa466eeb643cb84e035723dea08c6b9f0c` into Codespaces and completed the following checks using Node.js `v22.24.0`:
+
+- `npm run typecheck`: passed; `tsc --noEmit` completed without diagnostics.
+- `npm run test:visual`: passed; 486 tests across 59 suites, 486 passed, 0 failed, 0 cancelled, 0 skipped, 0 todo.
+- `npm run build`: passed; Next.js 16.5.1/Turbopack compiled successfully, TypeScript completed, page data collected, static pages generated, and route optimisation finalised. Routes: static `/`, static `/_not-found`, dynamic `/anime/[id]`.
+- The test runner emitted repeated Node `MODULE_TYPELESS_PACKAGE_JSON` warnings for TypeScript test files. They were non-fatal; do not add `"type": "module"` to the root package manifest solely to silence them without a separate compatibility review.
+
+The provider benchmark was also rerun against the frozen snapshot `data/benchmarks/catalogue-snapshots/anilist-2026-12-16.json` with a 100-title sample. Its generated local report is `data/benchmarks/metadata-provider-results/metadata-provider-coverage-report.json`; this generated report is a local benchmark artifact and is not one of the two PR files.
+
+Latest GitHub review at this checkpoint:
+- PR #161 remains open and unmerged.
+- Branch comparison: 15 commits ahead of `main`, 0 behind.
+- PR changes exactly two tracked files: this checkpoint and `scripts/benchmark-metadata-provider-coverage.ts`.
+- No submitted reviews or inline review threads were returned.
+- GitHub Actions workflow runs for the current head still report failure; the account's exact startup message previously supplied by the user confirms billing/spending enforcement before runner allocation. This is not a test assertion failure and must not be addressed by enabling paid usage or increasing spending limits without explicit approval.
+
+Local validation is now complete for typecheck, all 486 tests, and production build. Keep generated/unrelated working-tree files separate from the PR. Before merging, inspect `git status --short` and review the local diffs, preserving the user's existing `tsconfig.json`, `next-env.d.ts`, `package-lock.json`, and generated benchmark artifacts unless their purpose is established. Do not discard or commit them blindly.
