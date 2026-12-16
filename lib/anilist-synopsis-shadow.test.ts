@@ -55,6 +55,8 @@ describe("AniList synopsis shadow evidence", () => {
     assert.deepEqual(features(
       'A quiet story. <span class="markdown_spoiler">A party of adventurers</span>',
     ), []);
+    assert.deepEqual(features("A quiet story. ~!A party of adventurers"), []);
+    assert.deepEqual(features('A quiet story. <span class="markdown_spoiler">A party of adventurers'), []);
   });
 
   it("retains safe synopsis matches after stripping ordinary HTML and Markdown", () => {
