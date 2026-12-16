@@ -39,6 +39,17 @@ Turn the experimental fantasy-progression scorer into a reproducible private dia
 - Release status does not prove regional streaming availability.
 - The report remains private; reviewers continue receiving the existing blind packet only.
 
-## Validation status
+## Validation
 
-Pending CI and review. Do not merge until domain/library tests, quality checks, type-check and production build pass.
+- PR #141 passed Domain and library tests.
+- PR #141 passed Quality checks, including application type-check and production build.
+- Vercel preview deployment was blocked by the free-tier daily deployment cap; no paid upgrade was attempted.
+- PR #141 was merged into `main` as `51ce6104cb8ca69ebe318e0a2e786e527da80fdb`.
+
+## Running the diagnostic
+
+Use the prepared run file generated from the current query suite and frozen snapshot, then run:
+
+`npm run benchmark:run:offline -- --input <run-file.json> --diagnostic fantasy-progression`
+
+The private report is written under `data/benchmarks/diagnostic-results/` and is intentionally git-ignored.
