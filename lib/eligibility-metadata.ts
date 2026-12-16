@@ -37,12 +37,13 @@ export interface EligibilityMetadataHydrationResult {
   };
 }
 const FIELDS: readonly EligibilityFactField[] = [
-  "format", "episodes", "episodeDurationMinutes", "totalRuntimeMinutes",
+  "releaseStatus", "format", "episodes", "episodeDurationMinutes", "totalRuntimeMinutes",
   "releaseYear", "audioLanguages", "hasDub", "contentTags", "availability",
 ];
 const FORMATS = new Set(["TV", "TV_SHORT", "MOVIE", "SPECIAL", "OVA", "ONA", "MUSIC", "MANGA"]);
+const RELEASE_STATUSES = new Set(["FINISHED", "RELEASING", "NOT_YET_RELEASED", "CANCELLED", "HIATUS"]);
 const EMPTY: CandidateEligibilityFacts = {
-  format: null, episodes: null, episodeDurationMinutes: null, totalRuntimeMinutes: null,
+  releaseStatus: null, format: null, episodes: null, episodeDurationMinutes: null, totalRuntimeMinutes: null,
   releaseYear: null, audioLanguages: null, hasDub: null, contentTags: null, availability: null,
 };
 const canonicalTime = (value: string) =>
@@ -102,6 +103,9 @@ function validateAvailability(value: unknown): asserts value is readonly Candida
 }
 function validateFact(field: EligibilityFactField, value: unknown): void {
   switch (field) {
+    case "releaseStatus":
+      if (typeof value !== "string" || !RELEASE_STATUSES.has(value)) throw new TypeError("Eligibility fact releaseStatus is invalid");
+      return;
     case "format":
       if (typeof value !== "string" || !FORMATS.has(value)) throw new TypeError("Eligibility fact format is invalid");
       return;
