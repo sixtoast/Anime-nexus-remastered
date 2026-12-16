@@ -8,7 +8,7 @@ import type { CandidateEligibilityFacts, RecommendationEligibilityUserState } fr
 import type { SourceAttributedEligibilityRecord } from "./eligibility-metadata.ts";
 const ids=[1,2,3].map(n=>createCanonicalAnimeId(`01JPIPELINE000${n}`));
 const now="2026-12-13T12:00:00.000Z",snapshotId="catalogue-pipeline-v1";
-const freshnessPolicy={policyVersion:"pipeline-freshness-v1",maxAgeMsByField:{format:30*86_400_000,episodes:30*86_400_000,episodeDurationMinutes:30*86_400_000,totalRuntimeMinutes:30*86_400_000,releaseYear:365*86_400_000,audioLanguages:7*86_400_000,hasDub:7*86_400_000,contentTags:30*86_400_000,availability:86_400_000}};
+const freshnessPolicy={policyVersion:"pipeline-freshness-v1",maxAgeMsByField:{format:30*86_400_000,episodes:30*86_400_000,episodeDurationMinutes:30*86_400_000,totalRuntimeMinutes:30*86_400_000,releaseYear:365*86_400_000,releaseStatus:30*86_400_000,audioLanguages:7*86_400_000,hasDub:7*86_400_000,contentTags:30*86_400_000,availability:86_400_000}};
 function profile(id:typeof ids[number],value:number):ItemProfile{return{schemaVersion:1,canonicalId:id,facts:[],relationships:[],profileUpdatedAt:now,features:[{feature:"humour",dimension:"emotional",value:{kind:"scaled",value,scale:"0-1"},confidence:0.95,coverage:0.9,source:"human-annotation",sourceRef:`annotation:${id}`,observedAt:now,ruleVersion:"benchmark-test-v1"}]};}
 const request:RecommendationRequest={task:"mood",limit:10,requestId:"pipeline-test",requestedAt:now,featureTargets:[{feature:"humour",direction:"prefer",importance:"strong"}],hardConstraints:{formats:["TV"]}};
 const good:CandidateEligibilityFacts={format:"TV",episodes:12,episodeDurationMinutes:24,totalRuntimeMinutes:null,releaseYear:2024,audioLanguages:["English"],hasDub:true,contentTags:[],availability:null};
