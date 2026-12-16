@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createAniListBenchmarkSnapshot, type AniListBenchmarkMedia } from "./anilist-benchmark-snapshot.ts";
-import { LocalAnimeIndex } from "./local-anime-index.ts";
+import { DEFAULT_LOCAL_INDEX_POLICY, LocalAnimeIndex } from "./local-anime-index.ts";
+import { summariseCandidateFeatures } from "./preference-matching.ts";
 import { buildAniListBenchmarkItemProfiles } from "./anilist-benchmark-profiles.ts";
 
 const capturedAt = "2026-12-13T12:00:00.000Z";
@@ -100,6 +101,32 @@ describe("AniList benchmark profile builder",()=>{
       {feature:"found-family",direction:"prefer",importance:"strong"},
     ],10)[0].canonicalId,first.canonicalId);
     assert.equal(index.searchRelated([first.canonicalId], undefined, 10)[0].canonicalId,second.canonicalId);
+  });
+
+  it("keeps synopsis-rule evidence in shadow and out of matching and retrieval",()=>{
+    const candidate = media(88,{
+      genres:[],
+      tags:[],
+      description:"A party of adventurers sets out on a quest to find a relic. The hero trains to master new skills.",
+    });
+    const [profile]=buildAniListBenchmarkItemProfiles(snapshot([candidate]));
+    const shadow = profile.features.filter(item=>item.source==="synopsis-rule");
+    assert.deepEqual(shadow.map(item=>item.feature).sort(),[
+      "adventure-structure","party-dynamics","skill-progression",
+    ]);
+    assert.ok(shadow.every(item=>item.evidenceSpan && item.evidenceSpan.length>0));
+    assert.equal(summariseCandidateFeatures(profile).size,0);
+
+    const index = new LocalAnimeIndex([profile],{
+      ...DEFAULT_LOCAL_INDEX_POLICY,
+      minimumFeatureConfidence:0,
+      minimumFeatureCoverage:0,
+    });
+    assert.deepEqual(index.searchByFeatureTargets([
+      {feature:"party-dynamics",direction:"prefer",importance:"strong"},
+      {feature:"adventure-structure",direction:"prefer",importance:"strong"},
+      {feature:"skill-progression",direction:"prefer",importance:"strong"},
+    ],10),[]);
   });
 
   it("does not treat generic fantasy, adventure or comedy genres as proof of narrative features",()=>{

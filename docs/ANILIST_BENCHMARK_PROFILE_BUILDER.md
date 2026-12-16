@@ -36,6 +36,17 @@ The builder uses a versioned, explicit mapping table rather than treating arbitr
 
 Mappings are intentionally low-confidence and should be refined only after offline human-labelled benchmark results.
 
+## Synopsis shadow evidence
+
+The v2 snapshot description is parsed by a separate deterministic rule set and attached to benchmark ItemProfiles as `synopsis-rule` evidence. Initial rules cover only explicit phrases for party dynamics, quest/adventure structure, skill progression, character growth and humour prominence. Each observation records its exact matched evidence span, source reference, capture time, confidence, coverage and rule version.
+
+This is a shadow-only audit layer:
+- `synopsis-rule` remains excluded by `summariseCandidateFeatures` and the default local-index source allow-list.
+- It does not affect candidate retrieval, preference matching, relevance scoring, list optimisation or explanations.
+- No match remains unknown; absence is never negative evidence.
+- Spoiler markup is removed before phrase matching.
+- The rules are deterministic, English-only and deliberately narrow. They are not calibrated probabilities and must be measured against independent human feature annotations before any promotion.
+
 ## Relationships
 
 Known AniList relationship types are mapped to the domain's directed relationship vocabulary. Targets must resolve to another benchmark item in the same snapshot. Relationship evidence carries provider provenance and the snapshot capture timestamp.
