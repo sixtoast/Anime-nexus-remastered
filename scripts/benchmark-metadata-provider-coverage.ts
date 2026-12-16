@@ -105,6 +105,10 @@ async function run(): Promise<void> {
   const tenrai = emptyStats();
   const kitsu = emptyStats();
   const records: Json[] = [];
+  let tenraiConsecutiveErrors = 0;
+  let kitsuConsecutiveErrors = 0;
+  let tenraiCircuitOpen = false;
+  let kitsuCircuitOpen = false;
   for (const item of sample) {
     const malId = item.malId as number;
     const anilistLabels = (item.tags ?? []).filter(tag => tag && tag.isAdult === false && tag.isGeneralSpoiler === false && tag.isMediaSpoiler === false)
@@ -223,6 +227,7 @@ async function run(): Promise<void> {
       privacy: "Synopsis and background text are inspected in memory but never written to this report. Only presence flags, taxonomy labels, counts and match status are retained.",
       caveats: ["Tenrai is an unofficial MAL-compatible API; its data remains owned by the respective data owners.", "Kitsu coverage is conditional on its MAL crosswalk.", "AniDB is not included in this first automated run because its public API has stricter client/rate-limit requirements; it remains a separate specialist candidate.", "This is a pilot sample, not a full-catalogue coverage claim."]
     },
+    providerAvailability: { tenraiCircuitOpen, kitsuCircuitOpen, circuitBreakerThreshold: 3, requestTimeoutMs: 10_000, maxAttemptsPerRequest: 2 },
     records,
   };
   const outputPath = resolve(process.cwd(), outputArg ?? "data/benchmarks/metadata-provider-results/metadata-provider-coverage-report.json");
