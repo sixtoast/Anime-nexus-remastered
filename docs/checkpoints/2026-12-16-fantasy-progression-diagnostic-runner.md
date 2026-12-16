@@ -44,16 +44,18 @@ Turn the experimental fantasy-progression scorer into a reproducible private dia
 - Workflow run: `49812655399`
 - Private diagnostic artifact: `17005944271`
 - Snapshot: `anilist-2026-12-16-b41728a33c54054d`
-- Feature map: `anilist-benchmark-feature-map-v2`
+- Feature map: `anilist-benchmark-feature-map-v2` (baseline before the v3 correction)
 - Retrieved 300; excluded 42 not-yet-released; scored 258; list selected 20.
-- The report exposed generic genre evidence and missing grimness-tag mappings. The follow-up v3 feature-map correction is tracked in PR #144.
+- The report exposed generic genre evidence and missing grimness-tag mappings. PR #144 corrected these and was merged into `main` as `d767e7c73e9da308f513af517b20c7473c3cc79a`.
 
 ## Validation
 
-- PR #141 passed Domain and library tests.
-- PR #141 passed Quality checks, including application type-check and production build.
+- PR #141 passed Domain and library tests and Quality checks, including application type-check and production build; merged as `51ce6104cb8ca69ebe318e0a2e786e527da80fdb`.
+- PR #142 workflow automation passed Domain/library and Quality checks; merged as `96cb219dbf2203446cd5b0275899a7bf19d298a5`.
+- PR #143 observed-value evidence and taxonomy version passed Domain/library and Quality checks; merged as `74c22f0ca8345c71e5aaaf35f467c6643840add1`.
+- PR #144 semantic feature-map v3 passed Domain/library and Quality checks; merged as `d767e7c73e9da308f513af517b20c7473c3cc79a`.
 - Vercel preview deployment was blocked by the free-tier daily deployment cap; no paid upgrade was attempted.
-- PR #141 was merged into `main` as `51ce6104cb8ca69ebe318e0a2e786e527da80fdb`.
+- Baseline private benchmark workflow run `49812655399` completed and uploaded separate private diagnostic and blinded reviewer-pool artifacts.
 
 ## Running the diagnostic
 
