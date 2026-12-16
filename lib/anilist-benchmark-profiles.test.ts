@@ -53,10 +53,14 @@ describe("AniList benchmark profile builder",()=>{
     assert.equal(lowRankRivalry.value.kind,"scaled");
     if (lowRankRivalry.value.kind === "scaled") assert.equal(lowRankRivalry.value.value,0.17);
     assert.ok(first.features.some(item=>item.feature==="character-focus"));
+    assert.ok(first.features.some(item=>item.feature==="character-growth"));
     assert.ok(first.features.some(item=>item.feature==="world-building"));
+    assert.ok(first.features.some(item=>item.feature==="fantasy-setting"));
+    assert.ok(first.features.some(item=>item.feature==="adventure-structure") === false);
     assert.ok(first.features.some(item=>item.feature==="melancholy"));
     assert.ok(first.features.some(item=>item.feature==="warmth"));
     assert.ok(first.features.some(item=>item.feature==="hope"));
+    assert.ok(first.features.some(item=>item.feature==="humour-prominence") === false);
     assert.ok(first.features.some(item=>item.feature==="pacing" && item.value.kind==="scaled" && Math.abs(item.value.value-0.44)<1e-9));
     assert.equal(first.features.some(item=>item.sourceRef.includes(":12:") || item.sourceRef.includes(":13:")),false);
     assert.equal(first.facts.some(item=>item.field==="popularity" || item.field==="averageScore"),false);
