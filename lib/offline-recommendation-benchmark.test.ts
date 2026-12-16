@@ -9,7 +9,7 @@ const eligibilityFreshnessPolicy:EligibilityMetadataFreshnessPolicy={
 policyVersion:"offline-benchmark-freshness-v1",
 maxAgeMsByField:{
 format:365*86_400_000,episodes:365*86_400_000,episodeDurationMinutes:365*86_400_000,
-totalRuntimeMinutes:365*86_400_000,releaseYear:365*86_400_000,audioLanguages:365*86_400_000,
+totalRuntimeMinutes:365*86_400_000,releaseYear:365*86_400_000,releaseStatus:365*86_400_000,audioLanguages:365*86_400_000,
 hasDub:365*86_400_000,contentTags:365*86_400_000,availability:365*86_400_000
 }
 };
