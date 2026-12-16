@@ -57,7 +57,7 @@ The scorer must:
 
 Weights are provisional engineering hypotheses, not calibrated truth. They must be recorded in the policy file, justified against the query, and challenged by the top/bottom audit. Do not optimise weights against the same small reviewed sample and then report that sample as independent validation.
 
-## Diagnostic runner/report
+## Experimental scorer implemented\n\n`lib/fantasy-progression-diagnostic-scorer.ts` implements `fantasy-progression-diagnostic-v1`. It groups the seven explicit features into six semantic groups; character growth and skill progression share one group so they cannot count as two independent votes. Each group's fit is confidence/coverage weighted. Group fit is averaged equally, then shrunk towards a neutral 0.5 prior by mean evidence coverage. Unknown features do not enter fit and reduce coverage. The scorer consumes only the explicit-intent evidence already assembled for the request; it does not blend durable taste horizons, infer missing features, or apply eligibility penalties. It is not calibrated and must remain an offline diagnostic adapter.\n\n## Diagnostic runner/report
 
 Add an offline diagnostic entry point that reuses the frozen snapshot and existing benchmark query preparation. It must not make network requests.
 
