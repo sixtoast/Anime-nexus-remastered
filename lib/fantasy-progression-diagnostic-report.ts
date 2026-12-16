@@ -7,6 +7,15 @@ import type { RecommendationListOptimisationPolicy } from "./recommendation-list
 import type { RecommendationServiceResult } from "./recommendation-service.ts";
 import type { CandidateEligibilityDisposition } from "./recommendation-retrieval-eligibility.ts";
 import { scoreFantasyProgressionDiagnostic } from "./fantasy-progression-diagnostic-scorer.ts";
+import { ANILIST_SYNOPSIS_SHADOW_RULE_VERSION, extractAniListSynopsisShadowEvidence } from "./anilist-synopsis-shadow.ts";
+
+const SYNOPSIS_SHADOW_FEATURES = [
+  "party-dynamics",
+  "adventure-structure",
+  "skill-progression",
+  "character-growth",
+  "humour-prominence",
+] as const;
 
 export interface FantasyProgressionDiagnosticReportInput {
   readonly benchmarkId: string;
@@ -64,6 +73,31 @@ export function createFantasyProgressionDiagnosticReport(
   );
   const rankById = new Map(ranked.map((assessment, index) => [assessment.candidateId, index + 1] as const));
 
+  const synopsisShadowById = new Map(ranked.map(assessment => {
+    const item = itemById.get(assessment.candidateId);
+    if (!item) throw new TypeError(`Ranked candidate ${assessment.candidateId} is missing from the snapshot`);
+    return [assessment.candidateId, extractAniListSynopsisShadowEvidence(item)] as const;
+  }));
+  const synopsisShadowFor = (candidateId: string) => synopsisShadowById.get(candidateId as typeof ranked[number]["candidateId"]) ?? [];
+  const synopsisShadowFeatureCandidateCounts = Object.fromEntries(
+    SYNOPSIS_SHADOW_FEATURES.map(feature => [feature, 0]),
+  ) as Record<(typeof SYNOPSIS_SHADOW_FEATURES)[number], number>;
+  let synopsisDescriptionsPresent = 0;
+  let synopsisCandidatesWithEvidence = 0;
+  let synopsisEvidenceObservationCount = 0;
+  for (const assessment of ranked) {
+    const item = itemById.get(assessment.candidateId);
+    if (item?.description?.trim()) synopsisDescriptionsPresent += 1;
+    const evidence = synopsisShadowFor(assessment.candidateId);
+    if (evidence.length > 0) synopsisCandidatesWithEvidence += 1;
+    synopsisEvidenceObservationCount += evidence.length;
+    for (const feature of new Set(evidence.map(entry => entry.feature))) {
+      if (feature in synopsisShadowFeatureCandidateCounts) {
+        synopsisShadowFeatureCandidateCounts[feature as keyof typeof synopsisShadowFeatureCandidateCounts] += 1;
+      }
+    }
+  }
+
   const candidateDetail = (assessment: typeof ranked[number]) => {
     const item = itemById.get(assessment.candidateId);
     const retrieved = retrievalById.get(assessment.candidateId);
@@ -88,6 +122,7 @@ export function createFantasyProgressionDiagnosticReport(
       retrievalContributions: retrieved.contributions,
       retrievalEvidenceRefs: retrieved.evidenceRefs,
       scoreBreakdown: scoreFantasyProgressionDiagnostic(assessment.rankingEvidence),
+      synopsisShadowEvidence: synopsisShadowFor(assessment.candidateId),
       explanation: assessment.explanation,
     };
   };
@@ -132,8 +167,8 @@ export function createFantasyProgressionDiagnosticReport(
   }
 
   return {
-    schemaVersion: 1 as const,
-    reportVersion: "fantasy-progression-diagnostic-report-v1" as const,
+    schemaVersion: 2 as const,
+    reportVersion: "fantasy-progression-diagnostic-report-v2" as const,
     benchmarkId: input.benchmarkId,
     catalogueSnapshotId: snapshot.snapshotId,
     snapshotAsOfDate: snapshot.asOfDate,
@@ -158,6 +193,15 @@ export function createFantasyProgressionDiagnosticReport(
       eligibilityFreshness: input.eligibilityFreshnessPolicy,
     },
     summary: service.diagnostics,
+    synopsisShadowAudit: {
+      ruleVersion: ANILIST_SYNOPSIS_SHADOW_RULE_VERSION,
+      evaluatedCandidateCount: ranked.length,
+      descriptionsPresent: synopsisDescriptionsPresent,
+      descriptionsMissing: ranked.length - synopsisDescriptionsPresent,
+      candidatesWithEvidence: synopsisCandidatesWithEvidence,
+      evidenceObservationCount: synopsisEvidenceObservationCount,
+      featureCandidateCounts: synopsisShadowFeatureCandidateCounts,
+    },
     releaseGate: {
       enabled: true as const,
       allowedStatuses: ["FINISHED", "RELEASING", "HIATUS"] as const,
@@ -190,6 +234,7 @@ export function createFantasyProgressionDiagnosticReport(
         ...selection,
         title: titleFor(item),
         releaseStatus: item.status,
+        synopsisShadowEvidence: synopsisShadowFor(selection.candidateId),
       };
     }),
     eligibility: {
@@ -217,6 +262,7 @@ export function createFantasyProgressionDiagnosticReport(
       "Top and bottom lists use raw relevance scores before list-level optimisation.",
       "List-optimised selection is reported separately and must not be mistaken for raw relevance rank.",
       "Unknown feature evidence is reported as unknown and is not converted into a positive or negative match.",
+      "Synopsis-rule evidence and matched spans are private shadow diagnostics only; they do not contribute to retrieval or relevance scoring.",
       "Release status is not proof of legal streaming availability in the user's region.",
     ],
   };
