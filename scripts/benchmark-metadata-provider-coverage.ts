@@ -265,11 +265,14 @@ async function run(): Promise<void> {
               row.animapAnnError = error instanceof Error ? error.message : String(error);
             }
           }
-          const anidbTags = Array.isArray(anidb?.tags) ? anidb.tags
+          const anidbTagsRaw: unknown = anidb?.tags;
+          const anidbTags = Array.isArray(anidbTagsRaw) ? anidbTagsRaw
             .filter((tag: Json) => typeof tag?.name === "string")
             .map((tag: Json) => ({ name: tag.name, weight: Number.isFinite(tag.weight) ? tag.weight : null })) : [];
-          const annGenres = Array.isArray(ann?.genres) ? ann.genres.filter((label: unknown) => typeof label === "string") : [];
-          const annThemes = Array.isArray(ann?.themes) ? ann.themes.filter((label: unknown) => typeof label === "string") : [];
+          const annGenresRaw: unknown = ann?.genres;
+          const annThemesRaw: unknown = ann?.themes;
+          const annGenres = Array.isArray(annGenresRaw) ? annGenresRaw.filter((label: unknown) => typeof label === "string") : [];
+          const annThemes = Array.isArray(annThemesRaw) ? annThemesRaw.filter((label: unknown) => typeof label === "string") : [];
           const anidbLabels = anidbTags.map((tag: Json) => tag.name as string);
           const annLabels = [...annGenres, ...annThemes] as string[];
           const allLabels = [...anidbLabels, ...annLabels];
