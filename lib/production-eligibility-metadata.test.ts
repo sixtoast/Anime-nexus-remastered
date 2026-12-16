@@ -11,7 +11,7 @@ const idB = createCanonicalAnimeId("01JELIGIBILITY0002");
 
 function record(overrides: Partial<AniListMedia> = {}, at = fetchedAt) {
   const media: AniListMedia = {
-    id: 101, idMal: null, format: "TV", episodes: 12, duration: 24,
+    id: 101, idMal: null, format: "TV", status: "FINISHED", episodes: 12, duration: 24,
     seasonYear: 2024, startDate: { year: 2023, month: 4, day: 2 },
     isAdult: false, ...overrides,
   };
@@ -30,6 +30,7 @@ describe("production eligibility metadata adapter", () => {
     const result = build();
     const metadata = result.recordsById.get(idA)!;
     assert.deepEqual(metadata.facts, {
+      releaseStatus: "FINISHED",
       format: "TV",
       episodes: 12,
       episodeDurationMinutes: 24,
@@ -41,6 +42,7 @@ describe("production eligibility metadata adapter", () => {
       availability: null,
     });
     assert.equal(metadata.catalogueSnapshotId, "catalogue-generation-123");
+    assert.equal(metadata.provenance.releaseStatus?.sourceField, "Media.status");
     assert.equal(metadata.provenance.format?.source, "anilist");
     assert.equal(metadata.provenance.format?.sourceField, "Media.format");
     assert.equal(metadata.provenance.episodes?.sourceField, "Media.episodes");
@@ -48,7 +50,14 @@ describe("production eligibility metadata adapter", () => {
     assert.equal(metadata.provenance.releaseYear?.sourceField, "Media.seasonYear");
     assert.equal(metadata.provenance.format?.observedAt, fetchedAt);
     assert.equal(metadata.provenance.format?.retrievedAt, fetchedAt);
+    assert.equal(result.diagnostics.knownReleaseStatusCount, 1);
     assert.equal(result.diagnostics.intentionallyUnknownFieldCount, 4);
+  });
+
+  it("keeps unknown release status unknown rather than assuming it has started", () => {
+    const result = build([record({ status: "UNKNOWN_STATUS" })]);
+    assert.equal(result.recordsById.get(idA)?.facts.releaseStatus, null);
+    assert.equal(result.recordsById.get(idA)?.provenance.releaseStatus, undefined);
   });
 
   it("uses startDate year only when seasonYear is absent", () => {
