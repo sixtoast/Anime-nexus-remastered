@@ -198,3 +198,30 @@ A fresh GitHub-side comparison was performed after the user's local validation:
 - No merge was performed. The user's uncommitted Codespaces files and local benchmark artifacts remain outside the PR and must be preserved.
 
 The user does not need to rerun `git rev-parse HEAD` merely to continue the GitHub-side review. Request it only if an exact local working-tree/branch identity check becomes necessary before a later operation.
+
+
+
+## Latest PR-head review and benchmark audit (2026-12-16)
+
+Latest PR head: `6e5ca8784e68a08f23f28c5402014d20394e57eb`.
+
+- PR #161 remains open, unmerged and mergeable.
+- Branch comparison against `main`: 17 commits ahead, 0 behind.
+- Exactly two tracked files remain changed: this checkpoint and `scripts/benchmark-metadata-provider-coverage.ts`.
+- Vercel combined commit status is `success` on this exact head.
+- GitHub Actions run `49897931871` (Quality checks) and run `49897931778` (Domain and library tests) both concluded `failure` within approximately two seconds. Their jobs have empty step arrays, `runner_id: 0`, and no runner name. This is consistent with the previously confirmed account billing/spending enforcement before runner allocation, not evidence of failing test assertions. Do not increase spending or enable paid usage to address this.
+- No submitted PR reviews or inline review threads were returned.
+
+### Validation reconciliation
+
+The user's local typecheck, 486/486 visual tests, production build and 100-title benchmark were run at `ea9334aa466eeb643cb84e035723dea08c6b9f0c`. All commits after that validation through the current head changed only this checkpoint document; the benchmark implementation script is unchanged. The local validation therefore covers the exact executable benchmark code at the current PR head. The latest documentation-only commit itself was not separately built.
+
+### Static benchmark audit
+
+- Rechecked the current AniMap ANN documentation: `absent` is boolean; `true` means the upstream ANN record is missing while the archive remains available, and `false` means present upstream. The script's separation of retrieved cached records from confirmed upstream-present records is consistent with this definition. ANN data must be credited and linked to the entry URL if displayed.
+- Rechecked Kitsu JSON:API documentation and current implementation examples: the mapping query with `include=item`, followed by an anime detail query with `include=categories`, is consistent with the documented JSON:API relationship inclusion model.
+- The AniMap crosswalk's `matched` count means the MAL mapping endpoint returned a record with a `sources` array; it does not mean both AniDB and ANN detail records were found. Their attempted/matched/error counts remain separate.
+- Feature signals are deliberately broad exact/substring taxonomy matches. They measure candidate metadata availability only, not validated semantic truth or recommendation quality. Do not tune recommendation weights from these counts.
+- No code defect requiring a change was identified in this review.
+
+The user's local uncommitted `tsconfig.json`, `next-env.d.ts`, `package-lock.json` and generated benchmark artifacts must remain untouched. Keep PR #161 open until the user authorises merge and the CI billing blocker has an agreed no-cost treatment. No paid settings were changed and no merge was performed.
