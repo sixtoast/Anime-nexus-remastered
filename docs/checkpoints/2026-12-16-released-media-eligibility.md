@@ -25,7 +25,7 @@ The AniList benchmark snapshot already captured `Media.status`, but both benchma
 
 - This is a hard filter before scoring, not a ranking penalty.
 - It is query-scoped; it does not globally exclude titles from every recommendation request.
-- AniList `CANCELLED` is treated as cancelled before release; a future provider-specific status policy may need to revisit this if source semantics change.
+- `CANCELLED` is excluded by this policy; this is an explicit product eligibility choice, not a claim that status proves streaming availability.
 - Production streaming availability remains a separate fact and is not proven by release status.
 
 ## Validation status
