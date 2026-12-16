@@ -1,6 +1,14 @@
 name: Offline recommendation benchmark
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/offline-recommendation-benchmark.yml"
+      - "lib/fantasy-progression-diagnostic-*.ts"
+      - "lib/offline-recommendation-benchmark.ts"
+      - "scripts/run-offline-recommendation-benchmark.ts"
+      - "data/benchmarks/query-suites/anime-nexus-v1.json"
   workflow_dispatch:
     inputs:
       pages_per_slice:
@@ -26,7 +34,7 @@ jobs:
 
       - name: Validate catalogue depth
         env:
-          PAGES_PER_SLICE: ${{ inputs.pages_per_slice }}
+          PAGES_PER_SLICE: ${{ inputs.pages_per_slice || '10' }}
         run: |
           if ! [[ "$PAGES_PER_SLICE" =~ ^([1-9]|1[0-9]|20)$ ]]; then
             echo "::error::pages_per_slice must be an integer from 1 to 20"
@@ -62,6 +70,20 @@ jobs:
         env:
           RUN_FILE: ${{ steps.prepare.outputs.run_file }}
         run: npm run benchmark:run:offline -- --input "$RUN_FILE"
+
+      - name: Generate private fantasy progression diagnostic
+        env:
+          RUN_FILE: ${{ steps.prepare.outputs.run_file }}
+        run: npm run benchmark:run:offline -- --input "$RUN_FILE" --diagnostic fantasy-progression
+
+      - name: Upload private diagnostic report
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anime-nexus-private-diagnostic-${{ github.run_id }}
+          path: data/benchmarks/diagnostic-results/anime-nexus-query-suite-v1/for-you-fantasy-progression/private/fantasy-progression-diagnostic-report.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Assemble shareable reviewer artefacts
         if: success()
