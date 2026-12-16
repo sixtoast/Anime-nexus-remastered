@@ -10,7 +10,7 @@ Compare candidate public metadata sources against the same deterministic AniList
 ## Providers
 
 - AniList: existing frozen baseline.
-- Jikan: unauthenticated, unofficial API exposing MyAnimeList-derived anime detail including synopsis, background, genres, themes and demographics. Jikan documents 60 requests/minute and 3 requests/second; the benchmark spaces requests by 1.1 seconds.
+- Tenrai: unauthenticated, unofficial MAL-compatible API exposing anime detail including synopsis, background, genres, themes and demographics. Tenrai documents 120 requests/minute and 4 requests/second; the benchmark spaces requests by 1.1 seconds. The public Jikan API was discontinued on 1 October 2026, so it is not a live provider candidate; Jikan remains an option only if we later evaluate self-hosting its open-source parser/API.
 - Kitsu: unauthenticated public JSON:API read endpoints, queried through the MAL external-ID mapping and nested item/categories include. Kitsu does not publish a numeric rate limit in its API docs; the benchmark conservatively spaces calls by 1.05 seconds.
 - AniDB: deliberately deferred from this first automated pass. Its specialist metadata is promising, but its HTTP/UDP interfaces have stricter client and rate-limit requirements. Assess separately before integration.
 
@@ -44,7 +44,7 @@ A provider should only be integrated if it:
 
 ## References
 
-- Jikan: https://jikan.moe/ and https://github.com/jikan-me/jikan-rest
+- Tenrai: https://api.tenrai.org/documentation and https://api.tenrai.org/llms.txt\n- Jikan public API discontinuation notice: https://github.com/jikan-me/jikan-rest/issues/613\n- Jikan self-hostable implementation: https://github.com/jikan-me/jikan-rest
 - Kitsu API: https://hummingbird-me.github.io/api-docs/
 - AniList API: https://docs.anilist.co/
 - AniDB API: https://wiki.anidb.net/API
