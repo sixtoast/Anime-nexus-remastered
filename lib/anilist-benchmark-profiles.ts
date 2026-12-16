@@ -3,6 +3,7 @@ import {
   type AniListBenchmarkItem,
   type AniListBenchmarkSnapshot,
 } from "./anilist-benchmark-snapshot.ts";
+import { extractAniListSynopsisShadowEvidence } from "./anilist-synopsis-shadow.ts";
 import {
   createInterpretedFeatureEvidence,
   validateItemProfile,
@@ -283,7 +284,7 @@ export function buildAniListBenchmarkItemProfiles(
       schemaVersion: 1,
       canonicalId: item.benchmarkEntityId,
       facts: buildFacts(item, snapshot),
-      features: buildFeatures(item, snapshot),
+      features: [...buildFeatures(item, snapshot), ...extractAniListSynopsisShadowEvidence(item)],
       relationships: buildRelationships(item, snapshot, entityByProviderId),
       profileUpdatedAt: snapshot.capturedAt,
     };
