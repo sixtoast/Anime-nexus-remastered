@@ -58,6 +58,9 @@ const TAG_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
   gore: [{ feature: "grimness-prominence", dimension: "emotional", confidence: 0.75, coverage: 0.45 }],
   "cosmic horror": [{ feature: "grimness-prominence", dimension: "emotional", confidence: 0.78, coverage: 0.48 }],
   "eco-horror": [{ feature: "grimness-prominence", dimension: "emotional", confidence: 0.70, coverage: 0.40 }],
+  "death game": [{ feature: "grimness-prominence", dimension: "emotional", confidence: 0.72, coverage: 0.42 }],
+  "psychological horror": [{ feature: "grimness-prominence", dimension: "emotional", confidence: 0.74, coverage: 0.44 }],
+  war: [{ feature: "grimness-prominence", dimension: "emotional", confidence: 0.58, coverage: 0.34 }],
   psychological: [{ feature: "cognitive-load", dimension: "experience", confidence: 0.66, coverage: 0.40 }],
   survival: [
     { feature: "stakes", dimension: "narrative", confidence: 0.68, coverage: 0.40 },
@@ -116,8 +119,22 @@ const TAG_FEATURES: Readonly<Record<string, readonly FeatureMapping[]>> = {
   }],
   "romantic subtext": [{ feature: "chemistry", dimension: "relationship", confidence: 0.64, coverage: 0.38 }],
   "friends to lovers": [{ feature: "relationship-progression", dimension: "relationship", confidence: 0.72, coverage: 0.40 }],
-  tragedy: [{ feature: "melancholy", dimension: "emotional", confidence: 0.68, coverage: 0.40 }],
-  iyashikei: [{ feature: "warmth", dimension: "emotional", confidence: 0.68, coverage: 0.42 }],
+  tragedy: [
+    { feature: "melancholy", dimension: "emotional", confidence: 0.68, coverage: 0.40 },
+    { feature: "grimness-prominence", dimension: "emotional", confidence: 0.64, coverage: 0.38 },
+  ],
+  iyashikei: [
+    { feature: "warmth", dimension: "emotional", confidence: 0.68, coverage: 0.42 },
+    { feature: "grimness-prominence", dimension: "emotional", value: { kind: "scaled", value: 0, scale: "0-1" }, confidence: 0.58, coverage: 0.34 },
+  ],
+  wholesome: [
+    { feature: "warmth", dimension: "emotional", confidence: 0.66, coverage: 0.40 },
+    { feature: "grimness-prominence", dimension: "emotional", value: { kind: "scaled", value: 0, scale: "0-1" }, confidence: 0.60, coverage: 0.36 },
+  ],
+  "feel good": [
+    { feature: "warmth", dimension: "emotional", confidence: 0.62, coverage: 0.38 },
+    { feature: "grimness-prominence", dimension: "emotional", value: { kind: "scaled", value: 0, scale: "0-1" }, confidence: 0.56, coverage: 0.32 },
+  ],
   rehabilitation: [{ feature: "hope", dimension: "emotional", confidence: 0.62, coverage: 0.38 }],
 };
 
@@ -131,7 +148,7 @@ const RELATIONSHIP_TYPES: Readonly<Record<string, AnimeRelationshipType>> = {
   SPIN_OFF: "spin-off",
 };
 
-export const ANILIST_BENCHMARK_FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v3";
+export const ANILIST_BENCHMARK_FEATURE_MAP_VERSION = "anilist-benchmark-feature-map-v4";
 const FEATURE_MAP_VERSION = ANILIST_BENCHMARK_FEATURE_MAP_VERSION;
 
 function normaliseLabel(value: string): string {
