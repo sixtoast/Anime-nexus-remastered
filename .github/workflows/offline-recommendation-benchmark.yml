@@ -1,21 +1,6 @@
 name: Offline recommendation benchmark
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/offline-recommendation-benchmark.yml"
-      - "lib/fantasy-progression-diagnostic-*.ts"
-      - "lib/anilist-benchmark-profiles.ts"
-      - "lib/recommendation-ranking-evidence.ts"
-      - "lib/domain/recommendation.ts"
-      - "lib/recommendation-eligibility.ts"
-      - "lib/anilist-eligibility-adapter.ts"
-      - "lib/anilist-benchmark-snapshot.ts"
-      - "lib/recommendation-retrieval.ts"
-      - "lib/offline-recommendation-benchmark.ts"
-      - "scripts/run-offline-recommendation-benchmark.ts"
-      - "data/benchmarks/query-suites/anime-nexus-v1.json"
   workflow_dispatch:
     inputs:
       pages_per_slice:
@@ -91,8 +76,6 @@ jobs:
         if: success()
         env:
           RUN_DATE: ${{ github.run_id }}
-          SNAPSHOT: ${{ steps.prepare.outputs.snapshot }}
-          RUN_FILE: ${{ steps.prepare.outputs.run_file }}
         run: |
           mkdir -p benchmark-artifact/reviewer-pools
           cp "$SNAPSHOT" benchmark-artifact/
@@ -101,7 +84,7 @@ jobs:
           find data/benchmarks/annotations/anime-nexus-query-suite-v1 -name reviewer-pool.json -exec cp --parents {} benchmark-artifact/reviewer-pools/ \;
           find data/benchmarks/annotations/anime-nexus-query-suite-v1 -name annotation-template.json -exec cp --parents {} benchmark-artifact/reviewer-pools/ \;
           printf 'Workflow run: %s\n' "$RUN_DATE" > benchmark-artifact/README.txt
-          printf '%s\n' 'Contains the frozen public catalogue, prepared synthetic query suite, aggregate run manifest, blinded reviewer pools and empty annotation templates.' 'Private retrieval scores, channel diagnostics and provenance sidecars are deliberately excluded.' >> benchmark-artifact/README.txt
+          printf '%s\n' 'Contains the aggregate run manifest, blinded reviewer pools and empty annotation templates only.' 'The frozen catalogue snapshot, raw AniList descriptions and prepared run file are deliberately excluded from reviewer material.' 'Private retrieval scores, channel diagnostics and provenance sidecars are deliberately excluded.' >> benchmark-artifact/README.txt
           printf '%s\n' 'Give each reviewer a separate copy of the annotation template; do not share ratings before both reviews are complete.' 'Combine the two independent reviews and any required adjudication into the completed annotation file described in the annotation protocol.' >> benchmark-artifact/README.txt
 
       - name: Upload benchmark and blinded reviewer pools
