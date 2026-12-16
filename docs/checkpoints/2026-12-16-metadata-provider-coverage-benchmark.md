@@ -93,3 +93,10 @@ Branch: `feat/benchmark-animap-anidb-ann-coverage`
 Adds AniMap MAL-ID crosswalk coverage, then cached AniDB weighted tags and ANN genres/themes/plot-summary presence. It also corrects Kitsu's mapping flow to `include=item` followed by `/anime/{id}?include=categories`.
 
 Validation is currently blocked by GitHub Actions runner allocation, not a reported test assertion: failed jobs show `runner_id: 0`, no runner name, no steps and no downloadable logs. The repository is private. Do not infer the precise cause without the run annotation; check account Actions minutes/spending limit, payment status and Actions policy before spending or upgrading anything. Do not merge PR #161 until CI is genuinely validated or an explicitly approved alternative is agreed.
+
+
+## Confirmed CI billing blocker
+
+The user supplied the exact GitHub Actions startup message on 2026-12-16: "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings."
+
+This confirms the runner allocation failures are account billing/spending enforcement, not a code failure. Do not increase spending limits, upgrade plans, enable paid Actions usage, or otherwise incur cost without explicit user approval. Keep PR #161 open and unmerged. Continue with static review and local/free validation where possible. Once the account's payment issue is resolved without adding unapproved spend, rerun the existing failed checks and the provider benchmark. Alternative: run validation locally on the user's machine with Node 22 and the repo's lockfile, without GitHub-hosted runner minutes.
