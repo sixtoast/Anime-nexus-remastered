@@ -63,13 +63,6 @@ jobs:
           RUN_FILE: ${{ steps.prepare.outputs.run_file }}
         run: npm run benchmark:run:offline -- --input "$RUN_FILE" --diagnostic fantasy-progression
 
-      - name: Prepare focused blinded reviewer pack
-        run: |
-          npm run benchmark:reviewer-pack:focused -- \
-            --diagnostic data/benchmarks/diagnostic-results/anime-nexus-query-suite-v1/for-you-fantasy-progression/private/fantasy-progression-diagnostic-report.json \
-            --reviewer-pool data/benchmarks/annotations/anime-nexus-query-suite-v1/for-you-fantasy-progression/reviewer-pool.json \
-            --output-dir data/benchmarks/annotations/anime-nexus-query-suite-v1/for-you-fantasy-progression-focused
-
       - name: Upload private diagnostic report
         if: success()
         uses: actions/upload-artifact@v4
@@ -78,6 +71,13 @@ jobs:
           path: data/benchmarks/diagnostic-results/anime-nexus-query-suite-v1/for-you-fantasy-progression/private/fantasy-progression-diagnostic-report.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Prepare focused blinded reviewer pack
+        run: |
+          npm run benchmark:reviewer-pack:focused -- \
+            --diagnostic data/benchmarks/diagnostic-results/anime-nexus-query-suite-v1/for-you-fantasy-progression/private/fantasy-progression-diagnostic-report.json \
+            --reviewer-pool data/benchmarks/annotations/anime-nexus-query-suite-v1/for-you-fantasy-progression/reviewer-pool.json \
+            --output-dir data/benchmarks/annotations/anime-nexus-query-suite-v1/for-you-fantasy-progression-focused
 
       - name: Assemble shareable reviewer artefacts
         if: success()
@@ -92,7 +92,7 @@ jobs:
           printf '%s\n' 'Contains one focused, blinded diagnostic reviewer pack for the fantasy progression query, with 60 candidates in deterministic shuffled order.' 'The raw catalogue snapshot, raw synopsis text, ranking, scores, retrieval provenance and private diagnostic report are excluded.' 'This focused sample is for qualitative diagnostic review only; it is not a representative candidate pool and must not be used for candidate-recall metrics.' >> benchmark-artifact/README.txt
           printf '%s\n' 'Give each reviewer a separate copy of the diagnostic review template; do not share ratings before both reviews are complete.' 'The diagnostic-only template is intentionally separate from the official benchmark annotation compiler.' >> benchmark-artifact/README.txt
 
-      - name: Upload benchmark and blinded reviewer pools
+      - name: Upload focused blinded reviewer pack
         if: success()
         uses: actions/upload-artifact@v4
         with:
