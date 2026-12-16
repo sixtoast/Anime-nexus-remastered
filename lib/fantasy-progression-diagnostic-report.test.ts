@@ -69,6 +69,7 @@ function evidence(candidateId: typeof ids[number], fit: number): RecommendationR
       direction: "prefer",
       importance: "strong",
       fit,
+      candidateValue: fit,
       candidateConfidence: 0.9,
       candidateCoverage: 0.8,
       disagreement: null,
@@ -206,6 +207,8 @@ describe("fantasy progression private diagnostic report", () => {
   it("includes feature breakdowns, unknowns, eligibility reasons and retrieval provenance", () => {
     const report = createFantasyProgressionDiagnosticReport(input());
     assert.equal(report.ranking.topCandidates[0].scoreBreakdown.policyVersion, "fantasy-progression-diagnostic-v1");
+    assert.equal(report.featureMapVersion, "anilist-benchmark-feature-map-v2");
+    assert.equal(report.ranking.topCandidates[0].scoreBreakdown.groups[0].features[0].candidateValue, 0.9);
     assert.ok(report.ranking.topCandidates[0].scoreBreakdown.unknownFeatures.includes("humour-prominence"));
     assert.equal(report.eligibility.excludedCandidates[0].reasonCodes[0], "release-status-unreleased");
     assert.equal(report.eligibility.needsEvidenceCandidates[0].reasonCodes[0], "release-status-unknown");
