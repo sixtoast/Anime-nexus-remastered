@@ -26,6 +26,12 @@ function media(id:number, overrides:Partial<AniListBenchmarkMedia> = {}):AniList
       {id:24,name:"Training",category:"Theme",rank:80,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:25,name:"Adventuring Party",category:"Theme",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
       {id:26,name:"Grimdark",category:"Theme",rank:65,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:27,name:"Urban Fantasy",category:"Setting",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:28,name:"Travel",category:"Theme",rank:88,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:29,name:"Slapstick",category:"Theme",rank:86,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:30,name:"Body Horror",category:"Theme",rank:45,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:31,name:"Teamwork",category:"Theme",rank:76,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
+      {id:32,name:"Ensemble Cast",category:"Cast",rank:94,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false},
     ],
     relations:{edges:[{relationType:"SEQUEL",node:{id:3}}]},
     siteUrl:`https://anilist.co/anime/${id}`,updatedAt:1,
@@ -62,6 +68,9 @@ describe("AniList benchmark profile builder",()=>{
     assert.ok(first.features.some(item=>item.feature==="fantasy-setting"));
     assert.ok(first.features.some(item=>item.feature==="adventure-structure"));
     assert.ok(first.features.some(item=>item.feature==="humour-prominence"));
+    assert.ok(first.features.some(item=>item.feature==="grimness-prominence"));
+    assert.ok(first.features.some(item=>item.feature==="adventure-structure"));
+    assert.ok(first.features.some(item=>item.feature==="humour-prominence"));
     assert.ok(first.features.some(item=>item.feature==="party-dynamics"));
     assert.ok(first.features.some(item=>item.feature==="skill-progression"));
     assert.ok(first.features.some(item=>item.feature==="grimness-prominence"));
@@ -86,6 +95,20 @@ describe("AniList benchmark profile builder",()=>{
       {feature:"found-family",direction:"prefer",importance:"strong"},
     ],10)[0].canonicalId,first.canonicalId);
     assert.equal(index.searchRelated([first.canonicalId], undefined, 10)[0].canonicalId,second.canonicalId);
+  });
+
+  it("does not treat generic fantasy, adventure or comedy genres as proof of narrative features",()=>{
+    const generic = media(4,{genres:["Fantasy","Adventure","Comedy"],tags:[]});
+    const [profile]=buildAniListBenchmarkItemProfiles(snapshot([generic]));
+    assert.equal(profile.features.some(item=>["fantasy-setting","adventure-structure","humour-prominence"].includes(item.feature)),false);
+    assert.ok(profile.features.some(item=>item.feature==="humour"));
+  });
+
+  it("does not treat a generic ensemble-cast tag as proof of party dynamics",()=>{
+    const ensemble = media(5,{genres:[],tags:[{id:99,name:"Ensemble Cast",category:"Cast",rank:90,isGeneralSpoiler:false,isMediaSpoiler:false,isAdult:false}]});
+    const [profile]=buildAniListBenchmarkItemProfiles(snapshot([ensemble]));
+    assert.ok(profile.features.some(item=>item.feature==="ensemble-focus"));
+    assert.equal(profile.features.some(item=>item.feature==="party-dynamics"),false);
   });
 
   it("excludes tags when safety flags or relevance rank are unknown",()=>{
