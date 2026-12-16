@@ -113,6 +113,7 @@ async function main():Promise<void> {
   const annotationsRunDir=resolve(annotationsBase,input.benchmarkId);
   assertWithin(retrievalBase,retrievalRunDir,"retrieval output");
   assertWithin(annotationsBase,annotationsRunDir,"annotation output");
+  if (diagnosticRunDir) assertWithin(diagnosticBase,diagnosticRunDir,"diagnostic output");
   if (await pathExists(retrievalRunDir) || await pathExists(annotationsRunDir) ||
       (diagnosticRunDir && await pathExists(diagnosticRunDir))) {
     throw new Error("Benchmark output already exists; refusing to overwrite an earlier run");
