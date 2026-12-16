@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createCanonicalAnimeId } from "./domain/anime-identity.ts";
+import { createCanonicalAnimeId, createProviderIdentifier } from "./domain/anime-identity.ts";
 import type { AniListBenchmarkSnapshot } from "./anilist-benchmark-snapshot.ts";
 import type { RecommendationBenchmarkPrivateSidecar } from "./recommendation-benchmark-packet.ts";
 import type { EligibilityMetadataFreshnessPolicy } from "./eligibility-metadata.ts";
@@ -86,8 +86,18 @@ function evidence(candidateId: typeof ids[number], fit: number): RecommendationR
 }
 
 function input(scores = [0.9, 0.1, 0.5]): Parameters<typeof createFantasyProgressionDiagnosticReport>[0] {
+  const descriptions = [
+    "A party of adventurers embarks on a quest to find a relic. The hero trains to master new skills.",
+    "A quiet school story with no quest or party.",
+    null,
+    null,
+    null,
+  ];
   const items = ids.map((benchmarkEntityId, index) => ({
     benchmarkEntityId,
+    providerIdentifier: createProviderIdentifier("anilist", index + 1),
+    description: descriptions[index] ?? null,
+    capturedAt: now,
     titles: {
       preferred: `Diagnostic Anime ${index + 1}`,
       english: `English ${index + 1}`,
@@ -202,6 +212,17 @@ describe("fantasy progression private diagnostic report", () => {
     assert.ok(report.ranking.allRankedCandidateScores[0].relevanceScore > 0.5);
     assert.equal(report.listOptimisedSelection[0].candidateId, ids[1]!);
     assert.equal(report.listOptimisedSelection[0].title, "Diagnostic Anime 2");
+    assert.equal(report.schemaVersion, 2);
+    assert.equal(report.reportVersion, "fantasy-progression-diagnostic-report-v2");
+    assert.equal(report.synopsisShadowAudit.ruleVersion, "anilist-synopsis-shadow-v1");
+    assert.equal(report.synopsisShadowAudit.evaluatedCandidateCount, 3);
+    assert.equal(report.synopsisShadowAudit.descriptionsPresent, 2);
+    assert.equal(report.synopsisShadowAudit.candidatesWithEvidence, 1);
+    assert.equal(report.synopsisShadowAudit.featureCandidateCounts["party-dynamics"], 1);
+    assert.equal(report.synopsisShadowAudit.featureCandidateCounts["adventure-structure"], 1);
+    assert.equal(report.synopsisShadowAudit.featureCandidateCounts["skill-progression"], 1);
+    assert.ok(report.ranking.topCandidates[0].synopsisShadowEvidence.some(entry=>entry.feature==="party-dynamics"));
+    assert.equal(report.listOptimisedSelection[0].synopsisShadowEvidence.length,0);
   });
 
   it("includes feature breakdowns, unknowns, eligibility reasons and retrieval provenance", () => {
