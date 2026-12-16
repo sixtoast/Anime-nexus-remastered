@@ -31,6 +31,12 @@ describe("AniList benchmark catalogue snapshots", () => {
     assert.equal(value.schemaVersion,2); assert.equal(value.items[0].description,"Example synopsis"); assert.equal(value.items[0].providerIdentifier.id,"1"); assert.equal(value.items[0].malId,2); assert.equal(value.items[0].tags?.[0]?.rank,80);
     assert.equal(value.items[0].relations?.[0].relatedProviderIdentifier.id,"3"); assert.equal(value.items[0].titles.preferred,"Example"); validateAniListBenchmarkSnapshot(value);
   });
+  it("rejects malformed snapshot descriptions", () => {
+    const value = snapshot();
+    const malformed = { ...value, items: value.items.map(item => ({ ...item, description: 42 })) } as unknown as typeof value;
+    assert.throws(() => validateAniListBenchmarkSnapshot(malformed), /description must be a string or null/);
+  });
+
   it("fingerprints capture time and the configured page budget even for empty snapshots", () => {
     const slices=[{id:"popular",sort:"POPULARITY_DESC" as const,perPage:50,pagesRequested:1,pagesFetched:1,hasNextPage:false,records:[]}];
     const first=createAniListBenchmarkSnapshot({
