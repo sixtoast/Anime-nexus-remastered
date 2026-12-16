@@ -17,7 +17,9 @@ The builder stores:
 
 Popularity, favourites, average score and catalogue URLs are deliberately excluded from ItemProfile facts. Popularity baselines are selected separately from the frozen snapshot and never used as feature evidence.
 
-The local lexical index gives title the strongest weight, synopsis the next weight, genres a lower weight and tags the lowest weight. This keeps title matching dominant while allowing intent terms such as genre/trope names to retrieve candidates.
+Snapshot schema v2 also preserves AniList's raw `description` field. This is snapshot-only source data: the benchmark profile builder does not currently copy it into ItemProfile facts/features, and it does not affect lexical retrieval, ranking or explanations. The local lexical index can weight synopsis text when a profile supplies it, but this AniList benchmark path deliberately does not do so yet. The description is being captured to support a separately tested, audit-only synopsis evidence layer.
+
+The local lexical index gives title the strongest weight, synopsis the next weight when present, genres a lower weight and tags the lowest weight. This keeps title matching dominant while allowing intent terms such as genre/trope names to retrieve candidates.
 
 ## Feature mapping
 

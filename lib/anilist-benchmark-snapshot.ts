@@ -8,7 +8,7 @@ export const ANILIST_BENCHMARK_DOCUMENTATION = [
   "https://docs.anilist.co/guide/rate-limiting",
 ] as const;
 const ANILIST_BENCHMARK_MEDIA_FIELDS = `
-  id idMal title { userPreferred english romaji native }
+  id idMal title { userPreferred english romaji native } description
   format status season seasonYear startDate { year } episodes duration genres
   averageScore popularity favourites isAdult
   tags { id name category rank isGeneralSpoiler isMediaSpoiler isAdult }
@@ -77,6 +77,7 @@ export function buildAniListBenchmarkRequest(input: {
 export interface AniListBenchmarkMedia {
   readonly id: number; readonly idMal: number | null;
   readonly title: { readonly userPreferred?: string | null; readonly english?: string | null; readonly romaji?: string | null; readonly native?: string | null } | null;
+  readonly description?: string | null;
   readonly format: string | null; readonly status: string | null; readonly season: string | null; readonly seasonYear: number | null; readonly startDate: { readonly year: number | null } | null;
   readonly episodes: number | null; readonly duration: number | null; readonly genres: readonly (string | null)[] | null;
   readonly averageScore: number | null; readonly popularity: number | null; readonly favourites: number | null; readonly isAdult: boolean | null;
@@ -92,6 +93,7 @@ export interface AniListBenchmarkSliceInput {
 export interface AniListBenchmarkItem {
   readonly benchmarkEntityId: CanonicalAnimeId; readonly providerIdentifier: ProviderIdentifier; readonly malId: number | null;
   readonly titles: { readonly preferred: string | null; readonly english: string | null; readonly romaji: string | null; readonly native: string | null };
+  readonly description: string | null;
   readonly format: string | null; readonly status: string | null; readonly season: string | null; readonly seasonYear: number | null;
   readonly releaseYear: number | null;
   readonly episodes: number | null; readonly episodeDurationMinutes: number | null; readonly genres: readonly string[] | null;
@@ -101,7 +103,7 @@ export interface AniListBenchmarkItem {
   readonly sourceUrl: string; readonly providerUpdatedAt: number | null; readonly capturedAt: string;
 }
 export interface AniListBenchmarkSnapshot {
-  readonly schemaVersion: 1; readonly snapshotId: string; readonly capturedAt: string; readonly asOfDate: string;
+  readonly schemaVersion: 2; readonly snapshotId: string; readonly capturedAt: string; readonly asOfDate: string;
   readonly source: { readonly provider: "anilist"; readonly endpoint: typeof ANILIST_BENCHMARK_ENDPOINT; readonly querySha256: string; readonly documentation: typeof ANILIST_BENCHMARK_DOCUMENTATION };
   readonly selection: { readonly mediaType: "ANIME"; readonly adultPolicy: "exclude-true-and-unknown"; readonly pagesPerSliceLimit: number;
     readonly slices: readonly { readonly id: string; readonly sort: AniListBenchmarkSort; readonly perPage: number; readonly pagesRequested: number; readonly pagesFetched: number; readonly hasNextPage: boolean; readonly itemCount: number }[] };
@@ -123,7 +125,7 @@ function snapshotFingerprint(input: {
   readonly items: readonly AniListBenchmarkItem[];
 }): string {
   return sha256(JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: 2,
     capturedAt: input.capturedAt,
     asOfDate: input.asOfDate,
     source: {
@@ -154,6 +156,7 @@ function mapMedia(media: AniListBenchmarkMedia, capturedAt: string): AniListBenc
     benchmarkEntityId: createBenchmarkEntityId(media.id),
     providerIdentifier: createProviderIdentifier("anilist", media.id), malId: media.idMal,
     titles: { preferred, english: media.title?.english ?? null, romaji: media.title?.romaji ?? null, native: media.title?.native ?? null },
+    description: media.description ?? null,
     format: media.format, status: media.status, season: media.season, seasonYear: media.seasonYear, releaseYear: media.startDate?.year ?? null,
     episodes: media.episodes, episodeDurationMinutes: media.duration, genres: media.genres ? media.genres.filter((genre): genre is string => typeof genre === "string") : null,
     averageScore: media.averageScore, popularity: media.popularity, favourites: media.favourites,
@@ -237,7 +240,7 @@ export function createAniListBenchmarkSnapshot(input: {
   const items = [...itemsById.values()].sort((a,b) => Number(a.providerIdentifier.id)-Number(b.providerIdentifier.id));
   const asOfDate = input.capturedAt.slice(0,10); const querySha256 = ANILIST_BENCHMARK_QUERY_SHA256;
   const snapshot: AniListBenchmarkSnapshot = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     snapshotId: `anilist-${asOfDate}-${snapshotFingerprint({
       capturedAt: input.capturedAt,
       asOfDate,
@@ -257,7 +260,7 @@ export function createAniListBenchmarkSnapshot(input: {
 }
 export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnapshot): void {
   if (!snapshot || typeof snapshot !== "object") throw new TypeError("Snapshot must be an object");
-  if (snapshot.schemaVersion !== 1) throw new TypeError("Unsupported AniList benchmark snapshot schema");
+  if (snapshot.schemaVersion !== 2) throw new TypeError("Unsupported AniList benchmark snapshot schema");
   if (!snapshot.snapshotId.trim() || !validTimestamp(snapshot.capturedAt)) throw new TypeError("Snapshot ID and canonical capture timestamp are required");
   if (snapshot.asOfDate !== snapshot.capturedAt.slice(0,10)) throw new TypeError("Snapshot as-of date does not match capturedAt");
   if (snapshot.source.provider !== "anilist" || snapshot.source.endpoint !== ANILIST_BENCHMARK_ENDPOINT ||
@@ -307,6 +310,7 @@ export function validateAniListBenchmarkSnapshot(snapshot: AniListBenchmarkSnaps
     ids.add(id);
     if (item.benchmarkEntityId !== createBenchmarkEntityId(Number(id))) throw new TypeError("Benchmark entity ID does not match the provider-only benchmark identity");
     if (item.capturedAt !== snapshot.capturedAt) throw new TypeError("Item capture time must match the frozen snapshot capture time");
+    if (item.description !== null && typeof item.description !== "string") throw new TypeError("Snapshot item description must be a string or null");
   }
   const expectedId = `anilist-${snapshot.asOfDate}-${snapshotFingerprint({
     capturedAt: snapshot.capturedAt,

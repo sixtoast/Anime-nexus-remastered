@@ -6,6 +6,7 @@ function validMedia() {
   return {
     id: 1, idMal: null,
     title: { userPreferred: "Example", english: null, romaji: "Example", native: null },
+    description: "Example synopsis",
     format: "TV", status: "FINISHED", season: null, seasonYear: null, startDate: { year: 2024 },
     episodes: 12, duration: 24, genres: ["Action"], averageScore: 80, popularity: 100,
     favourites: 10, isAdult: false,
@@ -50,6 +51,9 @@ describe("AniList GraphQL page response validation", () => {
     const media = validMedia() as Record<string, unknown>;
     delete media.isAdult;
     assert.throws(() => parseAniListPagePayload(payload([media]), 1), /isAdult/);
+    const missingDescription = validMedia() as Record<string, unknown>;
+    delete missingDescription.description;
+    assert.throws(() => parseAniListPagePayload(payload([missingDescription]), 1), /description/);
   });
 
   it("rejects malformed nested tag safety metadata", () => {
