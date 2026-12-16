@@ -36,6 +36,7 @@ function evidence(overrides: Partial<RecommendationRankingEvidence["explicitInte
     direction: overrides.direction ?? "prefer",
     importance: overrides.importance ?? "strong",
     fit: overrides.fit,
+    candidateValue: overrides.candidateValue ?? null,
     candidateConfidence: overrides.candidateConfidence ?? (overrides.fit === null ? null : 0.8),
     candidateCoverage: overrides.candidateCoverage ?? (overrides.fit === null ? 0 : 0.75),
     disagreement: overrides.disagreement ?? null,
@@ -46,9 +47,10 @@ function evidence(overrides: Partial<RecommendationRankingEvidence["explicitInte
 testCase("shrinks sparse high fits towards neutral instead of rewarding thin profiles", () => {
   const sparse = scoreFantasyProgressionDiagnostic({
     ...base,
-    explicitIntent: [evidence({ feature: "fantasy-setting", fit: 1 })],
+    explicitIntent: [evidence({ feature: "fantasy-setting", fit: 1, candidateValue: 1 })],
   });
   assert.equal(sparse.observedGroupFit, 1);
+  assert.equal(sparse.groups.find(group => group.group === "setting")?.features[0].candidateValue, 1);
   assert.ok(sparse.score > 0.5 && sparse.score < 1);
   assert.ok(sparse.evidenceCoverage < 0.2);
   assert.equal(sparse.unknownFeatures.length, 6);
@@ -57,13 +59,13 @@ testCase("shrinks sparse high fits towards neutral instead of rewarding thin pro
 testCase("does not let two correlated growth features count as two semantic groups", () => {
   const oneGrowthSignal = scoreFantasyProgressionDiagnostic({
     ...base,
-    explicitIntent: [evidence({ feature: "character-growth", fit: 1 })],
+    explicitIntent: [evidence({ feature: "character-growth", fit: 1, candidateValue: 1 })],
   });
   const bothGrowthSignals = scoreFantasyProgressionDiagnostic({
     ...base,
     explicitIntent: [
       evidence({ feature: "character-growth", fit: 1 }),
-      evidence({ feature: "skill-progression", fit: 1 }),
+      evidence({ feature: "skill-progression", fit: 1, candidateValue: 1 }),
     ],
   });
   assert.equal(oneGrowthSignal.observedGroupFit, bothGrowthSignals.observedGroupFit);
@@ -77,9 +79,11 @@ testCase("an avoided grimness target uses its already direction-adjusted fit", (
       feature: "grimness-prominence",
       direction: "avoid",
       fit: 0.9,
+      candidateValue: 0.1,
     })],
   });
   assert.ok(Math.abs((result.groups.find(group => group.group === "tone")?.fit ?? 0) - 0.9) < 1e-12);
+  assert.equal(result.groups.find(group => group.group === "tone")?.features[0].candidateValue, 0.1);
 });
 
 testCase("all unknown evidence receives a neutral score and remains listed as unknown", () => {
