@@ -63,6 +63,13 @@ jobs:
           RUN_FILE: ${{ steps.prepare.outputs.run_file }}
         run: npm run benchmark:run:offline -- --input "$RUN_FILE" --diagnostic fantasy-progression
 
+      - name: Prepare focused blinded reviewer pack
+        run: |
+          npm run benchmark:reviewer-pack:focused -- \
+            --diagnostic data/benchmarks/diagnostic-results/anime-nexus-query-suite-v1/for-you-fantasy-progression/private/fantasy-progression-diagnostic-report.json \
+            --reviewer-pool data/benchmarks/annotations/anime-nexus-query-suite-v1/for-you-fantasy-progression/reviewer-pool.json \
+            --output-dir data/benchmarks/annotations/anime-nexus-query-suite-v1/for-you-fantasy-progression-focused
+
       - name: Upload private diagnostic report
         if: success()
         uses: actions/upload-artifact@v4
@@ -77,21 +84,19 @@ jobs:
         env:
           RUN_DATE: ${{ github.run_id }}
         run: |
-          mkdir -p benchmark-artifact/reviewer-pools
-          cp "$SNAPSHOT" benchmark-artifact/
-          cp "$RUN_FILE" benchmark-artifact/
-          cp "data/benchmarks/retrieval-results/anime-nexus-query-suite-v1/manifest.json" benchmark-artifact/
-          find data/benchmarks/annotations/anime-nexus-query-suite-v1 -name reviewer-pool.json -exec cp --parents {} benchmark-artifact/reviewer-pools/ \;
-          find data/benchmarks/annotations/anime-nexus-query-suite-v1 -name annotation-template.json -exec cp --parents {} benchmark-artifact/reviewer-pools/ \;
-          printf 'Workflow run: %s\n' "$RUN_DATE" > benchmark-artifact/README.txt
-          printf '%s\n' 'Contains the aggregate run manifest, blinded reviewer pools and empty annotation templates only.' 'The frozen catalogue snapshot, raw AniList descriptions and prepared run file are deliberately excluded from reviewer material.' 'Private retrieval scores, channel diagnostics and provenance sidecars are deliberately excluded.' >> benchmark-artifact/README.txt
-          printf '%s\n' 'Give each reviewer a separate copy of the annotation template; do not share ratings before both reviews are complete.' 'Combine the two independent reviews and any required adjudication into the completed annotation file described in the annotation protocol.' >> benchmark-artifact/README.txt
+          PACK_DIR="data/benchmarks/annotations/anime-nexus-query-suite-v1/for-you-fantasy-progression-focused"
+          mkdir -p benchmark-artifact/reviewer-pools/for-you-fantasy-progression
+          cp "$PACK_DIR/reviewer-pool.json" benchmark-artifact/reviewer-pools/for-you-fantasy-progression/
+          cp "$PACK_DIR/diagnostic-review-template.json" benchmark-artifact/reviewer-pools/for-you-fantasy-progression/
+          printf 'Workflow run: %s\\n' "$RUN_DATE" > benchmark-artifact/README.txt
+          printf '%s\\n' 'Contains one focused, blinded diagnostic reviewer pack for the fantasy progression query, with 60 candidates in deterministic shuffled order.' 'The raw catalogue snapshot, raw synopsis text, ranking, scores, retrieval provenance and private diagnostic report are excluded.' 'This focused sample is for qualitative diagnostic review only; it is not a representative candidate pool and must not be used for candidate-recall metrics.' >> benchmark-artifact/README.txt
+          printf '%s\\n' 'Give each reviewer a separate copy of the diagnostic review template; do not share ratings before both reviews are complete.' 'The diagnostic-only template is intentionally separate from the official benchmark annotation compiler.' >> benchmark-artifact/README.txt
 
       - name: Upload benchmark and blinded reviewer pools
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: anime-nexus-offline-benchmark-${{ github.run_id }}
+          name: anime-nexus-focused-reviewer-pack-${{ github.run_id }}
           path: benchmark-artifact/
           if-no-files-found: error
           retention-days: 7
