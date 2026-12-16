@@ -107,6 +107,8 @@ async function run(): Promise<void> {
   const aniMap = Object.assign(emptyStats(), {
     anidbAttempted: 0, anidbMatched: 0, anidbErrors: 0, anidbSynopsisPresent: 0, anidbTagPresent: 0, anidbTagObservationCount: 0,
     annAttempted: 0, annMatched: 0, annErrors: 0, annSynopsisPresent: 0, annGenreThemePresent: 0,
+    annAbsent: 0, annPresentUpstream: 0, annUpstreamStatusUnknown: 0,
+    annSynopsisPresentUpstream: 0, annGenreThemePresentUpstream: 0,
   });
   const records: Json[] = [];
   let tenraiConsecutiveErrors = 0;
@@ -262,7 +264,13 @@ async function run(): Promise<void> {
               const result = await getJson(`https://animap.id/api/ann/${annId}`, "AniMap/ANN", {
                 accept: "application/json", "user-agent": "AnimeNexusMetadataCoverageBenchmark/1.0"
               });
-              if (!result.__notFound) { ann = result; aniMap.annMatched += 1; }
+              if (!result.__notFound) {
+                ann = result;
+                aniMap.annMatched += 1;
+                if (result.absent === true) aniMap.annAbsent += 1;
+                else if (result.absent === false) aniMap.annPresentUpstream += 1;
+                else aniMap.annUpstreamStatusUnknown += 1;
+              }
             } catch (error) {
               aniMap.annErrors += 1;
               row.animapAnnError = error instanceof Error ? error.message : String(error);
@@ -287,6 +295,9 @@ async function run(): Promise<void> {
           if (anidbTags.length) aniMap.anidbTagPresent += 1;
           aniMap.anidbTagObservationCount += anidbTags.length;
           if (annLabels.length) aniMap.annGenreThemePresent += 1;
+          const annIsPresentUpstream = ann?.absent === false;
+          if (annIsPresentUpstream && annHasSynopsis) aniMap.annSynopsisPresentUpstream += 1;
+          if (annIsPresentUpstream && annLabels.length) aniMap.annGenreThemePresentUpstream += 1;
           if (allLabels.length) aniMap.genreOrThemePresent += 1;
           addSignals(aniMap, allLabels);
           row.animap = {
@@ -295,6 +306,8 @@ async function run(): Promise<void> {
             anidb: anidb ? { synopsis: anidbHasSynopsis, restricted: anidb.restricted === true, tags: anidbTags,
               featureSignals: featureSignals(anidbLabels) } : null,
             ann: ann ? { synopsis: annHasSynopsis, genres: annGenres, themes: annThemes,
+              upstreamStatus: ann.absent === true ? "absent" : ann.absent === false ? "present" : "unknown",
+              upstreamAbsentAt: typeof ann.absent_at === "string" ? ann.absent_at : null,
               featureSignals: featureSignals(annLabels) } : null,
             combinedFeatureSignals: featureSignals(allLabels),
           };
@@ -337,13 +350,16 @@ async function run(): Promise<void> {
           anidbTagRateOfMatched: rate(aniMap.anidbTagPresent, aniMap.anidbMatched),
           annSynopsisRateOfMatched: rate(aniMap.annSynopsisPresent, aniMap.annMatched),
           annGenreThemeRateOfMatched: rate(aniMap.annGenreThemePresent, aniMap.annMatched),
+          annPresentUpstreamRateOfRetrieved: rate(aniMap.annPresentUpstream, aniMap.annMatched),
+          annSynopsisRateOfPresentUpstream: rate(aniMap.annSynopsisPresentUpstream, aniMap.annPresentUpstream),
+          annGenreThemeRateOfPresentUpstream: rate(aniMap.annGenreThemePresentUpstream, aniMap.annPresentUpstream),
         } },
     },
     methodology: {
       features: Object.keys(FEATURES),
       note: "Feature signals are exact/substring matches against provider taxonomy labels, not validated semantic judgements. Counts indicate metadata availability only, not recommendation truth.",
       privacy: "Synopsis and background text are inspected in memory but never written to this report. Only presence flags, taxonomy labels, counts and match status are retained.",
-      caveats: ["Tenrai is an unofficial MAL-compatible API; its data remains owned by the respective data owners.", "Kitsu coverage is conditional on its MAL crosswalk.", "AniDB data is surfaced through AniMap's cached read API; AniDB's CC BY-NC-SA 4.0 licence requires a separate production licensing review.", "AniMap is actively developed and serves stored snapshots; endpoint availability and freshness must be monitored.", "This is a pilot sample, not a full-catalogue coverage claim."]
+      caveats: ["Tenrai is an unofficial MAL-compatible API; its data remains owned by the respective data owners.", "Kitsu coverage is conditional on its MAL crosswalk.", "AniDB data is surfaced through AniMap's cached read API; AniDB's CC BY-NC-SA 4.0 licence requires a separate production licensing review.", "AniMap is actively developed and serves stored snapshots; endpoint availability and freshness must be monitored.", "ANN detail responses can represent archived records; annMatched counts retrievable cached records, while annPresentUpstream excludes records with absent=true and unknown absence status.", "This is a pilot sample, not a full-catalogue coverage claim."]
     },
     providerAvailability: { tenraiCircuitOpen, kitsuCircuitOpen, aniMapCircuitOpen, circuitBreakerThreshold: 3, requestTimeoutMs: 10_000, maxAttemptsPerRequest: 2 },
     records,
