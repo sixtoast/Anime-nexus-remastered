@@ -329,7 +329,13 @@ async function run(): Promise<void> {
       tenrai: { role: "MAL-derived unofficial read API", documentation: "https://api.tenrai.org/documentation", stats: summarise(tenrai) },
       kitsu: { role: "independent catalogue and cross-source mapping", documentation: "https://hummingbird-me.github.io/api-docs/", stats: summarise(kitsu) },
       animap: { role: "cross-catalogue mapping with AniDB weighted tags and ANN themes/plot summaries",
-        documentation: "https://animap.id/", stats: summarise(aniMap) },
+        documentation: "https://animap.id/", stats: {
+          ...summarise(aniMap),
+          anidbSynopsisRateOfMatched: rate(aniMap.anidbSynopsisPresent, aniMap.anidbMatched),
+          anidbTagRateOfMatched: rate(aniMap.anidbTagPresent, aniMap.anidbMatched),
+          annSynopsisRateOfMatched: rate(aniMap.annSynopsisPresent, aniMap.annMatched),
+          annGenreThemeRateOfMatched: rate(aniMap.annGenreThemePresent, aniMap.annMatched),
+        } },
     },
     methodology: {
       features: Object.keys(FEATURES),
