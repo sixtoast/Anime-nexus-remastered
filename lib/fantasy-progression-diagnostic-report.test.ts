@@ -10,6 +10,7 @@ import type { RecommendationServiceResult } from "./recommendation-service.ts";
 import type { RetrievedRecommendationCandidate } from "./recommendation-retrieval.ts";
 import type { RecommendationRankingEvidence } from "./recommendation-ranking-evidence.ts";
 import { createFantasyProgressionDiagnosticReport } from "./fantasy-progression-diagnostic-report.ts";
+import { scoreFantasyProgressionDiagnostic } from "./fantasy-progression-diagnostic-scorer.ts";
 
 const now = "2026-12-16T12:00:00.000Z";
 const ids = [1, 2, 3, 4, 5].map(value => createCanonicalAnimeId(`01JDIAGNOSTIC000${value}`));
@@ -102,15 +103,19 @@ function input(scores = [0.9, 0.1, 0.5]): Parameters<typeof createFantasyProgres
     capturedAt: now,
     items,
   } as unknown as AniListBenchmarkSnapshot;
-  const assessments = scores.map((relevanceScore, index) => ({
-    candidateId: ids[index]!,
-    retrievalOrder: index + 1,
-    preOptimisationRank: index + 1,
-    relevanceScore,
-    preferenceMatch: {} as never,
-    rankingEvidence: evidence(ids[index]!, relevanceScore),
-    explanation: { schemaVersion: 1, policyVersion: explanationPolicy.policyVersion, candidateId: ids[index]!, task: "for-you", generatedAt: now, reasons: [], unknowns: [], caveats: [], diagnostics: { consideredReasonCount: 0, returnedReasonCount: 0, truncatedReasonCount: 0 } },
-  }));
+  const assessments = scores.map((fit, index) => {
+    const rankingEvidence = evidence(ids[index]!, fit);
+    const relevanceScore = scoreFantasyProgressionDiagnostic(rankingEvidence).score;
+    return {
+      candidateId: ids[index]!,
+      retrievalOrder: index + 1,
+      preOptimisationRank: index + 1,
+      relevanceScore,
+      preferenceMatch: {} as never,
+      rankingEvidence,
+      explanation: { schemaVersion: 1, policyVersion: explanationPolicy.policyVersion, candidateId: ids[index]!, task: "for-you", generatedAt: now, reasons: [], unknowns: [], caveats: [], diagnostics: { consideredReasonCount: 0, returnedReasonCount: 0, truncatedReasonCount: 0 } },
+    };
+  });
   const service = {
     schemaVersion: 1,
     request: {
@@ -155,10 +160,10 @@ function input(scores = [0.9, 0.1, 0.5]): Parameters<typeof createFantasyProgres
       selected: [{
         candidateId: ids[1]!,
         position: 0,
-        relevanceScore: scores[1]!,
+        relevanceScore: assessments[1]!.relevanceScore,
         similarityToSelected: null,
         diversityPenalty: 0,
-        selectionScore: scores[1]!,
+        selectionScore: assessments[1]!.relevanceScore,
         franchiseKey: null,
       }],
       diagnostics: { inputCandidateCount: 3, uniqueCandidateCount: 3, duplicateCandidateCount: 0, belowMinimumRelevanceCount: 0, franchiseCapRejectedCount: 0, unselectedCandidateCount: 2 },
@@ -192,7 +197,8 @@ describe("fantasy progression private diagnostic report", () => {
     const report = createFantasyProgressionDiagnosticReport(input());
     assert.deepEqual(report.ranking.topCandidates.map(item => item.candidateId), [ids[0]!, ids[2]!, ids[1]!]);
     assert.deepEqual(report.ranking.bottomCandidates.map(item => item.candidateId), [ids[0]!, ids[2]!, ids[1]!]);
-    assert.equal(report.ranking.allRankedCandidateScores[0].relevanceScore, 0.9);
+    assert.equal(report.ranking.topCandidates[0].relevanceScore, report.ranking.topCandidates[0].scoreBreakdown.score);
+    assert.ok(report.ranking.allRankedCandidateScores[0].relevanceScore > 0.5);
     assert.equal(report.listOptimisedSelection[0].candidateId, ids[1]!);
     assert.equal(report.listOptimisedSelection[0].title, "Diagnostic Anime 2");
   });
