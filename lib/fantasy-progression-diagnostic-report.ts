@@ -4,6 +4,7 @@ import type { EligibilityMetadataFreshnessPolicy } from "./eligibility-metadata.
 import type { RecommendationExplanationPolicy } from "./recommendation-explanation.ts";
 import type { RecommendationListOptimisationPolicy } from "./recommendation-list-optimiser.ts";
 import type { RecommendationServiceResult } from "./recommendation-service.ts";
+import type { CandidateEligibilityDisposition } from "./recommendation-retrieval-eligibility.ts";
 import { scoreFantasyProgressionDiagnostic } from "./fantasy-progression-diagnostic-scorer.ts";
 
 export interface FantasyProgressionDiagnosticReportInput {
@@ -88,9 +89,7 @@ export function createFantasyProgressionDiagnosticReport(
     .map(item => item.candidateId)
     .sort((a, b) => a.localeCompare(b));
 
-  const disposition = (
-    entry: typeof service.retrievalEligibility.excludedCandidates[number],
-  ) => {
+  const disposition = (entry: CandidateEligibilityDisposition) => {
     const item = itemById.get(entry.candidate.canonicalId);
     if (!item) throw new TypeError(`Eligibility candidate ${entry.candidate.canonicalId} is missing from the snapshot`);
     return {
