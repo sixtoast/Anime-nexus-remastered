@@ -24,6 +24,7 @@ export interface FantasyProgressionDiagnosticGroup {
   readonly features: readonly {
     readonly feature: string;
     readonly fit: number | null;
+    readonly candidateValue: number | null;
     readonly confidence: number | null;
     readonly coverage: number;
     readonly sourceRefs: readonly string[];
