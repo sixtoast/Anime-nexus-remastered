@@ -105,8 +105,8 @@ async function run(): Promise<void> {
   const tenrai = emptyStats();
   const kitsu = emptyStats();
   const aniMap = Object.assign(emptyStats(), {
-    anidbAttempted: 0, anidbMatched: 0, anidbSynopsisPresent: 0, anidbTagPresent: 0, anidbTagObservationCount: 0,
-    annAttempted: 0, annMatched: 0, annSynopsisPresent: 0, annGenreThemePresent: 0,
+    anidbAttempted: 0, anidbMatched: 0, anidbErrors: 0, anidbSynopsisPresent: 0, anidbTagPresent: 0, anidbTagObservationCount: 0,
+    annAttempted: 0, annMatched: 0, annErrors: 0, annSynopsisPresent: 0, annGenreThemePresent: 0,
   });
   const records: Json[] = [];
   let tenraiConsecutiveErrors = 0;
@@ -251,6 +251,7 @@ async function run(): Promise<void> {
               });
               if (!result.__notFound) { anidb = result; aniMap.anidbMatched += 1; }
             } catch (error) {
+              aniMap.anidbErrors += 1;
               row.animapAnidbError = error instanceof Error ? error.message : String(error);
             }
           }
@@ -263,6 +264,7 @@ async function run(): Promise<void> {
               });
               if (!result.__notFound) { ann = result; aniMap.annMatched += 1; }
             } catch (error) {
+              aniMap.annErrors += 1;
               row.animapAnnError = error instanceof Error ? error.message : String(error);
             }
           }
