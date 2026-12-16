@@ -80,7 +80,7 @@ testCase("an avoided grimness target uses its already direction-adjusted fit", (
       fit: 0.9,
     })],
   });
-  assert.equal(result.groups.find(group => group.group === "tone")?.fit, 0.9);
+  assert.ok(Math.abs((result.groups.find(group => group.group === "tone")?.fit ?? 0) - 0.9) < 1e-12);
 });
 
 testCase("all unknown evidence receives a neutral score and remains listed as unknown", () => {
