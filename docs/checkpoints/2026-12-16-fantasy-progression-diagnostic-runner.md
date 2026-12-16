@@ -16,7 +16,7 @@ Turn the experimental fantasy-progression scorer into a reproducible private dia
 - Run the experimental scorer separately for only `for-you-fantasy-progression`; reject the run unless its `releasedOnly` hard constraint is active.
 - Compare the second run's retrieved candidate records with the ordinary benchmark retrieval and abort if they differ.
 - Use explicit, versioned, diagnostic-only scoring, list optimisation, explanation and freshness policies.
-- Generate a private JSON report under the retrieval run's `private/` directory with mode 0600.
+- Generate a private JSON report under the git-ignored `data/benchmarks/diagnostic-results/<benchmark>/<query>/private/` directory with mode 0600.
 - Do not add scores, ranks, candidate explanations or private provenance to reviewer packets or the public retrieval manifest.
 
 ## Report contents
