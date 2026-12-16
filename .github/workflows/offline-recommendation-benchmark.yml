@@ -51,7 +51,7 @@ jobs:
 
       - name: Export frozen AniList catalogue
         env:
-          PAGES_PER_SLICE: ${{ inputs.pages_per_slice }}
+          PAGES_PER_SLICE: ${{ inputs.pages_per_slice || '10' }}
         run: |
           npm run benchmark:catalogue:anilist -- --pages-per-slice="$PAGES_PER_SLICE" --include-ids=171018,20464,108465,21202,21355,108632,119661
 
