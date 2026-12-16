@@ -26,6 +26,7 @@ The workflow exports a fresh frozen AniList snapshot and chooses a deterministic
 - Presence of provider taxonomy labels.
 - Candidate counts with labels matching a controlled set of target feature signals.
 - Per-title provider matches and label evidence for manual audit.
+- Provider requests have a 10-second timeout, at most two attempts, and a circuit breaker after three consecutive failures; remaining sample rows are marked skipped for that provider rather than hanging the workflow.
 
 Feature-label matching is a coverage proxy, not semantic truth. Generic labels are not promoted to validated feature evidence. In particular, broad Comedy is not treated as proof of humour prominence; Found Family is not treated as proof of party dynamics; Adventure genre alone is not proof of quest/adventure structure.
 
