@@ -115,3 +115,11 @@ These are benchmark-accounting corrections only. They do not alter recommendatio
 - Branch comparison against `main` at `3d8fe2e5fb5b91610ec61794c7ff8cc480512b06`: 9 commits ahead, 0 behind.
 - Latest combined commit status reports a Vercel failure linking to the account's build-rate-limit page. No pull-request workflow runs were returned for this latest commit. This is a separate external build-limit status, not evidence that TypeScript or tests failed.
 - The repository declares Node 22, `npm run typecheck` (`tsc --noEmit`), `npm run test:visual` (Node test runner with type stripping), and `npm run build`. These have not been executed in this environment. Full validation remains pending.
+
+## Latest CI recheck
+
+After the static-review commits, the latest branch head triggered workflow runs:
+- Quality checks: run `49846924646`, job `153595347762`, conclusion `failure`.
+- Domain and library tests: run `49846924601`, job `153595348206`, conclusion `failure`.
+
+Both jobs returned no steps, and the job-log download returned 404 (no log blob). This is consistent with the previously confirmed runner-startup billing enforcement, not evidence of a failing test assertion. The latest combined commit status also reports Vercel failure at the account build-rate-limit page. Branch comparison now reports 10 commits ahead of `main`, 0 behind. Keep PR #161 unmerged; the branch is not ready for merge until checks run successfully through an approved no-cost validation path.
