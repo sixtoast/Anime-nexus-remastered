@@ -46,3 +46,9 @@ CircleCI is now connected to the repository. Check the status of the commit cont
 3. Obtain two independent human reviews before interpreting the feature rules.
 4. Do not change phrase rules or production recommendation ranking based on the diagnostic sample alone.
 5. Keep this branch isolated until reviewed; do not merge without explicit approval.
+
+## Additional annotation-consistency guard
+
+A further review identified an internally contradictory annotation state: a reviewer could mark a feature as `no` or `unclear` while assigning it prominence such as `central`. The evaluator now rejects that combination and requires prominence to remain `unclear` unless the feature is judged present. A focused regression test covers this case.
+
+This is an annotation-validation improvement only; it does not alter any recommendation output or scoring.
