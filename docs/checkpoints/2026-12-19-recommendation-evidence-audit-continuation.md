@@ -16,23 +16,38 @@ A subsequent Vercel preview build exposed a TypeScript error in `lib/synopsis-fe
 
 The fixture correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`.
 
+## Adjudication evaluator and prominence extension
+
+The evaluator validates both reviewer files and the private case key, computes exact judgement agreement and nominal Cohen's kappa, and reports rule-positive validity without inventing consensus.
+
+A further audit found that the reviewer schema collected prominence labels (`central`, `recurring`, `minor`, `unclear`) but the report did not analyse them. This has now been corrected:
+- Prominence agreement is calculated only for cases where both reviewers independently judged the feature present.
+- The report includes jointly-present case count, exact prominence agreement, nominal Cohen's kappa, and per-reviewer prominence distributions.
+- The CLI output now displays judgement agreement and prominence agreement separately.
+- Regression tests cover perfect prominence agreement, disagreement about prominence despite agreement about presence, and the zero jointly-present case.
+- Prominence is not folded into the presence judgement or rule-validity denominator.
+
+Commits:
+- Evaluator and report schema: `a69e7c961aa9626a3fce5a5934ae3adbefc8f17d`
+- Prominence regression tests: `e06da715029af56056b3868d2f12b05fc75b6817`
+- CLI output: `2eaf73d41e652b546a51f121c9806567cded39bc`
+
 ## Existing adjudication design retained
 
 - 24 blinded cases: all 12 rule-positive cases plus 12 rank-stratified controls.
 - Two independent reviewers; every yes judgement requires an evidence span.
-- Per-feature exact agreement and nominal Cohen's kappa.
+- Per-feature exact judgement agreement and nominal Cohen's kappa.
+- Prominence agreement is a separate analysis over jointly-present cases only.
 - Rule-positive validity requires both reviewers to mark yes; disagreement and unclear labels remain visible.
 - Control both-yes cases are leads for further rule-coverage investigation, not a recall estimate.
 - No production ranking, retrieval or scoring changes.
 
 ## Verification status
 
-- GitHub source read-back: passed.
-- Earlier Vercel preview build on `8e9ffe2`: failed during TypeScript checking with two fixture typing errors in `lib/synopsis-feature-adjudication.test.ts`.
-- Corrected fixture: Vercel preview build on `b103dcc` is READY; logs confirm TypeScript checking, static-page generation and production build completion.
-- CircleCI validation for corrected commit `c6a9152`: success.
-- Vercel and CircleCI statuses for commit `dbbbb8d30d48fc7b9863c78cd6e9344aa9681a70`: both success. The CircleCI workflow's single validation job runs dependency installation, `npm run typecheck`, `npm run test:visual`, and `npm run build` sequentially; overall success confirms all four steps passed on that commit.
-- Vercel logs for `dbbbb8d`: Next.js compilation, TypeScript checking, static-page generation and deployment all completed successfully.
+- Earlier corrected implementation commit `dbbbb8d30d48fc7b9863c78cd6e9344aa9681a70`: Vercel and CircleCI both passed. CircleCI's sequential validation job covered dependency installation, typecheck, `test:visual`, and production build.
+- The documentation-only checkpoint commit `8e617716bbf7b3e2c07d3bb3ebd5fcb1ea76b2e2`: Vercel and CircleCI both passed.
+- New prominence evaluator, test and CLI commits: awaiting fresh remote CI validation. Do not claim these new changes pass until their checks complete.
+- The live Codespaces terminal is not accessible through the connected tools; no local test command is claimed.
 
 ## CI wiring and Gmail audit
 
@@ -41,7 +56,7 @@ The branch contains `.circleci/config.yml` with Node 22 validation steps: depend
 Gmail notifications and GitHub commit status confirmed:
 - CircleCI validation failed for commits `3a115de` and `8e9ffe2`.
 - Vercel logs for `8e9ffe2` show Next.js compilation succeeded, then TypeScript checking failed on the two fixture typing errors above.
-- The correction was validated by subsequent green CircleCI and Vercel checks; the latest checked branch head `dbbbb8d` is green on both.
+- The correction was validated by subsequent green CircleCI and Vercel checks; the latest checked pre-prominence implementation commit `dbbbb8d` was green on both.
 - GitHub Actions also reported failures on the separate benchmark-provider branch at commit `686bb33`: Quality checks and Domain and library tests. The emails only report one annotation per failed job; fetching the expired job log artefacts returned 404, so the precise causes cannot currently be confirmed.
 - No CircleCI execution/log API is exposed in the connected tools; GitHub commit status is the available authoritative check result.
 
@@ -58,7 +73,8 @@ Each JSON template contains all 24 case IDs and all five features, initialised t
 
 ## Next steps
 
-1. Obtain two independent human reviews using the separate templates and the blinded packet.
-2. Reconstruct or retrieve the private key only for the final local evaluation, after both reviews are locked.
-3. Do not change phrase rules or production recommendation ranking based on the diagnostic sample alone.
-4. Keep this branch isolated until reviewed; do not merge without explicit approval.
+1. Confirm CI for the prominence extension.
+2. Obtain two independent human reviews using the separate templates and the blinded packet.
+3. Reconstruct or retrieve the private key only for the final local evaluation, after both reviews are locked.
+4. Do not change phrase rules or production recommendation ranking based on the diagnostic sample alone.
+5. Keep this branch isolated until reviewed; do not merge without explicit approval.
