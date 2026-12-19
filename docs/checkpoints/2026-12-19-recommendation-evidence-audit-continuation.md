@@ -8,16 +8,13 @@ Base: `main`
 
 Continue the previously agreed recommendation-quality work before changing production recommendation weights or resuming large UI expansion. The current work is limited to validating the synopsis-derived feature evidence layer; recommendation retrieval, scoring, ranking and list optimisation remain unchanged.
 
-## Issue found and fixed
+## Source corrections
 
-A source inspection found four literal escaped-newline sequences in `lib/synopsis-feature-adjudication.ts`. They had been committed as the two characters `\\n` inside TypeScript declarations/statements, which would make the file invalid TypeScript.
+A source inspection found four literal escaped-newline sequences in `lib/synopsis-feature-adjudication.ts`. They were replaced with actual source line breaks.
 
-Replaced the four malformed sequences with actual source line breaks. GitHub read-back confirms:
-- the four malformed sequences are absent;
-- reviewer judgement count declarations are separate valid source lines;
-- the two reviewer count increments are separate valid source lines.
+A subsequent Vercel preview build exposed a TypeScript error in `lib/synopsis-feature-adjudication.test.ts`: the test fixture used `Object.fromEntries`, whose inferred string-indexed type did not satisfy the required mapped feature record when spread into reviewer annotations. The fixture is now explicitly typed as `SynopsisFeatureReviewerFile["annotations"][number]["features"]`.
 
-This is a source-level correction only. It has not yet been confirmed by a TypeScript compiler or test runner.
+The latest correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`. A new Vercel/CircleCI result is required before treating the fix as verified.
 
 ## Existing adjudication design retained
 
@@ -30,29 +27,25 @@ This is a source-level correction only. It has not yet been confirmed by a TypeS
 
 ## Verification status
 
-- GitHub source read-back: passed.
-- Malformed literal newline scan: zero occurrences.
-- Typecheck: pending.
-- Focused adjudication tests: pending.
-- Full library tests: pending.
-- Build: pending.
+- GitHub source read-back: passed for previous corrections.
+- Previous Vercel preview build: failed during TypeScript checking with two fixture typing errors in `lib/synopsis-feature-adjudication.test.ts`.
+- Fixture typing correction committed: pending remote validation.
+- Typecheck, focused tests, full visual suite and build: not yet confirmed passing.
 
-CircleCI is now connected to the repository. Check the status of the commit containing this correction for an actual remote validation result; do not claim tests passed until CircleCI reports success.
+## CI wiring and observed failures
+
+The branch contains `.circleci/config.yml` with Node 22 validation steps: dependency installation, typecheck, `test:visual`, and production build.
+
+Gmail notifications and GitHub commit status confirmed:
+- CircleCI validation failed for commits `3a115de` and `8e9ffe2`.
+- Vercel preview builds failed for the recent branch commits.
+- Vercel build logs for `8e9ffe2` show Next.js compilation succeeded, then TypeScript checking failed on the two fixture typing errors above.
+- The CircleCI email body did not expose detailed job output through Gmail; inspect its CircleCI job logs if the connected UI/API becomes available.
 
 ## Next steps
 
-1. Confirm CircleCI ran on this branch and inspect typecheck, test and build results.
-2. If validation passes, prepare reviewer templates and keep the private case key separate from reviewer material.
+1. Confirm remote validation on `c6a9152`; fix any remaining TypeScript/test/build failures.
+2. Once validation passes, prepare reviewer templates and keep the private case key separate from reviewer material.
 3. Obtain two independent human reviews before interpreting the feature rules.
 4. Do not change phrase rules or production recommendation ranking based on the diagnostic sample alone.
 5. Keep this branch isolated until reviewed; do not merge without explicit approval.
-
-## Additional annotation-consistency guard
-
-A further review identified an internally contradictory annotation state: a reviewer could mark a feature as `no` or `unclear` while assigning it prominence such as `central`. The evaluator now rejects that combination and requires prominence to remain `unclear` unless the feature is judged present. A focused regression test covers this case.
-
-This is an annotation-validation improvement only; it does not alter any recommendation output or scoring.
-
-## CI wiring
-
-The branch did not yet contain `.circleci/config.yml`, so the connected CircleCI project could not validate this branch's commits using the new pipeline. Added the same Node 22 validation workflow to this branch. It runs dependency installation, typecheck, the full `test:visual` suite and production build. A CircleCI result is still pending confirmation.
