@@ -44,7 +44,8 @@ export interface SynopsisFeatureAgreementReport {
     readonly reviewedCount: number;
     readonly exactAgreementRate: number;
     readonly cohensKappa: number | null;
-    readonly reviewerOneJudgementCounts: Readonly<Record<FeatureJudgement, number>>;\n    readonly reviewerTwoJudgementCounts: Readonly<Record<FeatureJudgement, number>>;
+    readonly reviewerOneJudgementCounts: Readonly<Record<FeatureJudgement, number>>;
+    readonly reviewerTwoJudgementCounts: Readonly<Record<FeatureJudgement, number>>;
     readonly rulePositive: {
       readonly matchedCaseCount: number;
       readonly bothYesCount: number;
@@ -135,14 +136,16 @@ export function evaluateSynopsisFeatureAdjudication(input: {
 
   const featureAgreement = Object.fromEntries(SYNOPSIS_FEATURES.map(feature => {
     const pairs: (readonly [FeatureJudgement, FeatureJudgement])[] = [];
-    const countsOne: Record<FeatureJudgement, number> = { yes: 0, no: 0, unclear: 0 };\n    const countsTwo: Record<FeatureJudgement, number> = { yes: 0, no: 0, unclear: 0 };
+    const countsOne: Record<FeatureJudgement, number> = { yes: 0, no: 0, unclear: 0 };
+    const countsTwo: Record<FeatureJudgement, number> = { yes: 0, no: 0, unclear: 0 };
     const matched = { bothYesCount: 0, bothNoCount: 0, disagreementOrUnclearCount: 0, reviewerOneYesCount: 0, reviewerTwoYesCount: 0 };
     let matchedCaseCount = 0, controlCaseCount = 0, controlBothYes = 0;
     for (const caseId of caseIds) {
       const a = first.get(caseId)!.features[feature].judgement;
       const b = second.get(caseId)!.features[feature].judgement;
       pairs.push([a, b]);
-      countsOne[a] += 1;\n      countsTwo[b] += 1;
+      countsOne[a] += 1;
+      countsTwo[b] += 1;
       const rulePositive = keyByCase.get(caseId)!.ruleMatches.includes(feature);
       if (rulePositive) {
         matchedCaseCount += 1;
@@ -161,7 +164,8 @@ export function evaluateSynopsisFeatureAdjudication(input: {
       reviewedCount: pairs.length,
       exactAgreementRate: bothAgreement / pairs.length,
       cohensKappa: nominalKappa(pairs),
-      reviewerOneJudgementCounts: countsOne,\n      reviewerTwoJudgementCounts: countsTwo,
+      reviewerOneJudgementCounts: countsOne,
+      reviewerTwoJudgementCounts: countsTwo,
       rulePositive: {
         matchedCaseCount,
         ...matched,
