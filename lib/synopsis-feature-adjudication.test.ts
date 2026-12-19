@@ -34,6 +34,8 @@ describe("synopsis feature adjudication evaluator", () => {
     assert.equal(report.featureAgreement["skill-progression"].rulePositive.bothYesCount, 1);
     assert.equal(report.featureAgreement["skill-progression"].rulePositive.observedValidityAmongMatched, 1);
     assert.equal(report.featureAgreement["skill-progression"].ruleNegative.controlCaseCount, 1);
+    assert.equal(report.featureAgreement["skill-progression"].jointlyPresentProminence.jointlyPresentCount, 1);
+    assert.equal(report.featureAgreement["skill-progression"].jointlyPresentProminence.exactAgreementRate, 1);
   });
   it("keeps reviewer disagreement visible instead of silently adjudicating it", () => {
     const report = evaluateSynopsisFeatureAdjudication({
@@ -43,6 +45,27 @@ describe("synopsis feature adjudication evaluator", () => {
     assert.equal(report.featureAgreement["skill-progression"].rulePositive.bothYesCount, 0);
     assert.equal(report.featureAgreement["skill-progression"].rulePositive.disagreementOrUnclearCount, 1);
     assert.equal(report.featureAgreement["skill-progression"].rulePositive.observedValidityAmongMatched, 0);
+    assert.equal(report.featureAgreement["skill-progression"].jointlyPresentProminence.jointlyPresentCount, 0);
+    assert.equal(report.featureAgreement["skill-progression"].jointlyPresentProminence.exactAgreementRate, null);
+  });
+  it("measures prominence agreement only when both reviewers independently confirm presence", () => {
+    const first = reviewer("reviewer-a", true);
+    const second = reviewer("reviewer-b", true);
+    const changed = {
+      ...second,
+      annotations: second.annotations.map(item => item.caseId === "CASE-01" ? {
+        ...item, features: { ...item.features, "skill-progression": {
+          ...item.features["skill-progression"], prominence: "recurring" as const,
+        } },
+      } : item),
+    };
+    const report = evaluateSynopsisFeatureAdjudication({
+      packet, privateKey, reviewerOne: first, reviewerTwo: changed,
+    });
+    assert.equal(report.featureAgreement["skill-progression"].exactAgreementRate, 1);
+    assert.equal(report.featureAgreement["skill-progression"].jointlyPresentProminence.jointlyPresentCount, 1);
+    assert.equal(report.featureAgreement["skill-progression"].jointlyPresentProminence.exactAgreementRate, 0);
+    assert.equal(report.featureAgreement["skill-progression"].jointlyPresentProminence.cohensKappa, 0);
   });
   it("rejects a reviewer who omits cases or uses the same reviewer identity", () => {
     const incomplete = { ...reviewer("reviewer-a", true), annotations: reviewer("reviewer-a", true).annotations.slice(0,1) };
