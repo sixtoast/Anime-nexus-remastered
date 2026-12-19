@@ -4,7 +4,7 @@ import { evaluateSynopsisFeatureAdjudication, SYNOPSIS_FEATURES, type SynopsisFe
 
 const features = Object.fromEntries(SYNOPSIS_FEATURES.map(feature => [feature, {
   judgement: "no" as const, prominence: "unclear" as const, evidence: "", notes: "",
-}]));
+}])) as SynopsisFeatureReviewerFile["annotations"][number]["features"];
 function reviewer(reviewerId: string, positive: boolean): SynopsisFeatureReviewerFile {
   return {
     schemaVersion: 1, packetId: "packet-v1", reviewerId, createdAt: "2026-12-17T12:00:00.000Z",
