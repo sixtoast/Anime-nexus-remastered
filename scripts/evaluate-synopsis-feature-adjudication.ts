@@ -40,7 +40,8 @@ async function main(): Promise<void> {
   await writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
   process.stdout.write(`Private synopsis feature adjudication report: ${relative(root, outputPath)}\n`);
   for (const [feature, result] of Object.entries(report.featureAgreement)) {
-    process.stdout.write(`${feature}: agreement ${result.exactAgreementRate.toFixed(3)}; matched both-yes ${result.rulePositive.bothYesCount}/${result.rulePositive.matchedCaseCount}; control both-yes ${result.ruleNegative.bothYesCount}/${result.ruleNegative.controlCaseCount}\n`);
+    const prominence = result.jointlyPresentProminence.exactAgreementRate;
+    process.stdout.write(`${feature}: judgement agreement ${result.exactAgreementRate.toFixed(3)}; prominence agreement ${prominence === null ? "n/a" : prominence.toFixed(3)} (${result.jointlyPresentProminence.jointlyPresentCount} jointly-present cases); matched both-yes ${result.rulePositive.bothYesCount}/${result.rulePositive.matchedCaseCount}; control both-yes ${result.ruleNegative.bothYesCount}/${result.ruleNegative.controlCaseCount}\n`);
   }
 }
 main().catch(error => {
