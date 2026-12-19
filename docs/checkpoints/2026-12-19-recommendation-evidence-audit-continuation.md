@@ -14,7 +14,7 @@ A source inspection found four literal escaped-newline sequences in `lib/synopsi
 
 A subsequent Vercel preview build exposed a TypeScript error in `lib/synopsis-feature-adjudication.test.ts`: the test fixture used `Object.fromEntries`, whose inferred string-indexed type did not satisfy the required mapped feature record when spread into reviewer annotations. The fixture is now explicitly typed as `SynopsisFeatureReviewerFile["annotations"][number]["features"]`.
 
-The latest correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`. A new Vercel/CircleCI result is required before treating the fix as verified.
+The fixture correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`. The checkpoint update is commit `b103dcc7072259f1823861a63445502c5e0c36b4`.
 
 ## Existing adjudication design retained
 
@@ -27,10 +27,12 @@ The latest correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`
 
 ## Verification status
 
-- GitHub source read-back: passed for previous corrections.
+- GitHub source read-back: passed.
 - Previous Vercel preview build: failed during TypeScript checking with two fixture typing errors in `lib/synopsis-feature-adjudication.test.ts`.
-- Fixture typing correction committed: pending remote validation.
-- Typecheck, focused tests, full visual suite and build: not yet confirmed passing.
+- Corrected fixture type: Vercel preview build on `b103dcc` is READY.
+- Vercel build logs confirm TypeScript checking, static-page generation and production build completion.
+- CircleCI status for `b103dcc`: pending at last check; CircleCI failures on earlier commits `3a115de` and `8e9ffe2` are historical and should not be conflated with the new run.
+- Focused tests and the full `test:visual` suite: not yet confirmed passing.
 
 ## CI wiring and observed failures
 
@@ -38,14 +40,24 @@ The branch contains `.circleci/config.yml` with Node 22 validation steps: depend
 
 Gmail notifications and GitHub commit status confirmed:
 - CircleCI validation failed for commits `3a115de` and `8e9ffe2`.
-- Vercel preview builds failed for the recent branch commits.
-- Vercel build logs for `8e9ffe2` show Next.js compilation succeeded, then TypeScript checking failed on the two fixture typing errors above.
-- The CircleCI email body did not expose detailed job output through Gmail; inspect its CircleCI job logs if the connected UI/API becomes available.
+- Vercel build logs for `8e9ffe2` showed Next.js compilation succeeded, then TypeScript checking failed on the two fixture typing errors above.
+- The CircleCI email body did not expose detailed job output through Gmail. The latest CircleCI job link is available from GitHub commit status, but no CircleCI execution/log API is exposed in the connected tools.
+
+## Reviewer materials
+
+The blinded packet is stored in the personal Library as `synopsis-shadow-feature-adjudication-packet.json`. It was read back and verified to contain 24 cases (CASE-01 through CASE-24) and all five adjudication features.
+
+Generated and independently validated two blank reviewer templates:
+- `/mnt/data/synopsis-reviewer-a-template.json`
+- `/mnt/data/synopsis-reviewer-b-template.json`
+- `/mnt/data/synopsis-review-instructions.md`
+
+Each JSON template contains all 24 case IDs and all five features, initialised to `unclear`; no synopsis, rank, entity ID or private-key mapping is included. The templates are downloadable artefacts, not committed into the repository. The private key remains separate from reviewer material.
 
 ## Next steps
 
-1. Confirm remote validation on `c6a9152`; fix any remaining TypeScript/test/build failures.
-2. Once validation passes, prepare reviewer templates and keep the private case key separate from reviewer material.
-3. Obtain two independent human reviews before interpreting the feature rules.
+1. Confirm CircleCI validation on `b103dcc` and inspect its result.
+2. Obtain two independent human reviews using the separate templates and the blinded packet.
+3. Reconstruct or retrieve the private key only for the final local evaluation, after both reviews are locked.
 4. Do not change phrase rules or production recommendation ranking based on the diagnostic sample alone.
 5. Keep this branch isolated until reviewed; do not merge without explicit approval.
