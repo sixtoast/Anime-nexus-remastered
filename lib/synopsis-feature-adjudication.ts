@@ -104,6 +104,9 @@ function validateReviewerFile(file: SynopsisFeatureReviewerFile, packetId: strin
       if (typeof value.evidence !== "string" || typeof value.notes !== "string" || value.evidence.length > 500 || value.notes.length > 500) {
         throw new TypeError("Evidence and notes must be strings of at most 500 characters");
       }
+      if (value.judgement !== "yes" && value.prominence !== "unclear") {
+        throw new TypeError("Prominence must be unclear when a feature is not judged present");
+      }
       if (value.judgement === "yes" && !value.evidence.trim()) throw new TypeError("Every yes judgement requires a short evidence span");
       if (value.judgement !== "yes" && value.evidence.trim()) throw new TypeError("Evidence spans are only allowed for yes judgements");
     }
