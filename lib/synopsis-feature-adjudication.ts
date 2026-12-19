@@ -46,6 +46,13 @@ export interface SynopsisFeatureAgreementReport {
     readonly cohensKappa: number | null;
     readonly reviewerOneJudgementCounts: Readonly<Record<FeatureJudgement, number>>;
     readonly reviewerTwoJudgementCounts: Readonly<Record<FeatureJudgement, number>>;
+    readonly jointlyPresentProminence: {
+      readonly jointlyPresentCount: number;
+      readonly exactAgreementRate: number | null;
+      readonly cohensKappa: number | null;
+      readonly reviewerOneCounts: Readonly<Record<FeatureProminence, number>>;
+      readonly reviewerTwoCounts: Readonly<Record<FeatureProminence, number>>;
+    };
     readonly rulePositive: {
       readonly matchedCaseCount: number;
       readonly bothYesCount: number;
@@ -68,10 +75,10 @@ const PROMINENCE: readonly FeatureProminence[] = ["central", "recurring", "minor
 const timestampIsCanonical = (value: string): boolean =>
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 
-function nominalKappa(pairs: readonly (readonly [FeatureJudgement, FeatureJudgement])[]): number | null {
+function nominalKappa<T extends string>(categories: readonly T[], pairs: readonly (readonly [T, T])[]): number | null {
   if (!pairs.length) return null;
-  const left = new Map(JUDGEMENTS.map(value => [value, 0]));
-  const right = new Map(JUDGEMENTS.map(value => [value, 0]));
+  const left = new Map(categories.map(value => [value, 0]));
+  const right = new Map(categories.map(value => [value, 0]));
   let observed = 0;
   for (const [a, b] of pairs) {
     left.set(a, left.get(a)! + 1);
@@ -80,7 +87,7 @@ function nominalKappa(pairs: readonly (readonly [FeatureJudgement, FeatureJudgem
   }
   observed /= pairs.length;
   let expected = 0;
-  for (const a of JUDGEMENTS) for (const b of JUDGEMENTS) {
+  for (const a of categories) for (const b of categories) {
     expected += (left.get(a)! / pairs.length) * (right.get(b)! / pairs.length) * Number(a === b);
   }
   return Math.abs(1 - expected) < Number.EPSILON ? null : (observed - expected) / (1 - expected);
@@ -141,14 +148,24 @@ export function evaluateSynopsisFeatureAdjudication(input: {
     const pairs: (readonly [FeatureJudgement, FeatureJudgement])[] = [];
     const countsOne: Record<FeatureJudgement, number> = { yes: 0, no: 0, unclear: 0 };
     const countsTwo: Record<FeatureJudgement, number> = { yes: 0, no: 0, unclear: 0 };
+    const prominencePairs: (readonly [FeatureProminence, FeatureProminence])[] = [];
+    const prominenceOne: Record<FeatureProminence, number> = { central: 0, recurring: 0, minor: 0, unclear: 0 };
+    const prominenceTwo: Record<FeatureProminence, number> = { central: 0, recurring: 0, minor: 0, unclear: 0 };
     const matched = { bothYesCount: 0, bothNoCount: 0, disagreementOrUnclearCount: 0, reviewerOneYesCount: 0, reviewerTwoYesCount: 0 };
     let matchedCaseCount = 0, controlCaseCount = 0, controlBothYes = 0;
     for (const caseId of caseIds) {
-      const a = first.get(caseId)!.features[feature].judgement;
-      const b = second.get(caseId)!.features[feature].judgement;
+      const annotationOne = first.get(caseId)!.features[feature];
+      const annotationTwo = second.get(caseId)!.features[feature];
+      const a = annotationOne.judgement;
+      const b = annotationTwo.judgement;
       pairs.push([a, b]);
       countsOne[a] += 1;
       countsTwo[b] += 1;
+      if (a === "yes" && b === "yes") {
+        prominencePairs.push([annotationOne.prominence, annotationTwo.prominence]);
+        prominenceOne[annotationOne.prominence] += 1;
+        prominenceTwo[annotationTwo.prominence] += 1;
+      }
       const rulePositive = keyByCase.get(caseId)!.ruleMatches.includes(feature);
       if (rulePositive) {
         matchedCaseCount += 1;
@@ -163,12 +180,20 @@ export function evaluateSynopsisFeatureAdjudication(input: {
       }
     }
     const bothAgreement = pairs.filter(([a,b]) => a === b).length;
+    const prominenceAgreement = prominencePairs.filter(([a,b]) => a === b).length;
     return [feature, {
       reviewedCount: pairs.length,
       exactAgreementRate: bothAgreement / pairs.length,
-      cohensKappa: nominalKappa(pairs),
+      cohensKappa: nominalKappa(JUDGEMENTS, pairs),
       reviewerOneJudgementCounts: countsOne,
       reviewerTwoJudgementCounts: countsTwo,
+      jointlyPresentProminence: {
+        jointlyPresentCount: prominencePairs.length,
+        exactAgreementRate: prominencePairs.length ? prominenceAgreement / prominencePairs.length : null,
+        cohensKappa: nominalKappa(PROMINENCE, prominencePairs),
+        reviewerOneCounts: prominenceOne,
+        reviewerTwoCounts: prominenceTwo,
+      },
       rulePositive: {
         matchedCaseCount,
         ...matched,
@@ -186,6 +211,7 @@ export function evaluateSynopsisFeatureAdjudication(input: {
     featureAgreement,
     interpretationNotes: [
       "Agreement and rule-positive validity are calculated from two independent initial reviewers; no consensus labels are fabricated.",
+      "Prominence agreement is calculated only for cases both reviewers independently judged present; it does not include presence disagreements.",
       "Observed validity among matched cases is the proportion where both reviewers judged the feature present; disagreements and unclear judgements remain visible.",
       "Both-yes control cases are possible missed-rule candidates, not a recall estimate: the controls are a small rank-stratified sample, not a representative sample of all negatives.",
       "The packet is enriched with every current rule-positive case. Do not infer feature prevalence, candidate recall, recommendation relevance, or ranking quality from these results.",
