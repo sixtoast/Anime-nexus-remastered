@@ -1,0 +1,26 @@
+version: 2.1
+
+jobs:
+  validate:
+    docker:
+      - image: cimg/node:22.16.0
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: npm install --no-audit --no-fund
+      - run:
+          name: Type-check
+          command: npm run typecheck
+      - run:
+          name: Run test suite
+          command: npm run test:visual
+      - run:
+          name: Build production application
+          command: npm run build
+
+workflows:
+  validation:
+    jobs:
+      - validate
