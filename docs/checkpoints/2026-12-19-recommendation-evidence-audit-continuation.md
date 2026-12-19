@@ -14,7 +14,7 @@ A source inspection found four literal escaped-newline sequences in `lib/synopsi
 
 A subsequent Vercel preview build exposed a TypeScript error in `lib/synopsis-feature-adjudication.test.ts`: the test fixture used `Object.fromEntries`, whose inferred string-indexed type did not satisfy the required mapped feature record when spread into reviewer annotations. The fixture is now explicitly typed as `SynopsisFeatureReviewerFile["annotations"][number]["features"]`.
 
-The fixture correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`. The checkpoint update is commit `b103dcc7072259f1823861a63445502c5e0c36b4`.
+The fixture correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`. The successful Vercel build for checkpoint commit `b103dcc7072259f1823861a63445502c5e0c36b4` confirms the correction.
 
 ## Existing adjudication design retained
 
@@ -28,20 +28,21 @@ The fixture correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a
 ## Verification status
 
 - GitHub source read-back: passed.
-- Previous Vercel preview build: failed during TypeScript checking with two fixture typing errors in `lib/synopsis-feature-adjudication.test.ts`.
-- Corrected fixture type: Vercel preview build on `b103dcc` is READY.
-- Vercel build logs confirm TypeScript checking, static-page generation and production build completion.
-- CircleCI status for `b103dcc`: pending at last check; CircleCI failures on earlier commits `3a115de` and `8e9ffe2` are historical and should not be conflated with the new run.
+- Earlier Vercel preview build on `8e9ffe2`: failed during TypeScript checking with two fixture typing errors in `lib/synopsis-feature-adjudication.test.ts`.
+- Corrected fixture: Vercel preview build on `b103dcc` is READY; logs confirm TypeScript checking, static-page generation and production build completion.
+- Vercel status for the latest checkpoint commit `63d479e`: success.
+- CircleCI status for `63d479e`: pending at last check.
 - Focused tests and the full `test:visual` suite: not yet confirmed passing.
 
-## CI wiring and observed failures
+## CI wiring and Gmail audit
 
 The branch contains `.circleci/config.yml` with Node 22 validation steps: dependency installation, typecheck, `test:visual`, and production build.
 
 Gmail notifications and GitHub commit status confirmed:
 - CircleCI validation failed for commits `3a115de` and `8e9ffe2`.
-- Vercel build logs for `8e9ffe2` showed Next.js compilation succeeded, then TypeScript checking failed on the two fixture typing errors above.
-- The CircleCI email body did not expose detailed job output through Gmail. The latest CircleCI job link is available from GitHub commit status, but no CircleCI execution/log API is exposed in the connected tools.
+- Vercel logs for `8e9ffe2` show Next.js compilation succeeded, then TypeScript checking failed on the two fixture typing errors above. This is the confirmed Vercel failure cause; CircleCI's own job logs were not available through the connected integrations, so the same cause for CircleCI is probable but not independently confirmed.
+- GitHub Actions also reported failures on the separate benchmark-provider branch at commit `686bb33`: Quality checks and Domain and library tests. The emails only report one annotation per failed job; fetching the expired job log artefacts returned 404, so the precise causes cannot currently be confirmed.
+- The latest CircleCI job link is available from GitHub commit status, but no CircleCI execution/log API is exposed in the connected tools.
 
 ## Reviewer materials
 
@@ -56,7 +57,7 @@ Each JSON template contains all 24 case IDs and all five features, initialised t
 
 ## Next steps
 
-1. Confirm CircleCI validation on `b103dcc` and inspect its result.
+1. Confirm CircleCI validation on the latest checkpoint commit and inspect its result.
 2. Obtain two independent human reviews using the separate templates and the blinded packet.
 3. Reconstruct or retrieve the private key only for the final local evaluation, after both reviews are locked.
 4. Do not change phrase rules or production recommendation ranking based on the diagnostic sample alone.
