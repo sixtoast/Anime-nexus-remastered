@@ -53,6 +53,25 @@ describe("synopsis feature adjudication evaluator", () => {
       packet, privateKey, reviewerOne: reviewer("reviewer-a", true), reviewerTwo: reviewer("reviewer-a", true),
     }), /distinct independent reviewers/);
   });
+  it("rejects prominence labels when a feature is not judged present", () => {
+    const invalid = reviewer("reviewer-a", true);
+    const broken = {
+      ...invalid,
+      annotations: invalid.annotations.map(item => item.caseId === "CASE-02" ? {
+        ...item,
+        features: {
+          ...item.features,
+          "party-dynamics": {
+            ...item.features["party-dynamics"],
+            prominence: "central" as const,
+          },
+        },
+      } : item),
+    };
+    assert.throws(() => evaluateSynopsisFeatureAdjudication({
+      packet, privateKey, reviewerOne: broken, reviewerTwo: reviewer("reviewer-b", true),
+    }), /Prominence must be unclear/);
+  });
   it("requires evidence for yes judgements and an exact private-key case map", () => {
     const invalid = reviewer("reviewer-a", true);
     const broken = { ...invalid, annotations: invalid.annotations.map(item => item.caseId === "CASE-01" ? {
