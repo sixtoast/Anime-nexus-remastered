@@ -14,7 +14,7 @@ A source inspection found four literal escaped-newline sequences in `lib/synopsi
 
 A subsequent Vercel preview build exposed a TypeScript error in `lib/synopsis-feature-adjudication.test.ts`: the test fixture used `Object.fromEntries`, whose inferred string-indexed type did not satisfy the required mapped feature record when spread into reviewer annotations. The fixture is now explicitly typed as `SynopsisFeatureReviewerFile["annotations"][number]["features"]`.
 
-The fixture correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`. The successful Vercel build for checkpoint commit `b103dcc7072259f1823861a63445502c5e0c36b4` confirms the correction.
+The fixture correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a`.
 
 ## Existing adjudication design retained
 
@@ -30,9 +30,9 @@ The fixture correction is committed as `c6a9152c9c97ec83670ba996fe46df40395db26a
 - GitHub source read-back: passed.
 - Earlier Vercel preview build on `8e9ffe2`: failed during TypeScript checking with two fixture typing errors in `lib/synopsis-feature-adjudication.test.ts`.
 - Corrected fixture: Vercel preview build on `b103dcc` is READY; logs confirm TypeScript checking, static-page generation and production build completion.
-- Vercel status for the latest checkpoint commit `63d479e`: success.
-- CircleCI status for `63d479e`: pending at last check.
-- Focused tests and the full `test:visual` suite: not yet confirmed passing.
+- CircleCI validation for corrected commit `c6a9152`: success.
+- Vercel and CircleCI statuses for commit `dbbbb8d30d48fc7b9863c78cd6e9344aa9681a70`: both success. The CircleCI workflow's single validation job runs dependency installation, `npm run typecheck`, `npm run test:visual`, and `npm run build` sequentially; overall success confirms all four steps passed on that commit.
+- Vercel logs for `dbbbb8d`: Next.js compilation, TypeScript checking, static-page generation and deployment all completed successfully.
 
 ## CI wiring and Gmail audit
 
@@ -40,15 +40,16 @@ The branch contains `.circleci/config.yml` with Node 22 validation steps: depend
 
 Gmail notifications and GitHub commit status confirmed:
 - CircleCI validation failed for commits `3a115de` and `8e9ffe2`.
-- Vercel logs for `8e9ffe2` show Next.js compilation succeeded, then TypeScript checking failed on the two fixture typing errors above. This is the confirmed Vercel failure cause; CircleCI's own job logs were not available through the connected integrations, so the same cause for CircleCI is probable but not independently confirmed.
+- Vercel logs for `8e9ffe2` show Next.js compilation succeeded, then TypeScript checking failed on the two fixture typing errors above.
+- The correction was validated by subsequent green CircleCI and Vercel checks; the latest checked branch head `dbbbb8d` is green on both.
 - GitHub Actions also reported failures on the separate benchmark-provider branch at commit `686bb33`: Quality checks and Domain and library tests. The emails only report one annotation per failed job; fetching the expired job log artefacts returned 404, so the precise causes cannot currently be confirmed.
-- The latest CircleCI job link is available from GitHub commit status, but no CircleCI execution/log API is exposed in the connected tools.
+- No CircleCI execution/log API is exposed in the connected tools; GitHub commit status is the available authoritative check result.
 
 ## Reviewer materials
 
 The blinded packet is stored in the personal Library as `synopsis-shadow-feature-adjudication-packet.json`. It was read back and verified to contain 24 cases (CASE-01 through CASE-24) and all five adjudication features.
 
-Generated and independently validated two blank reviewer templates:
+Generated two independent blank reviewer templates and an instruction sheet:
 - `/mnt/data/synopsis-reviewer-a-template.json`
 - `/mnt/data/synopsis-reviewer-b-template.json`
 - `/mnt/data/synopsis-review-instructions.md`
@@ -57,8 +58,7 @@ Each JSON template contains all 24 case IDs and all five features, initialised t
 
 ## Next steps
 
-1. Confirm CircleCI validation on the latest checkpoint commit and inspect its result.
-2. Obtain two independent human reviews using the separate templates and the blinded packet.
-3. Reconstruct or retrieve the private key only for the final local evaluation, after both reviews are locked.
-4. Do not change phrase rules or production recommendation ranking based on the diagnostic sample alone.
-5. Keep this branch isolated until reviewed; do not merge without explicit approval.
+1. Obtain two independent human reviews using the separate templates and the blinded packet.
+2. Reconstruct or retrieve the private key only for the final local evaluation, after both reviews are locked.
+3. Do not change phrase rules or production recommendation ranking based on the diagnostic sample alone.
+4. Keep this branch isolated until reviewed; do not merge without explicit approval.
