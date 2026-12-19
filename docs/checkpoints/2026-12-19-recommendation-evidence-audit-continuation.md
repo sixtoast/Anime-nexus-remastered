@@ -52,3 +52,7 @@ CircleCI is now connected to the repository. Check the status of the commit cont
 A further review identified an internally contradictory annotation state: a reviewer could mark a feature as `no` or `unclear` while assigning it prominence such as `central`. The evaluator now rejects that combination and requires prominence to remain `unclear` unless the feature is judged present. A focused regression test covers this case.
 
 This is an annotation-validation improvement only; it does not alter any recommendation output or scoring.
+
+## CI wiring
+
+The branch did not yet contain `.circleci/config.yml`, so the connected CircleCI project could not validate this branch's commits using the new pipeline. Added the same Node 22 validation workflow to this branch. It runs dependency installation, typecheck, the full `test:visual` suite and production build. A CircleCI result is still pending confirmation.
