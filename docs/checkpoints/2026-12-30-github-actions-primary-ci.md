@@ -20,6 +20,7 @@ GitHub Actions is now the primary CI system for this repository. CircleCI is no 
   - Runs artwork-analysis Python unit tests, `npm run test:visual`, `npm run typecheck`, and `npm run build`.
 - Removed `.circleci/config.yml`.
 - Removed `.github/workflows/library-tests.yml`, because it duplicated the domain/visual test command already run in the quality workflow.
+- Opened draft PR #162 to trigger pull-request validation without merging the branch.
 
 ## Cost and dependency notes
 
@@ -30,15 +31,16 @@ GitHub Actions is now the primary CI system for this repository. CircleCI is no 
 ## Verification
 
 - GitHub repository read-back confirmed the updated workflow and deletion commits.
-- The final checkpoint commit should trigger the new workflow because the workflow now listens to pushes on all branches.
-- Do not claim the new workflow passed until its run and all jobs are completed successfully.
-- No CircleCI workflow is intended to run after this migration.
-- No branch merge, deployment configuration change, or production recommendation scoring change was made.
+- GitHub Actions run #640 (push) completed successfully.
+- GitHub Actions run #641 (pull request #162) completed successfully.
+- Both runs completed every step successfully: Python artwork-analysis tests, dependency installation, domain/visual tests, TypeScript type-check and Next.js production build.
+- Vercel preview check completed successfully.
+- CircleCI still posts a failing `CircleCI Pipeline` status saying no configuration was found. This is an obsolete integration status after removing CircleCI config; the CircleCI GitHub App/project integration has not been disabled. GitHub Actions is the active CI workflow. Branch-protection settings could not be inspected because the GitHub integration returned 403 for the protection endpoint.
+- No merge, deployment configuration change, or production recommendation scoring change was made.
 
 ## Next steps
 
-1. Inspect the GitHub Actions run for this branch and fix any demonstrated failures.
-2. Keep Actions as the sole primary CI gate; do not restore CircleCI.
-3. Continue synopsis-evidence validation only after CI is green.
-4. Obtain two independent human reviews before interpreting the 24-case diagnostic packet.
-5. Keep the branch unmerged until explicitly approved.
+1. Keep GitHub Actions as the sole primary CI gate; do not restore CircleCI.
+2. Check whether the obsolete CircleCI status is configured as a required branch-protection check before merging; the connected integration could not read that setting.
+3. Obtain two independent human reviews before interpreting the 24-case diagnostic packet.
+4. Keep PR #162 in draft and unmerged until the evidence review is complete and merge is explicitly approved.
