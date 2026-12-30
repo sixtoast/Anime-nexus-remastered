@@ -2,16 +2,24 @@ name: Quality checks
 
 on:
   push:
-    branches: [main]
+    branches:
+      - "**"
   pull_request:
-    branches: [main]
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -29,7 +37,7 @@ jobs:
           node-version: "22"
       - name: Install Node dependencies
         run: npm install --no-audit --no-fund
-      - name: Test artwork layout selector
+      - name: Run domain and visual tests
         run: npm run test:visual
       - name: Type-check application
         run: npm run typecheck
