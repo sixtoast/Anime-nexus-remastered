@@ -221,6 +221,14 @@ describe("fantasy progression private diagnostic report", () => {
     assert.equal(report.synopsisShadowAudit.featureCandidateCounts["party-dynamics"], 1);
     assert.equal(report.synopsisShadowAudit.featureCandidateCounts["adventure-structure"], 1);
     assert.equal(report.synopsisShadowAudit.featureCandidateCounts["skill-progression"], 1);
+    assert.equal(report.synopsisShadowAudit.matches.length, 1);
+    assert.equal(report.synopsisShadowAudit.matches[0].candidateId, ids[0]);
+    assert.equal(report.synopsisShadowAudit.matches[0].title, "Diagnostic Anime 1");
+    assert.equal(report.synopsisShadowAudit.matches[0].relevanceRank, 1);
+    assert.deepEqual(
+      report.synopsisShadowAudit.matches[0].evidence.map(entry => entry.feature).sort(),
+      ["adventure-structure", "party-dynamics", "skill-progression"].sort(),
+    );
     assert.ok(report.ranking.topCandidates[0].synopsisShadowEvidence.some(entry=>entry.feature==="party-dynamics"));
     assert.equal(report.listOptimisedSelection[0].synopsisShadowEvidence.length,0);
   });

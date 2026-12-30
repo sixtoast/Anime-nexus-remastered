@@ -201,6 +201,18 @@ export function createFantasyProgressionDiagnosticReport(
       candidatesWithEvidence: synopsisCandidatesWithEvidence,
       evidenceObservationCount: synopsisEvidenceObservationCount,
       featureCandidateCounts: synopsisShadowFeatureCandidateCounts,
+      matches: ranked.flatMap(assessment => {
+        const evidence = synopsisShadowFor(assessment.candidateId);
+        if (evidence.length === 0) return [];
+        const item = itemById.get(assessment.candidateId);
+        if (!item) throw new TypeError(`Synopsis shadow candidate ${assessment.candidateId} is missing from the snapshot`);
+        return [{
+          candidateId: assessment.candidateId,
+          title: titleFor(item),
+          relevanceRank: rankById.get(assessment.candidateId)!,
+          evidence,
+        }];
+      }),
     },
     releaseGate: {
       enabled: true as const,
@@ -263,6 +275,7 @@ export function createFantasyProgressionDiagnosticReport(
       "List-optimised selection is reported separately and must not be mistaken for raw relevance rank.",
       "Unknown feature evidence is reported as unknown and is not converted into a positive or negative match.",
       "Synopsis-rule evidence and matched spans are private shadow diagnostics only; they do not contribute to retrieval or relevance scoring.",
+      "The complete synopsis-shadow match list is private and exists to audit every matched candidate, not only the raw top/bottom lists.",
       "Release status is not proof of legal streaming availability in the user's region.",
     ],
   };
